@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Library",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "tsBuildInfoFile": "${configDir}/tsconfig.tsbuildinfo",
+    "removeComments": true,
+    "noEmitHelpers": true,
+    "allowImportingTsExtensions": false
+  }
+}

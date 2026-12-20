@@ -1,0 +1,7 @@
+/build
+/config
+/docs
+/lib
+/logs
+/node_modules
+/tsconfig.tsbuildinfo

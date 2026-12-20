@@ -1,0 +1,235 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => {
+  const configValues: Record<string, Record<string, unknown>> = {};
+  const resetConfig = (): void => {
+    configValues.global = { identifier: '!' };
+    configValues.xbox = { username: 'Steve', resourcePack: false };
+    configValues.crossPlatform = { geyser: false, floodgate: false };
+  };
+  resetConfig();
+
+  const get = vi.fn(
+    (root: string, key: string): unknown => configValues[root]?.[key]
+  );
+
+  return {
+    configValues,
+    resetConfig,
+    get,
+    parseCommand: vi.fn(),
+    handleChatCommand: vi.fn(),
+    createCommandPacket: vi.fn(
+      (commandLine: string, requestId: string): string =>
+        `packet(${commandLine})#${requestId}`
+    ),
+    createSubscribePacket: vi.fn(
+      (eventName: string): string => `subscribe(${eventName})`
+    )
+  };
+});
+
+vi.mock('../src/config', () => ({
+  default: {
+    APP_UUID: 'uuid-1',
+    get: mocks.get
+  }
+}));
+
+vi.mock('../src/service/minecraft/chatCommandHandler', () => ({
+  handleChatCommand: mocks.handleChatCommand
+}));
+
+vi.mock('../src/service/minecraft/commandParser', () => ({
+  parseCommand: mocks.parseCommand
+}));
+
+vi.mock('../src/service/minecraft/packetFactory', () => ({
+  createCommandPacket: mocks.createCommandPacket,
+  createSubscribePacket: mocks.createSubscribePacket
+}));
+
+vi.mock('ws', () => ({
+  Server: class MockServer {},
+  WebSocket: class MockWebSocket {},
+  WebSocketServer: class MockWebSocketServer {}
+}));
+
+import MinecraftService from '../src/service/minecraftService';
+
+function createSocket(): { send: ReturnType<typeof vi.fn> } {
+  return { send: vi.fn() };
+}
+
+function createService(
+  socket: { send: ReturnType<typeof vi.fn> } = createSocket()
+): { socket: { send: ReturnType<typeof vi.fn> }; service: MinecraftService } {
+  return { socket, service: new MinecraftService(socket as never) };
+}
+
+describe('MinecraftService', (): void => {
+  beforeEach((): void => {
+    mocks.resetConfig();
+    mocks.parseCommand.mockReset();
+    mocks.handleChatCommand.mockReset();
+    mocks.createCommandPacket.mockClear();
+    mocks.createSubscribePacket.mockClear();
+    mocks.get.mockClear();
+  });
+
+  it('subscribes to player messages on construction', (): void => {
+    const { socket } = createService();
+
+    expect(mocks.createSubscribePacket).toHaveBeenCalledWith('PlayerMessage');
+    expect(socket.send).toHaveBeenCalledWith('subscribe(PlayerMessage)');
+  });
+
+  it('delegates command parsing to the parser', (): void => {
+    const parsed = { identifier: '!', command: 'help', content: null };
+    mocks.parseCommand.mockReturnValue(parsed);
+    const { service } = createService();
+
+    expect(service.parseCommand('!help')).toEqual(parsed);
+    expect(mocks.parseCommand).toHaveBeenCalledWith(
+      '!help',
+      expect.any(RegExp)
+    );
+  });
+
+  it('sends action bars as title commands', (): void => {
+    const { service } = createService();
+
+    service.sendActionBar('hello');
+
+    expect(mocks.createCommandPacket).toHaveBeenCalledWith(
+      '/title Steve actionbar hello',
+      'uuid-1'
+    );
+  });
+
+  it('sends messages as tellraw commands', (): void => {
+    const { service } = createService();
+
+    service.sendMessage('hello');
+
+    const expected = `/tellraw Steve ${JSON.stringify({
+      rawtext: [{ text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' }, { text: 'hello' }]
+    })}`;
+    expect(mocks.createCommandPacket).toHaveBeenCalledWith(expected, 'uuid-1');
+  });
+
+  it('normalises command lines to a single leading slash', (): void => {
+    const { service } = createService();
+
+    service.sendCommand('/say hi');
+    service.sendCommand('say bye');
+
+    expect(mocks.createCommandPacket).toHaveBeenNthCalledWith(
+      1,
+      '/say hi',
+      'uuid-1'
+    );
+    expect(mocks.createCommandPacket).toHaveBeenNthCalledWith(
+      2,
+      '/say bye',
+      'uuid-1'
+    );
+  });
+
+  it('rewrites section signs for geyser players', (): void => {
+    mocks.configValues.xbox = { username: '.Steve', resourcePack: false };
+    mocks.configValues.crossPlatform = { geyser: true, floodgate: false };
+    const { service } = createService();
+
+    service.sendCommand('§9hello');
+
+    expect(mocks.createCommandPacket).toHaveBeenCalledWith(
+      '/&9hello',
+      'uuid-1'
+    );
+  });
+
+  it('prefixes the player name for geyser with floodgate after the first command', (): void => {
+    mocks.configValues.xbox = { username: 'Steve', resourcePack: false };
+    mocks.configValues.crossPlatform = { geyser: true, floodgate: true };
+    const { service } = createService();
+
+    service.sendCommand('say hi');
+    service.sendMessage('hello');
+
+    const calls = mocks.createCommandPacket.mock.calls;
+    expect(calls[0][0]).toBe('/say hi');
+    expect(calls[1][0]).toContain('tellraw .Steve');
+  });
+
+  it('handles matching chat commands from the configured player', (): void => {
+    const result = { identifier: '!', command: 'help', content: null };
+    mocks.parseCommand.mockReturnValue(result);
+    const { service } = createService();
+    const bili = { send: vi.fn() };
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: 'Steve', type: 'chat' }
+      }),
+      bili as never
+    );
+
+    expect(mocks.handleChatCommand).toHaveBeenCalledTimes(1);
+    const [parsed, sender, context] = mocks.handleChatCommand.mock.calls[0];
+    expect(parsed).toEqual(result);
+    expect(sender).toBe(bili);
+    expect(context.resourcePack).toBe(false);
+
+    (context.sendMessage as (content: string) => void)('reply');
+    expect(mocks.createCommandPacket).toHaveBeenCalledWith(
+      expect.stringContaining('tellraw Steve'),
+      'uuid-1'
+    );
+  });
+
+  it('ignores chat messages from other players', (): void => {
+    const { service } = createService();
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: 'Alex', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+  });
+
+  it('ignores non-chat events', (): void => {
+    const { service } = createService();
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: 'Steve', type: 'event' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+  });
+
+  it('ignores commands with a different identifier', (): void => {
+    mocks.parseCommand.mockReturnValue({
+      identifier: '?',
+      command: 'help',
+      content: null
+    });
+    const { service } = createService();
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '?help', sender: 'Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+  });
+});

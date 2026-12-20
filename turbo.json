@@ -1,0 +1,82 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [
+    "**/tsconfig*.json",
+    "packages/typescript-config/**",
+    "**/eslint.config.*",
+    ".prettierrc*"
+  ],
+  "globalEnv": [
+    "NODE_ENV",
+    "LOG_LEVEL",
+    "LOG_DIR",
+    "PORT",
+    "MCBBSMIS_API_ORIGIN",
+    "MCBBSMIS_CLIENT_URL"
+  ],
+  "globalPassThroughEnv": [],
+  "envMode": "strict",
+  "ui": "tui",
+  "noUpdateNotifier": true,
+  "agentGuidance": true,
+  "concurrency": "10",
+  "dangerouslyDisablePackageManagerCheck": false,
+  "cacheDir": ".turbo/cache",
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "5GB",
+  "tasks": {
+    "build": {
+      "description": "编译生产版本",
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md"],
+      "outputs": [".next/**", "!.next/cache/**", "build/**", "lib/**"],
+      "env": ["PORT", "MCBBSMIS_API_ORIGIN"],
+      "passThroughEnv": [],
+      "outputLogs": "new-only",
+      "cache": true,
+      "tags": []
+    },
+    "typecheck": {
+      "description": "TypeScript 类型检查",
+      "dependsOn": ["^typecheck"],
+      "cache": true
+    },
+    "typedoc": {
+      "description": "生成 API 文档",
+      "inputs": ["$TURBO_DEFAULT$", "typedoc.json", "README.md"],
+      "outputs": ["docs/**"],
+      "cache": true
+    },
+    "lint": {
+      "description": "ESLint 检查",
+      "dependsOn": ["^lint"]
+    },
+    "test": {
+      "description": "Vitest 单元测试",
+      "inputs": ["$TURBO_DEFAULT$", "vitest.config.ts", "tests/**"],
+      "outputs": [],
+      "env": ["NODE_ENV", "LOG_LEVEL", "LOG_DIR"],
+      "cache": true
+    },
+    "config": {
+      "description": "配置面板开发服务器",
+      "cache": false,
+      "persistent": true,
+      "interactive": true,
+      "interruptible": true
+    },
+    "dev": {
+      "description": "开发服务器",
+      "cache": false,
+      "persistent": true,
+      "interactive": true,
+      "interruptible": true
+    },
+    "start": {
+      "description": "生产服务器",
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true
+    }
+  }
+}
