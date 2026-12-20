@@ -35,6 +35,34 @@ interface ICopyEntry {
   skippedRootEntries: string[];
 }
 
+interface IPackageManifest {
+  name?: string;
+  version?: string;
+  type?: string;
+  main?: string;
+  dependencies?: Record<string, string>;
+  [key: string]: unknown;
+}
+
+interface IProductionPackageManifest {
+  name: string;
+  version: string;
+  private: true;
+  type?: string;
+  main?: string;
+  scripts: Record<string, string>;
+  dependencies: Record<string, string>;
+}
+
+function readJsonFile<T>(filePath: string): T {
+  return JSON.parse(readFileSync(filePath, 'utf8')) as T;
+}
+
+function writeJsonFile(filePath: string, data: unknown): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
 function shouldCopyEntry(
   sourceRoot: string,
   sourcePath: string,
@@ -94,6 +122,71 @@ function stageTemplate(stagingDirectory: string): void {
   console.log('Copied templates/production -> staging');
 }
 
+function createRuntimeManifest(
+  sourceManifest: IPackageManifest,
+  scripts: Record<string, string>,
+  options: { type?: string; main?: string } = {}
+): IProductionPackageManifest {
+  if (!sourceManifest.name || !sourceManifest.version) {
+    throw new Error('Workspace package.json must define name and version.');
+  }
+
+  const manifest: IProductionPackageManifest = {
+    name: sourceManifest.name,
+    version: sourceManifest.version,
+    private: true,
+    scripts,
+    dependencies: { ...(sourceManifest.dependencies ?? {}) }
+  };
+
+  if (options.type) {
+    manifest.type = options.type;
+  }
+  if (options.main) {
+    manifest.main = options.main;
+  }
+
+  return manifest;
+}
+
+function writeRuntimeManifests(stagingDirectory: string): void {
+  const serverSource: IPackageManifest = readJsonFile<IPackageManifest>(
+    join(REPOSITORY_ROOT, 'apps', 'server', 'package.json')
+  );
+  const serverManifest: IProductionPackageManifest = createRuntimeManifest(
+    serverSource,
+    {
+      start: 'node .',
+      config: 'node . --configure-panel'
+    },
+    {
+      type: serverSource.type ?? 'commonjs',
+      main: serverSource.main ?? './build/index.js'
+    }
+  );
+  writeJsonFile(
+    join(stagingDirectory, 'apps', 'server', 'package.json'),
+    serverManifest
+  );
+
+  const clientSource: IPackageManifest = readJsonFile<IPackageManifest>(
+    join(REPOSITORY_ROOT, 'apps', 'client', 'package.json')
+  );
+  const clientManifest: IProductionPackageManifest = createRuntimeManifest(
+    clientSource,
+    {
+      start: 'next start',
+      config: 'next start'
+    }
+  );
+  writeJsonFile(
+    join(stagingDirectory, 'apps', 'client', 'package.json'),
+    clientManifest
+  );
+
+  console.log('Generated production workspace manifests.');
+}
+
 function stageArtifacts(stagingDirectory: string): void {
   const entries: ICopyEntry[] = [
     {
@@ -106,18 +199,6 @@ function stageArtifacts(stagingDirectory: string): void {
       source: 'LICENSE',
       destination: 'LICENSE',
       optional: true,
-      skippedRootEntries: []
-    },
-    {
-      source: 'apps/server/package.json',
-      destination: 'apps/server/package.json',
-      optional: false,
-      skippedRootEntries: []
-    },
-    {
-      source: 'apps/client/package.json',
-      destination: 'apps/client/package.json',
-      optional: false,
       skippedRootEntries: []
     },
     {
@@ -169,40 +250,6 @@ function stageArtifacts(stagingDirectory: string): void {
   }
 }
 
-function removeDevDependencies(manifestPath: string): void {
-  if (!existsSync(manifestPath)) {
-    return;
-  }
-
-  const manifest: Record<string, unknown> = JSON.parse(
-    readFileSync(manifestPath, 'utf8')
-  ) as Record<string, unknown>;
-  delete manifest.devDependencies;
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-}
-
-function runNpmInstall(workingDirectory: string): void {
-  console.log('Installing production dependencies...');
-  const isWindows: boolean = process.platform === 'win32';
-  const command: string = isWindows
-    ? (process.env.ComSpec ?? 'cmd.exe')
-    : 'npm';
-  const args: string[] = isWindows
-    ? ['/d', '/s', '/c', 'npm install']
-    : ['install'];
-  const result = spawnSync(command, args, {
-    cwd: workingDirectory,
-    stdio: 'inherit'
-  });
-
-  if (result.error) {
-    throw result.error;
-  }
-  if (result.status !== 0) {
-    throw new Error(`npm install failed (${result.status ?? 'unknown'})`);
-  }
-}
-
 function publishOutput(stagingDirectory: string): void {
   const outputParent: string = dirname(OUTPUT_DIRECTORY);
   mkdirSync(outputParent, { recursive: true });
@@ -230,6 +277,28 @@ function publishOutput(stagingDirectory: string): void {
   }
 }
 
+function runNpmInstall(workingDirectory: string): void {
+  console.log('Installing production dependencies...');
+  const isWindows: boolean = process.platform === 'win32';
+  const command: string = isWindows
+    ? (process.env.ComSpec ?? 'cmd.exe')
+    : 'npm';
+  const args: string[] = isWindows
+    ? ['/d', '/s', '/c', 'npm install']
+    : ['install'];
+  const result = spawnSync(command, args, {
+    cwd: workingDirectory,
+    stdio: 'inherit'
+  });
+
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    throw new Error(`npm install failed (${result.status ?? 'unknown'})`);
+  }
+}
+
 function main(): void {
   if (!basename(OUTPUT_DIRECTORY)) {
     throw new Error(
@@ -247,12 +316,7 @@ function main(): void {
   try {
     stageTemplate(stagingDirectory);
     stageArtifacts(stagingDirectory);
-    removeDevDependencies(
-      join(stagingDirectory, 'apps', 'server', 'package.json')
-    );
-    removeDevDependencies(
-      join(stagingDirectory, 'apps', 'client', 'package.json')
-    );
+    writeRuntimeManifests(stagingDirectory);
     publishOutput(stagingDirectory);
     runNpmInstall(OUTPUT_DIRECTORY);
   } finally {
