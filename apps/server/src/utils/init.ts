@@ -5,14 +5,6 @@ import BaseUtils from './base';
 import { ELanguage } from '../enums/ELanguage';
 import ProfileUtils, { CreateProfileUnit } from './profile';
 import ProfileManager from './profileManager';
-import App from '../index';
-import { canPromptUser } from './terminal';
-
-function abortWithoutPrompt(): void {
-  LOGGER.error(Config.LANGUAGE.translate('#33'));
-  LOGGER.error(Config.LANGUAGE.translate('#34'));
-  BaseUtils.exitWithMessage(void 0, 1, 1);
-}
 
 function InitUtils(force: boolean = false): void {
   if (!existsSync(Config.CONFIG_ROOT_PATH)) {
@@ -53,21 +45,9 @@ function InitUtils(force: boolean = false): void {
     return;
   }
 
-  const interactive: boolean = canPromptUser();
-  const configurePanel: boolean =
-    process.argv.includes('-c') || process.argv.includes('--configure-panel');
   const profilesExists: boolean = existsSync(Config.PROFILES_FILE_PATH);
 
-  if (!interactive && configurePanel) {
-    abortWithoutPrompt();
-    return;
-  }
-
   if (!profilesExists) {
-    if (!interactive) {
-      abortWithoutPrompt();
-      return;
-    }
     void CreateProfileUnit();
     return;
   }
@@ -81,18 +61,8 @@ function InitUtils(force: boolean = false): void {
   if (!profileExists) {
     LOGGER.warn(Config.LANGUAGE.translate('#1'));
     LOGGER.info(Config.LANGUAGE.translate('#2'));
-    if (!interactive) {
-      abortWithoutPrompt();
-      return;
-    }
     profileManager.delete();
     void CreateProfileUnit();
-    return;
-  }
-
-  if (!interactive) {
-    LOGGER.warn(Config.LANGUAGE.translate('#32'));
-    App(profileManager.getLastUsed);
     return;
   }
 

@@ -40,7 +40,6 @@ const mocks = vi.hoisted(
     createProfileUnit: ReturnType<typeof vi.fn>;
     createProfileManager: ReturnType<typeof vi.fn>;
     app: ReturnType<typeof vi.fn>;
-    canPromptUser: ReturnType<typeof vi.fn>;
   } => ({
     configRoot: '',
     profilesDir: '',
@@ -59,8 +58,7 @@ const mocks = vi.hoisted(
     profile: vi.fn(),
     createProfileUnit: vi.fn(),
     createProfileManager: vi.fn(),
-    app: vi.fn(),
-    canPromptUser: vi.fn()
+    app: vi.fn()
   })
 );
 
@@ -118,10 +116,6 @@ vi.mock('../src/index', () => ({
   default: mocks.app
 }));
 
-vi.mock('../src/utils/terminal', () => ({
-  canPromptUser: mocks.canPromptUser
-}));
-
 type ProfileManagerLike = {
   getLastUsed: string;
   getFilePathById: (uuid: string) => string;
@@ -168,7 +162,6 @@ describe('InitUtils', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     process.argv = ['node', 'vitest'];
-    mocks.canPromptUser.mockReset().mockReturnValue(false);
     rmSync(mocks.configRoot, { recursive: true, force: true });
   });
 
@@ -213,75 +206,44 @@ describe('InitUtils', (): void => {
     expect(savedPath).toBe(mocks.profilePath);
     expect(JSON.parse(savedContent)).toEqual(expectedConfig);
     expect(mocks.logInfo).toHaveBeenCalledWith('T(#2)');
-    expect(mocks.canPromptUser).not.toHaveBeenCalled();
     expect(mocks.createProfileManager).not.toHaveBeenCalled();
     expect(mocks.app).not.toHaveBeenCalled();
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
 
   it.each(['-c', '--configure-panel'])(
-    'aborts when %s is passed without an interactive terminal',
+    'starts profile creation for %s when no profiles exist',
     (flag: string): void => {
       process.argv = ['node', 'vitest', flag];
-      writeProfilesFile();
 
       InitUtils();
 
-      expect(mocks.logError).toHaveBeenCalledWith('T(#33)');
-      expect(mocks.logError).toHaveBeenCalledWith('T(#34)');
-      expect(mocks.exitWithMessage).toHaveBeenCalledWith(undefined, 1, 1);
-      expect(mocks.createProfileManager).not.toHaveBeenCalled();
-      expect(mocks.createProfileUnit).not.toHaveBeenCalled();
-      expect(mocks.formatConfigurationTemplate).not.toHaveBeenCalled();
+      expect(mocks.createProfileUnit).toHaveBeenCalledTimes(1);
+      expect(mocks.logError).not.toHaveBeenCalled();
+      expect(mocks.exitWithMessage).not.toHaveBeenCalled();
     }
   );
 
-  it('creates missing directories and aborts when profiles do not exist without a terminal', (): void => {
+  it('creates missing directories and starts profile creation when profiles do not exist', (): void => {
     InitUtils();
 
     expect(existsSync(mocks.configRoot)).toBe(true);
     expect(existsSync(mocks.profilesDir)).toBe(true);
     expect(existsSync(mocks.cookiesDir)).toBe(true);
-    expect(mocks.logError).toHaveBeenCalledWith('T(#33)');
-    expect(mocks.logError).toHaveBeenCalledWith('T(#34)');
-    expect(mocks.exitWithMessage).toHaveBeenCalledWith(undefined, 1, 1);
-    expect(mocks.createProfileUnit).not.toHaveBeenCalled();
-    expect(mocks.app).not.toHaveBeenCalled();
-  });
-
-  it('starts profile creation when profiles do not exist in an interactive terminal', (): void => {
-    mocks.canPromptUser.mockReturnValue(true);
-
-    InitUtils();
-
     expect(mocks.createProfileUnit).toHaveBeenCalledTimes(1);
-    expect(mocks.createProfileUnit).toHaveBeenCalledWith();
     expect(mocks.createProfileManager).not.toHaveBeenCalled();
-    expect(mocks.exitWithMessage).not.toHaveBeenCalled();
+    expect(mocks.app).not.toHaveBeenCalled();
     expect(mocks.logError).not.toHaveBeenCalled();
+    expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
 
-  it('aborts without deleting when the last used profile is missing and non-interactive', (): void => {
+  it('deletes the stale profile and starts profile creation when the last used profile is missing', (): void => {
     writeProfilesFile();
     const manager = createManager(join(mocks.profilesDir, 'last-uuid.toml'));
 
     InitUtils();
 
     expect(manager.getFilePathById).toHaveBeenCalledWith('last-uuid');
-    expect(mocks.logWarn).toHaveBeenCalledWith('T(#1)');
-    expect(mocks.logInfo).toHaveBeenCalledWith('T(#2)');
-    expect(manager.delete).not.toHaveBeenCalled();
-    expect(mocks.createProfileUnit).not.toHaveBeenCalled();
-    expect(mocks.exitWithMessage).toHaveBeenCalledWith(undefined, 1, 1);
-  });
-
-  it('deletes the stale profile and starts profile creation when interactive', (): void => {
-    mocks.canPromptUser.mockReturnValue(true);
-    writeProfilesFile();
-    const manager = createManager(join(mocks.profilesDir, 'last-uuid.toml'));
-
-    InitUtils();
-
     expect(mocks.logWarn).toHaveBeenCalledWith('T(#1)');
     expect(mocks.logInfo).toHaveBeenCalledWith('T(#2)');
     expect(manager.delete).toHaveBeenCalledTimes(1);
@@ -289,25 +251,7 @@ describe('InitUtils', (): void => {
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
 
-  it('launches the app directly when non-interactive and the profile exists', (): void => {
-    writeProfilesFile();
-    mkdirSync(mocks.profilesDir, { recursive: true });
-    const profileFile: string = join(mocks.profilesDir, 'last-uuid.toml');
-    writeFileSync(profileFile, 'host = "0.0.0.0"', 'utf-8');
-    const manager = createManager(profileFile);
-
-    InitUtils();
-
-    expect(manager.getFilePathById).toHaveBeenCalledWith('last-uuid');
-    expect(mocks.logWarn).toHaveBeenCalledWith('T(#32)');
-    expect(mocks.app).toHaveBeenCalledWith('last-uuid');
-    expect(mocks.profile).not.toHaveBeenCalled();
-    expect(mocks.createProfileUnit).not.toHaveBeenCalled();
-    expect(mocks.exitWithMessage).not.toHaveBeenCalled();
-  });
-
-  it('opens the profile menu when interactive and the profile exists', (): void => {
-    mocks.canPromptUser.mockReturnValue(true);
+  it('opens the profile menu when the profile exists', (): void => {
     process.argv = ['node', 'vitest', '-c'];
     writeProfilesFile();
     mkdirSync(mocks.profilesDir, { recursive: true });
