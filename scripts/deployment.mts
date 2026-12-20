@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -166,6 +167,28 @@ function stageArtifacts(stagingDirectory: string): void {
   }
 }
 
+function runNpmInstall(workingDirectory: string): void {
+  console.log('Installing production dependencies...');
+  const isWindows: boolean = process.platform === 'win32';
+  const command: string = isWindows
+    ? (process.env.ComSpec ?? 'cmd.exe')
+    : 'npm';
+  const args: string[] = isWindows
+    ? ['/d', '/s', '/c', 'npm install']
+    : ['install'];
+  const result = spawnSync(command, args, {
+    cwd: workingDirectory,
+    stdio: 'inherit'
+  });
+
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    throw new Error(`npm install failed (${result.status ?? 'unknown'})`);
+  }
+}
+
 function publishOutput(stagingDirectory: string): void {
   const outputParent: string = dirname(OUTPUT_DIRECTORY);
   mkdirSync(outputParent, { recursive: true });
@@ -211,6 +234,7 @@ function main(): void {
     stageTemplate(stagingDirectory);
     stageArtifacts(stagingDirectory);
     publishOutput(stagingDirectory);
+    runNpmInstall(OUTPUT_DIRECTORY);
   } finally {
     rmSync(stagingDirectory, { recursive: true, force: true });
   }
