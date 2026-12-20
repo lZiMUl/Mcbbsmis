@@ -34,16 +34,17 @@ jobs:
       - name: Build production package
         run: npm run deployment
 
+      - name: Zip Selected Files and Folders
+        id: zip
+        run: |
+          FILE_NAME="mcbbsmis-production.zip"
+          echo "file=$FILE_NAME" >> $GITHUB_OUTPUT
+          (cd production && zip -r "../$FILE_NAME" .)
+
       - name: Upload production package
         uses: actions/upload-artifact@v4
         with:
           name: mcbbsmis-production
-          path: production
+          path: mcbbsmis-production.zip
           if-no-files-found: error
           retention-days: 7
-
-      - name: Print message
-        run: echo "📦 Publishing package..."
-
-      - name: Publish package
-        run: npm publish --workspace apps/server
