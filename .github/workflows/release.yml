@@ -98,7 +98,7 @@ jobs:
       - name: Extract changelog for current or latest version
         id: changelog
         run: |
-          VERSION=$(node -p "require('./apps/server/package.json').version")
+          VERSION=$(node -p "require('./templates/production/package.json').version")
           if grep -q "## \[$VERSION\]" CHANGELOG.md; then
           SELECTED_VERSION="$VERSION"
           else

@@ -145,6 +145,7 @@ function assertTemplate(): void {
 function assertRequiredArtifacts(): void {
   const requiredPaths: string[] = [
     'apps/server/build/index.js',
+    'apps/server/lib/index.d.ts',
     'apps/server/data/emojis.json',
     'apps/server/lang',
     'apps/server/proto/InteractWordV2.proto',
@@ -325,6 +326,12 @@ function stageArtifacts(stagingDirectory: string): void {
     {
       source: 'apps/server/build',
       destination: 'apps/server/build',
+      optional: false,
+      skippedRootEntries: []
+    },
+    {
+      source: 'apps/server/lib',
+      destination: 'apps/server/lib',
       optional: false,
       skippedRootEntries: []
     },

@@ -1,3 +1,17 @@
+## [1.4.0] - 2026-12-19
+
+feat(app): pino logging, deployment overhaul and test coverage
+
+- Migrate server and client logging from log4js to pino and configure production log files
+- Add Vitest test suites for server and client features
+- Refactor server service layer and client ConfigPanel into focused modules
+- Rename server utility modules to drop the redundant Utils suffix
+- Generate TypeDoc through Turbo and publish client and server docs to GitHub Pages
+- Rebuild production deployment template and deployment script
+- Include server declaration files in the production package
+- Fix release, docs and npm publish GitHub Actions workflows
+
+
 ## [1.3.7] - 2026-10-27
 
 fix(server): module
