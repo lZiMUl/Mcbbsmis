@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock(
-  '../src/components/ConfigPanel',
+  '../src/components/configPanel',
   async (): Promise<{
     default: () => ReactElement;
   }> => {
@@ -22,7 +22,7 @@ vi.mock(
 );
 
 import HomePage from '../src/app/page';
-import ConfigPanel from '../src/components/ConfigPanel';
+import ConfigPanel from '../src/components/configPanel';
 
 describe('HomePage', (): void => {
   it('should render the config panel', (): void => {

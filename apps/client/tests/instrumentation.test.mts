@@ -16,7 +16,7 @@ const loggerMocks = vi.hoisted(
 );
 
 vi.mock(
-  '../src/utils/LoggerUtils',
+  '../src/utils/loggerUtils',
   (): { LOGGER: typeof loggerMocks.LOGGER } => ({
     LOGGER: loggerMocks.LOGGER
   })

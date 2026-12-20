@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import GlobalSettingsCard from '../src/components/configuration/GlobalSettingsCard';
+import GlobalSettingsCard from '../src/components/configuration/globalSettingsCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IGlobalSettingsCardProps } from '../src/interfaces/IGlobalSettingsCardProps';
 import type { ILanguage } from '../src/interfaces/ILanguage';

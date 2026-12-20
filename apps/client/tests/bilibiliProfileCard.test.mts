@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import BilibiliProfileCard from '../src/components/configuration/BilibiliProfileCard';
+import BilibiliProfileCard from '../src/components/configuration/bilibiliProfileCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IBilibiliProfileCardProps } from '../src/interfaces/IBilibiliProfileCardProps';
 

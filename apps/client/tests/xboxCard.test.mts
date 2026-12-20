@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import XboxCard from '../src/components/configuration/XboxCard';
+import XboxCard from '../src/components/configuration/xboxCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IXboxCardProps } from '../src/interfaces/IXboxCardProps';
 

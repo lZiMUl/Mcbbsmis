@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import ConfigPanel from '../src/components/ConfigPanel';
+import ConfigPanel from '../src/components/configPanel';
 
 describe('ConfigPanel', (): void => {
   it('should render the configuration form shell', (): void => {

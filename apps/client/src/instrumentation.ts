@@ -8,7 +8,7 @@ export async function register(): Promise<void> {
     return;
   }
 
-  const { LOGGER } = await import('./utils/LoggerUtils');
+  const { LOGGER } = await import('./utils/loggerUtils');
   LOGGER.info('Mcbbsmis client server starting...');
 }
 
@@ -21,7 +21,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
     return;
   }
 
-  const { LOGGER } = await import('./utils/LoggerUtils');
+  const { LOGGER } = await import('./utils/loggerUtils');
   LOGGER.error(
     {
       err: error,

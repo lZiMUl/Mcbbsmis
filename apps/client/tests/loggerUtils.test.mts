@@ -71,8 +71,8 @@ afterEach((): void => {
 
 describe('LoggerUtils', (): void => {
   it('should create a silent pino logger under the Vitest environment', async (): Promise<void> => {
-    const loggerModule: typeof import('../src/utils/LoggerUtils') =
-      await import('../src/utils/LoggerUtils');
+    const loggerModule: typeof import('../src/utils/loggerUtils') =
+      await import('../src/utils/loggerUtils');
 
     expect(pinoMocks.pinoFn).toHaveBeenCalledTimes(1);
     expect(pinoMocks.pinoFn).toHaveBeenCalledWith({
@@ -125,8 +125,8 @@ describe('LoggerUtils', (): void => {
     });
     setGetBuiltinModule(getBuiltinModuleMock);
 
-    const loggerModule: typeof import('../src/utils/LoggerUtils') =
-      await import('../src/utils/LoggerUtils');
+    const loggerModule: typeof import('../src/utils/loggerUtils') =
+      await import('../src/utils/loggerUtils');
     const expectedLogDir: string = path.resolve('custom-logs');
     const expectedLogFile: string = path.resolve(
       expectedLogDir,
@@ -194,8 +194,8 @@ describe('LoggerUtils', (): void => {
     vi.stubEnv('LOG_LEVEL', 'debug');
     setGetBuiltinModule(undefined);
 
-    const loggerModule: typeof import('../src/utils/LoggerUtils') =
-      await import('../src/utils/LoggerUtils');
+    const loggerModule: typeof import('../src/utils/loggerUtils') =
+      await import('../src/utils/loggerUtils');
 
     expect(pinoMocks.pinoFn).toHaveBeenCalledTimes(1);
     expect(pinoMocks.pinoFn).toHaveBeenCalledWith({

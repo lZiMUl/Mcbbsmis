@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import CrossPlatformCard from '../src/components/configuration/CrossPlatformCard';
+import CrossPlatformCard from '../src/components/configuration/crossPlatformCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { ICrossPlatformCardProps } from '../src/interfaces/ICrossPlatformCardProps';
 

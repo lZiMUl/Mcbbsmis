@@ -44,8 +44,8 @@ vi.mock(
 
 describe('I18nUtils', (): void => {
   it('should create and initialize an isolated i18next instance with the default options', async (): Promise<void> => {
-    const i18nModule: typeof import('../src/utils/I18nUtils') =
-      await import('../src/utils/I18nUtils');
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await import('../src/utils/i18nUtils');
 
     expect(i18nModule.default).toBe(mocks.instance);
     expect(mocks.createInstance).toHaveBeenCalledTimes(1);

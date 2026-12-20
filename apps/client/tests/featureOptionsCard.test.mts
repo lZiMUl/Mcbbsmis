@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import FeatureOptionsCard from '../src/components/configuration/FeatureOptionsCard';
+import FeatureOptionsCard from '../src/components/configuration/featureOptionsCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IFeatureOptionsCardProps } from '../src/interfaces/IFeatureOptionsCardProps';
 
