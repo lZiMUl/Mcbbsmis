@@ -56,7 +56,6 @@
         "gradient-string": "^3.0.0",
         "koa": "^3.3.0",
         "koa-static": "^5.0.0",
-        "log4js": "^6.9.1",
         "open": "^11.0.4",
         "protobufjs": "^8.8.1",
         "qrcode-terminal": "^0.12.0",
@@ -64,7 +63,13 @@
         "tiny-bilibili-ws": "1.0.2",
         "toml": "^5.0.1",
         "pino": "^10.4.0",
-        "ws": "^8.22.2"
+        "ws": "^8.22.2",
+        "i18next": "^27.2.15",
+        "next": "16.5.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-i18next": "^18.0.4",
+        "tslib": "^2.9.1"
     },
     "devDependencies": {
         "turbo": "^2.11.14"
