@@ -1,16 +1,17 @@
 import axios from 'axios';
-interface IBuvidResponse {
-  code: number;
-  data: {
-    buvid: string;
-  };
-}
+import type { IBuvidResponse } from '../interfaces/IBuvidResponse';
+import { LOGGER } from '../utils/loggerUtils';
 
 export async function getBuvid(): Promise<string> {
-  const { data } = await axios.request<IBuvidResponse>({
-    url: 'https://api.bilibili.com/x/web-frontend/getbuvid',
-    method: 'GET'
-  });
-  const { buvid } = data.data;
-  return buvid;
+  try {
+    const { data } = await axios.request<IBuvidResponse>({
+      url: 'https://api.bilibili.com/x/web-frontend/getbuvid',
+      method: 'GET',
+      timeout: 5000
+    });
+    return data.data.buvid ?? '';
+  } catch (error: unknown) {
+    LOGGER.warn({ err: error }, 'Failed to fetch buvid');
+    return '';
+  }
 }

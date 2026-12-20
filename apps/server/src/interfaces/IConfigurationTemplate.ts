@@ -1,6 +1,6 @@
-import ELanguage from '../enums/ELanguage';
+import { ELanguage } from '../enums/ELanguage';
 
-interface IConfigurationTemplate {
+export interface IConfigurationTemplate {
   host: string;
   port: number;
   language: ELanguage;
@@ -20,5 +20,3 @@ interface IConfigurationTemplate {
   geyser: boolean;
   floodgate: boolean;
 }
-
-export default IConfigurationTemplate;

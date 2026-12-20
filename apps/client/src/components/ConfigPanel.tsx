@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import ILanguage from '../interfaces/ILanguage';
-import IConfig from '../interfaces/IConfig';
-import ILocale from '../interfaces/ILocale';
+import I18nUtils from '../utils/I18nUtils';
+import { LOGGER } from '../utils/LoggerUtils';
+import type { IConfig } from '../interfaces/IConfig';
+import type { ILanguage } from '../interfaces/ILanguage';
+import type { TLocale } from '../types/TLocale';
 
 const FEATURE_OPTIONS: ReadonlyArray<keyof IConfig['options']> = [
   'join',
@@ -19,34 +22,50 @@ const FEATURE_OPTIONS: ReadonlyArray<keyof IConfig['options']> = [
 ];
 
 export default function ConfigPanel(): ReactNode {
-  const [locale, setLocale] = useState<ILocale>({});
+  const { t } = useTranslation();
   const [config, setConfig] = useState<IConfig | null>(null);
   const [languages, setLanguages] = useState<ILanguage[]>([]);
   const [languageError, setLanguageError] = useState<boolean>(false);
 
   useEffect((): (() => void) => {
+    const controller: AbortController = new AbortController();
     let cancelled: boolean = false;
 
     async function loadConfig(): Promise<void> {
       try {
-        const localeResponse: Response = await fetch('/api/locale');
+        const [localeResponse, configResponse]: [Response, Response] =
+          await Promise.all([
+            fetch('/api/locale', { signal: controller.signal }),
+            fetch('/api/config', { signal: controller.signal })
+          ]);
         if (!localeResponse.ok) {
           throw new Error('HTTP ' + localeResponse.status);
         }
-        const localeData: ILocale = await localeResponse.json();
-
-        const configResponse: Response = await fetch('/api/config');
         if (!configResponse.ok) {
           throw new Error('Failed to fetch config');
         }
-        const configData: IConfig = await configResponse.json();
+        const [localeData, configData]: [TLocale, IConfig] = await Promise.all([
+          localeResponse.json(),
+          configResponse.json()
+        ]);
 
         if (!cancelled) {
-          setLocale(localeData);
-          setConfig(configData);
+          I18nUtils.addResourceBundle(
+            configData.language,
+            'translation',
+            localeData,
+            true,
+            true
+          );
+          await I18nUtils.changeLanguage(configData.language);
+          if (!cancelled) {
+            setConfig(configData);
+          }
         }
       } catch (error) {
-        console.error('Error loading config:', error);
+        if (!cancelled) {
+          LOGGER.error({ err: error }, 'Error loading config');
+        }
       }
     }
 
@@ -54,28 +73,39 @@ export default function ConfigPanel(): ReactNode {
 
     return (): void => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 
-  useEffect((): void => {
+  useEffect((): (() => void) => {
+    const controller: AbortController = new AbortController();
+
     async function loadLanguages(): Promise<void> {
       try {
-        const response: Response = await fetch('/api/language');
+        const response: Response = await fetch('/api/language', {
+          signal: controller.signal
+        });
         if (!response.ok) {
           throw new Error('HTTP ' + response.status);
         }
         const data: ILanguage[] = await response.json();
         setLanguages(data);
       } catch {
-        setLanguageError(true);
+        if (!controller.signal.aborted) {
+          setLanguageError(true);
+        }
       }
     }
 
     void loadLanguages();
+
+    return (): void => {
+      controller.abort();
+    };
   }, []);
 
-  function getLabel(key: string): string {
-    return locale[key] || '';
+  function translate(key: string): string {
+    return config ? t(key) : '';
   }
 
   function updateConfig(patch: Partial<IConfig>): void {
@@ -106,14 +136,14 @@ export default function ConfigPanel(): ReactNode {
 
   return (
     <>
-      <h1 id="title">Mcbbsmis {getLabel('title')}</h1>
+      <h1 id="title">Mcbbsmis {translate('title')}</h1>
       <form action="/api/save" method="post">
         <div className="card">
-          <h2 id="globalSettings">🌍 {getLabel('globalSettings')}</h2>
+          <h2 id="globalSettings">🌍 {translate('globalSettings')}</h2>
           <div className="grid-2">
             <div>
               <label htmlFor="host-input" id="host">
-                {getLabel('host')}
+                {translate('host')}
               </label>
               <input
                 id="host-input"
@@ -128,7 +158,7 @@ export default function ConfigPanel(): ReactNode {
             </div>
             <div>
               <label htmlFor="port-input" id="port">
-                {getLabel('port')}
+                {translate('port')}
               </label>
               <input
                 id="port-input"
@@ -143,7 +173,7 @@ export default function ConfigPanel(): ReactNode {
             </div>
             <div>
               <label htmlFor="language-select" id="language">
-                {getLabel('language')}
+                {translate('language')}
               </label>
               <select
                 id="language-select"
@@ -174,7 +204,7 @@ export default function ConfigPanel(): ReactNode {
             </div>
             <div>
               <label htmlFor="identifier-input" id="identifier">
-                {getLabel('identifier')}
+                {translate('identifier')}
               </label>
               <input
                 id="identifier-input"
@@ -194,7 +224,7 @@ export default function ConfigPanel(): ReactNode {
         </div>
 
         <div className="card">
-          <h2 id="listenToEvents">⚙️ {getLabel('listenToEvents')}</h2>
+          <h2 id="listenToEvents">⚙️ {translate('listenToEvents')}</h2>
           <div className="checkbox-group">
             {FEATURE_OPTIONS.map(
               (feature: keyof IConfig['options']): ReactNode => (
@@ -206,7 +236,7 @@ export default function ConfigPanel(): ReactNode {
                     checked={config ? config.options[feature] : false}
                     onChange={toggleFeature(feature)}
                   />
-                  {getLabel(feature)}
+                  {translate(feature)}
                 </label>
               )
             )}
@@ -215,12 +245,12 @@ export default function ConfigPanel(): ReactNode {
 
         <div className="card">
           <h2 id="bilibiliProfile">
-            🎬 Bilibili {getLabel('bilibiliProfile')}
+            🎬 Bilibili {translate('bilibiliProfile')}
           </h2>
           <div className="grid-2" id="bilibili-fields">
             <div>
               <label htmlFor="roomid-input" id="bili-roomid">
-                {getLabel('bili-roomid')}
+                {translate('bili-roomid')}
               </label>
               <input
                 id="roomid-input"
@@ -242,7 +272,7 @@ export default function ConfigPanel(): ReactNode {
             </div>
             <div>
               <label htmlFor="bili_userid-input" id="bili-userid">
-                {getLabel('bili-userid')}
+                {translate('bili-userid')}
               </label>
               <input
                 id="bili_userid-input"
@@ -253,7 +283,7 @@ export default function ConfigPanel(): ReactNode {
             </div>
             <div>
               <label htmlFor="bili_username-input" id="bili-username">
-                {getLabel('bili-username')}
+                {translate('bili-username')}
               </label>
               <input
                 id="bili_username-input"
@@ -279,7 +309,7 @@ export default function ConfigPanel(): ReactNode {
         <div className="card">
           <h2>🎮 Xbox</h2>
           <label htmlFor="xbox_username-input" id="xbox-username">
-            {getLabel('xbox-username')}
+            {translate('xbox-username')}
           </label>
           <input
             id="xbox_username-input"
@@ -303,13 +333,13 @@ export default function ConfigPanel(): ReactNode {
                 checked={config ? config.options.resourcePack : false}
                 onChange={toggleFeature('resourcePack')}
               />
-              {getLabel('resourcePack')}
+              {translate('resourcePack')}
             </label>
           </div>
         </div>
 
         <div className="card">
-          <h2 id="cross-platform">🧩 {getLabel('cross-platform')}</h2>
+          <h2 id="cross-platform">🧩 {translate('cross-platform')}</h2>
           <div className="checkbox-group">
             <label className="checkbox" htmlFor="geyser">
               <input
@@ -319,7 +349,7 @@ export default function ConfigPanel(): ReactNode {
                 checked={config ? config.options.geyser : false}
                 onChange={toggleFeature('geyser')}
               />
-              {getLabel('geyser')}
+              {translate('geyser')}
             </label>
             <label className="checkbox" htmlFor="floodgate">
               <input
@@ -329,13 +359,13 @@ export default function ConfigPanel(): ReactNode {
                 checked={config ? config.options.floodgate : false}
                 onChange={toggleFeature('floodgate')}
               />
-              {getLabel('floodgate')}
+              {translate('floodgate')}
             </label>
           </div>
         </div>
 
         <button className="submit-btn" id="save-configuration" type="submit">
-          💾 {getLabel('save-configuration')}
+          💾 {translate('save-configuration')}
         </button>
       </form>
     </>

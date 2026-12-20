@@ -1,18 +1,6 @@
-interface IFeatureOptions {
-  join: boolean;
-  follow: boolean;
-  share: boolean;
-  view: boolean;
-  online: boolean;
-  like: boolean;
-  danmaku: boolean;
-  gift: boolean;
-  resourcePack: boolean;
-  geyser: boolean;
-  floodgate: boolean;
-}
+import type { IFeatureOptions } from './IFeatureOptions';
 
-interface IConfig {
+export interface IConfig {
   host: string;
   port: number;
   language: string;
@@ -26,5 +14,3 @@ interface IConfig {
     username: string;
   };
 }
-
-export default IConfig;

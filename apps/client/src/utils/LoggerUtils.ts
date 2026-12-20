@@ -1,35 +1,35 @@
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import pino from 'pino';
+import type { DestinationStream, Logger, LoggerOptions } from 'pino';
 
-import pino, { DestinationStream, Logger, LoggerOptions } from 'pino';
-
-function findRepositoryRoot(startPath: string): string {
-  let currentPath: string = resolve(startPath);
+function findRepositoryRoot(
+  startPath: string,
+  fs: typeof import('node:fs'),
+  pathModule: typeof import('node:path')
+): string {
+  let currentPath: string = pathModule.resolve(startPath);
 
   while (true) {
-    const packageJsonPath: string = join(currentPath, 'package.json');
-    const turboJsonPath: string = join(currentPath, 'turbo.json');
-    if (existsSync(packageJsonPath) && existsSync(turboJsonPath)) {
+    const packageJsonPath: string = pathModule.join(
+      currentPath,
+      'package.json'
+    );
+    const turboJsonPath: string = pathModule.join(currentPath, 'turbo.json');
+    if (fs.existsSync(packageJsonPath) && fs.existsSync(turboJsonPath)) {
       return currentPath;
     }
 
-    const parentPath: string = dirname(currentPath);
+    const parentPath: string = pathModule.dirname(currentPath);
     if (parentPath === currentPath) {
-      return resolve(startPath);
+      return pathModule.resolve(startPath);
     }
     currentPath = parentPath;
   }
 }
 
-const REPOSITORY_ROOT_PATH: string = findRepositoryRoot(process.cwd());
-const DEFAULT_LOG_DIR_PATH: string = resolve(REPOSITORY_ROOT_PATH, 'logs');
-const CONFIGURED_LOG_DIR: string | undefined = process.env.LOG_DIR?.trim();
-const LOG_DIR_PATH: string =
-  CONFIGURED_LOG_DIR && CONFIGURED_LOG_DIR.length > 0
-    ? resolve(CONFIGURED_LOG_DIR)
-    : DEFAULT_LOG_DIR_PATH;
-const LOG_LEVEL: string = process.env.LOG_LEVEL?.trim() || 'info';
-const IS_TEST_ENVIRONMENT: boolean = Boolean(process.env.VITEST);
+const LOG_LEVEL: string =
+  (typeof process !== 'undefined' && process.env.LOG_LEVEL?.trim()) || 'info';
+const IS_TEST_ENVIRONMENT: boolean =
+  typeof process !== 'undefined' && Boolean(process.env.VITEST);
 const LOG_FILE_NAME: string = 'mcbbsmis.client.log';
 const REDACT_PATHS: string[] = [
   'password',
@@ -145,10 +145,42 @@ function createLogger(): Logger {
     });
   }
 
-  mkdirSync(LOG_DIR_PATH, { recursive: true });
+  const getBuiltinModule: typeof process.getBuiltinModule | undefined =
+    typeof process !== 'undefined' &&
+    typeof process.getBuiltinModule === 'function'
+      ? process.getBuiltinModule
+      : void 0;
+
+  if (typeof window !== 'undefined' || getBuiltinModule === void 0) {
+    return pino({
+      ...LOGGER_OPTIONS,
+      browser: {
+        asObject: true
+      }
+    });
+  }
+
+  const fs: typeof import('node:fs') = getBuiltinModule(
+    'node:fs'
+  ) as typeof import('node:fs');
+  const pathModule: typeof import('node:path') = getBuiltinModule(
+    'node:path'
+  ) as typeof import('node:path');
+  const repositoryRootPath: string = findRepositoryRoot(
+    process.cwd(),
+    fs,
+    pathModule
+  );
+  const configuredLogDir: string | undefined = process.env.LOG_DIR?.trim();
+  const logDirPath: string =
+    configuredLogDir && configuredLogDir.length > 0
+      ? pathModule.resolve(configuredLogDir)
+      : pathModule.resolve(repositoryRootPath, 'logs');
+
+  fs.mkdirSync(logDirPath, { recursive: true });
 
   const fileDestination: DestinationStream = pino.destination({
-    dest: resolve(LOG_DIR_PATH, LOG_FILE_NAME),
+    dest: pathModule.resolve(logDirPath, LOG_FILE_NAME),
     sync: true,
     mkdir: true
   });

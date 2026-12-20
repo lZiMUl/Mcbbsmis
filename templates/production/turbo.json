@@ -1,6 +1,5 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "envMode": "strict",
   "globalEnv": [
     "NODE_ENV",
     "PORT",
@@ -9,7 +8,16 @@
     "MCBBSMIS_CLIENT_URL",
     "MCBBSMIS_API_ORIGIN"
   ],
+  "globalPassThroughEnv": [],
+  "envMode": "strict",
+  "ui": "tui",
   "noUpdateNotifier": true,
+  "agentGuidance": true,
+  "concurrency": "10",
+  "dangerouslyDisablePackageManagerCheck": false,
+  "cacheDir": ".turbo/cache",
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "5GB",
   "tasks": {
     "start": {
       "cache": false,

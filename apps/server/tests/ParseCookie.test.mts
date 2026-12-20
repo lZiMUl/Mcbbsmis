@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ParseCookie } from '../src/tools/ParseCookie';
+import { ParseCookie } from '../src/tools/parseCookie';
 
 describe('ParseCookie', (): void => {
   it('should parse cookies separated by semicolons and trim keys', (): void => {

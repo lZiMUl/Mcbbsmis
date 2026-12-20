@@ -1,4 +1,4 @@
-interface IEventResult {
+export interface IEventResult {
   body: { message: string; sender: string; type: 'chat' };
   header: {
     eventName: 'PlayerMessage';
@@ -6,5 +6,3 @@ interface IEventResult {
     version: number;
   };
 }
-
-export default IEventResult;

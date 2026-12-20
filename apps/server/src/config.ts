@@ -1,18 +1,18 @@
-import { name, version } from '../package.json';
+import { name, version } from '../../../package.json';
 import { join, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 
 import { parse } from 'toml';
 
-import IGlobalConfig from './interfaces/IGlobalConfig';
-import INetworkUrl from './interfaces/INetworkUrl';
+import type { IGlobalConfig } from './interfaces/IGlobalConfig';
+import type { INetworkUrl } from './interfaces/INetworkUrl';
 
-import BaseUtils from './utils/BaseUtils';
-import InitUtils from './utils/InitUtils';
-import LanguageUtils from './utils/LanguageUtils';
-import ProfileManagerUtils from './utils/ProfileManagerUtils';
-import EmojiUtils from './utils/EmojiUtils';
-import { LOGGER } from './utils/LoggerUtils';
+import BaseUtils from './utils/baseUtils';
+import InitUtils from './utils/initUtils';
+import LanguageUtils from './utils/languageUtils';
+import ProfileManagerUtils from './utils/profileManagerUtils';
+import EmojiUtils from './utils/emojiUtils';
+import { LOGGER } from './utils/loggerUtils';
 
 class Config {
   // App Config
@@ -94,7 +94,6 @@ class Config {
 
   public static reload(): void {
     try {
-      Config.LANGUAGE.reload();
       Config.CONFIG_CONTENT = parse(
         readFileSync(Config.getProfilePath, {
           encoding: 'utf-8',
@@ -102,8 +101,27 @@ class Config {
         })
       );
     } catch {
-      LOGGER.error(Config.LANGUAGE.get('#7'));
-      InitUtils(true);
+      LOGGER.error(Config.LANGUAGE.translate('#7'));
+      if (!Config.CONFIG_CONTENT) {
+        InitUtils(true);
+        try {
+          Config.CONFIG_CONTENT = parse(
+            readFileSync(Config.getProfilePath, {
+              encoding: 'utf-8',
+              flag: 'r'
+            })
+          );
+        } catch {
+          LOGGER.error(Config.LANGUAGE.translate('#7'));
+        }
+      }
+      return;
+    }
+
+    try {
+      Config.LANGUAGE.reload();
+    } catch {
+      LOGGER.error(Config.LANGUAGE.translate('#7'));
     }
   }
 
@@ -116,17 +134,18 @@ class Config {
         Config.reload();
       }
       const data: IGlobalConfig[T][V] = Config.CONFIG_CONTENT[root][key];
-      LOGGER.info(
-        `${Config.LANGUAGE.get('#6')}: [${root} -> ${key as string}] => ${data}`
-      );
       if (data === void 0) {
-        throw new Error();
+        throw new Error(
+          `Missing configuration entry: ${root as string}.${key as string}`
+        );
       }
+      LOGGER.debug(
+        `${Config.LANGUAGE.translate('#6')}: [${root} -> ${key as string}] => ${data}`
+      );
       return data;
-    } catch {
-      LOGGER.error(Config.LANGUAGE.get('#7'));
-      InitUtils(true);
-      return this.get(root, key);
+    } catch (error: unknown) {
+      LOGGER.error(Config.LANGUAGE.translate('#7'));
+      throw error;
     }
   }
 }

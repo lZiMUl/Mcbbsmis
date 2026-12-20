@@ -1,6 +1,6 @@
-import ELanguage from '../enums/ELanguage';
+import { ELanguage } from '../enums/ELanguage';
 
-interface IGlobalConfig {
+export interface IGlobalConfig {
   global: {
     host: string;
     port: number;
@@ -31,5 +31,3 @@ interface IGlobalConfig {
     floodgate: boolean;
   };
 }
-
-export default IGlobalConfig;

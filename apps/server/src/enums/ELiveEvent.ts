@@ -1,4 +1,4 @@
-enum ELiveEvent {
+export enum ELiveEvent {
   USER_JOIN = 'USER_JOIN',
   USER_FOLLOW = 'USER_FOLLOW',
   USER_SHARE = 'USER_SHARE',
@@ -8,5 +8,3 @@ enum ELiveEvent {
   SEND_DANMAKU = 'SEND_DANMAKU',
   SEND_GIFT = 'SEND_GIFT'
 }
-
-export { ELiveEvent };

@@ -2,14 +2,14 @@ import { clearInterval, setInterval } from 'node:timers';
 import { Command, OptionValues } from 'commander';
 import open from 'open';
 import Config from './config';
-import WebService from './service/WebService';
-import WebsocketService from './service/WebSocketService';
-import InitUtils from './utils/InitUtils';
-import LogoUtils from './utils/LogoUtils';
-import UpdateUtils from './utils/UpdateUtils';
-import BaseUtils from './utils/BaseUtils';
-import AuthUtils from './utils/AuthUtils';
-import { LOGGER } from './utils/LoggerUtils';
+import WebService from './service/webService';
+import WebsocketService from './service/webSocketService';
+import InitUtils from './utils/initUtils';
+import LogoUtils from './utils/logoUtils';
+import UpdateUtils from './utils/updateUtils';
+import BaseUtils from './utils/baseUtils';
+import AuthUtils from './utils/authUtils';
+import { LOGGER } from './utils/loggerUtils';
 
 function App(uuid: string): void {
   const program: Command = new Command(Config.APP_NAME);
@@ -27,7 +27,7 @@ function App(uuid: string): void {
   const checkLogin: NodeJS.Timeout = setInterval((): void => {
     if (auth.has(uuid)) {
       clearInterval(checkLogin);
-      LOGGER.info(Config.LANGUAGE.get('#15'));
+      LOGGER.info(Config.LANGUAGE.translate('#15'));
 
       if (options.configurePanel) {
         const [host, port] = [
@@ -61,11 +61,11 @@ function App(uuid: string): void {
 }
 
 LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
-  LOGGER.info(Config.LANGUAGE.get('#0'));
-  LOGGER.info(Config.LANGUAGE.get('#3'));
+  LOGGER.info(Config.LANGUAGE.translate('#0'));
+  LOGGER.info(Config.LANGUAGE.translate('#3'));
 
   UpdateUtils().finally((): void => {
-    LOGGER.info(Config.LANGUAGE.get('#8'));
+    LOGGER.info(Config.LANGUAGE.translate('#8'));
     InitUtils();
   });
 });

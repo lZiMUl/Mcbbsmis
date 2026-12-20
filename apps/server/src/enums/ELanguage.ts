@@ -1,4 +1,4 @@
-enum ELanguage {
+export enum ELanguage {
   EN_US = 'en_US',
   RU_RU = 'ru_RU',
   ZH_CN = 'zh_CN',
@@ -7,5 +7,3 @@ enum ELanguage {
   FR_FR = 'fr_FR',
   DE_DE = 'de_DE'
 }
-
-export default ELanguage;

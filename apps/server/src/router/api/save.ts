@@ -3,57 +3,133 @@ import type { Context } from 'koa';
 
 import { writeFileSync } from 'node:fs';
 import Config from '../../config';
-import BaseUtils from '../../utils/BaseUtils';
-import IConfigurationTemplate from '../../interfaces/IConfigurationTemplate';
+import BaseUtils from '../../utils/baseUtils';
+import type { IConfigurationTemplate } from '../../interfaces/IConfigurationTemplate';
+import { ELanguage } from '../../enums/ELanguage';
+import type { TConfigBody } from '../../types/TConfigBody';
+import { LOGGER } from '../../utils/loggerUtils';
 
 const router: Router = new Router({
   prefix: '/save'
 });
 
-type BooleansToString<T> = {
-  [K in keyof T]: T[K] extends boolean ? string : T[K];
-};
+function readBoolean(body: TConfigBody, key: string): boolean {
+  return body[key] === 'on' || body[key] === true;
+}
 
-function normalizeConfig(
-  body: BooleansToString<IConfigurationTemplate>
-): IConfigurationTemplate {
+function readString(body: TConfigBody, key: string, fallback: string): string {
+  const value: unknown = body[key];
+  return typeof value === 'string' && value.length > 0 ? value : fallback;
+}
+
+function readInteger(
+  body: TConfigBody,
+  key: string,
+  fallback: number,
+  min: number,
+  max: number
+): number | null {
+  const raw: unknown = body[key];
+  if (raw === void 0 || raw === '') {
+    return fallback;
+  }
+  const value: number = Number(raw);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    return null;
+  }
+  return value;
+}
+
+function readLanguage(body: TConfigBody): ELanguage | null {
+  const raw: unknown = body.language;
+  if (raw === void 0 || raw === '') {
+    return ELanguage.EN_US;
+  }
+  if (
+    typeof raw !== 'string' ||
+    !Object.values(ELanguage).includes(raw as ELanguage)
+  ) {
+    return null;
+  }
+  return raw as ELanguage;
+}
+
+function normalizeConfig(body: unknown): IConfigurationTemplate | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return null;
+  }
+
+  const data: TConfigBody = body as TConfigBody;
+  const port: number | null = readInteger(data, 'port', 5700, 1, 65535);
+  const roomid: number | null = readInteger(
+    data,
+    'roomid',
+    9329583,
+    1,
+    2147483647
+  );
+  const language: ELanguage | null = readLanguage(data);
+
+  if (port === null || roomid === null || language === null) {
+    return null;
+  }
+
   return {
-    host: body.host || '0.0.0.0',
-    port: Number(body.port) || 5700,
-    language: body.language || 'en_US',
-    identifier: body.identifier || '$',
-    join: body.join === 'on' || false,
-    follow: body.follow === 'on' || false,
-    share: body.share === 'on' || false,
-    view: body.view === 'on' || false,
-    online: body.online === 'on' || false,
-    like: body.like === 'on' || false,
-    danmaku: body.danmaku === 'on' || false,
-    gift: body.gift === 'on' || false,
-    roomid: Number(body.roomid) || 9329583,
-    username_bili: body.username_bili || 'lZiMUl',
-    username_xbox: body.username_xbox || 'lZiMUl',
-    resourcePack: body.resourcePack === 'on' || false,
-    geyser: body.geyser === 'on' || false,
-    floodgate: body.floodgate === 'on' || false
+    host: readString(data, 'host', '0.0.0.0'),
+    port,
+    language,
+    identifier: readString(data, 'identifier', '$'),
+    join: readBoolean(data, 'join'),
+    follow: readBoolean(data, 'follow'),
+    share: readBoolean(data, 'share'),
+    view: readBoolean(data, 'view'),
+    online: readBoolean(data, 'online'),
+    like: readBoolean(data, 'like'),
+    danmaku: readBoolean(data, 'danmaku'),
+    gift: readBoolean(data, 'gift'),
+    roomid,
+    username_bili: readString(data, 'username_bili', 'lZiMUl'),
+    username_xbox: readString(data, 'username_xbox', 'lZiMUl'),
+    resourcePack: readBoolean(data, 'resourcePack'),
+    geyser: readBoolean(data, 'geyser'),
+    floodgate: readBoolean(data, 'floodgate')
   };
 }
 
 router.post('/', async (ctx: Context): Promise<void> => {
-  ctx.status = 200;
-  ctx.type = 'text/html';
-
-  const CONFIG_CONTENT: string = BaseUtils.formatConfigurationTemplate(
-    normalizeConfig(
-      ctx.request.body as BooleansToString<IConfigurationTemplate>
-    )
+  const configuration: IConfigurationTemplate | null = normalizeConfig(
+    ctx.request.body
   );
 
-  writeFileSync(Config.getProfilePath, CONFIG_CONTENT, {
-    encoding: 'utf-8'
-  });
+  if (configuration === null) {
+    ctx.status = 400;
+    ctx.type = 'application/json';
+    ctx.body = JSON.stringify({
+      error: 'Invalid configuration payload.'
+    });
+    return;
+  }
+
+  try {
+    writeFileSync(
+      Config.getProfilePath,
+      BaseUtils.formatConfigurationTemplate(configuration),
+      { encoding: 'utf-8' }
+    );
+  } catch (error: unknown) {
+    LOGGER.error({ err: error }, 'Failed to save configuration');
+    ctx.status = 500;
+    ctx.type = 'application/json';
+    ctx.body = JSON.stringify({
+      error: 'Failed to save configuration.'
+    });
+    return;
+  }
+
+  Config.reload();
+  ctx.status = 200;
+  ctx.type = 'text/html';
   ctx.body = '<script>window.location.replace(window.location.origin)</script>';
-  setTimeout((): never => process.exit(0), 2 * 1000);
 });
 
 export default router;

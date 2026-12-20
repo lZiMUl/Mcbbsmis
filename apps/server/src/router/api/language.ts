@@ -1,6 +1,6 @@
 import Router from '@koa/router';
 import type { Context } from 'koa';
-import ELanguage from '../../enums/ELanguage';
+import { ELanguage } from '../../enums/ELanguage';
 
 const router: Router = new Router({
   prefix: '/language'

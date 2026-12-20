@@ -1,20 +1,10 @@
-interface GradientOptions {
-  interpolation?: 'rgb' | 'hsv';
-  hsvSpin?: 'short' | 'long';
-}
+import type { IGradientOptions } from './IGradientOptions';
+import type { IMultiLineGradientFunction } from './IMultiLineGradientFunction';
 
-interface GradientFunction {
-  multiline: MultiLineGradientFunction;
+export interface IGradientFunction {
+  multiline: IMultiLineGradientFunction;
 
   (str: string): string;
 
-  (str: string, opts?: GradientOptions): string;
+  (str: string, opts?: IGradientOptions): string;
 }
-
-interface MultiLineGradientFunction {
-  (str: string): string;
-
-  (str: string, opts?: GradientOptions): string;
-}
-
-export default GradientFunction;
