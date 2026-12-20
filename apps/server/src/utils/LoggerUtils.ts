@@ -12,7 +12,7 @@ const LOG_DIR_PATH: string =
     : DEFAULT_LOG_DIR_PATH;
 const LOG_LEVEL: string = process.env.LOG_LEVEL?.trim() || 'info';
 const IS_TEST_ENVIRONMENT: boolean = Boolean(process.env.VITEST);
-const LOG_FILE_NAME: string = 'server.log';
+const LOG_FILE_NAME: string = 'mcbbsmis.server.log';
 const REDACT_PATHS: string[] = [
   'password',
   'token',
