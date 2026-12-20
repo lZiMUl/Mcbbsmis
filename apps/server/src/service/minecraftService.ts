@@ -1,9 +1,14 @@
 import { WebSocket } from 'ws';
-import BiliSender from 'bili-sender';
+import type BiliSender from 'bili-sender';
 import Config from '../config';
 import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
-import { faker } from '@faker-js/faker';
+import { handleChatCommand } from './minecraft/chatCommandHandler';
+import { parseCommand } from './minecraft/commandParser';
+import {
+  createCommandPacket,
+  createSubscribePacket
+} from './minecraft/packetFactory';
 
 class MinecraftService {
   private readonly identifier: string = Config.get('global', 'identifier');
@@ -23,28 +28,11 @@ class MinecraftService {
   }
 
   public parseCommand(message: string): ICommandResult {
-    const data: RegExpMatchArray | null = message.match(this.identifierRegExp);
-    return {
-      identifier: data?.at(1) ?? null,
-      command: data?.at(2) ?? null,
-      content: data?.at(3) ?? null
-    };
+    return parseCommand(message, this.identifierRegExp);
   }
 
   public subscribe(eventName: string): void {
-    this.socket.send(
-      JSON.stringify({
-        body: {
-          eventName
-        },
-        header: {
-          requestId: faker.string.uuid(),
-          messagePurpose: 'subscribe',
-          version: 1,
-          messageType: 'commandRequest'
-        }
-      })
-    );
+    this.socket.send(createSubscribePacket(eventName));
   }
 
   public sendActionBar(content: string): void {
@@ -64,26 +52,11 @@ class MinecraftService {
 
   public sendCommand(content: string): void {
     const commandLine: string = `/${content.replace(new RegExp('^/', 'im'), '')}`;
-    this.socket.send(
-      JSON.stringify({
-        body: {
-          origin: {
-            type: 'player'
-          },
-          commandLine:
-            this.geyserSupport && this.player.charAt(0) === '.'
-              ? commandLine.replaceAll('§', '&')
-              : commandLine,
-          version: 1
-        },
-        header: {
-          requestId: Config.APP_UUID,
-          messagePurpose: 'commandRequest',
-          version: 1,
-          messageType: 'commandRequest'
-        }
-      })
-    );
+    const packetCommandLine: string =
+      this.geyserSupport && this.player.charAt(0) === '.'
+        ? commandLine.replaceAll('§', '&')
+        : commandLine;
+    this.socket.send(createCommandPacket(packetCommandLine, Config.APP_UUID));
     if (
       this.geyserSupport &&
       this.floodgateSupport &&
@@ -102,40 +75,13 @@ class MinecraftService {
       case 'chat':
         {
           if (sender === this.player) {
-            const { identifier, command, content }: ICommandResult =
-              this.parseCommand(message);
-            if (identifier === this.identifier) {
-              switch (command) {
-                case 'help':
-                  {
-                    this.sendMessage(
-                      `§9Helper §a${Config.LANGUAGE.translate('#23')}`
-                    );
-                  }
-                  break;
-                case 'send':
-                  {
-                    bili?.send(
-                      (this.resourcePack
-                        ? content?.replace(
-                            /[\uEF00-\uEF51]/g,
-                            (code: string): string =>
-                              Config.EMOJIS.getNameByCode(code)
-                          )
-                        : content) as string
-                    );
-                  }
-                  break;
-
-                case 'config': {
-                  this.sendMessage(Config.LANGUAGE.translate('#-1'));
-                  break;
-                }
-
-                default: {
-                  this.sendMessage(Config.LANGUAGE.translate('#20'));
-                }
-              }
+            const result: ICommandResult = this.parseCommand(message);
+            if (result.identifier === this.identifier) {
+              handleChatCommand(result, bili, {
+                resourcePack: this.resourcePack,
+                sendMessage: (content: string): void =>
+                  this.sendMessage(content)
+              });
             }
           }
         }

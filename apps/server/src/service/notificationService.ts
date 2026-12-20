@@ -1,33 +1,20 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 
-import type { INotificationPayload } from '../interfaces/INotificationPayload';
 import type { IUserBaseInfo } from '../interfaces/IUserBaseInfo';
+import { createNotificationClient } from './notification/notificationClient';
+import { createNotificationPayload } from './notification/notificationPayload';
 
 class NotificationService {
   private readonly axios: AxiosInstance;
   private readonly url: string;
 
   public constructor(baseUrl: string, url: string) {
-    this.axios = axios.create({
-      baseURL: baseUrl,
-      timeout: 5000
-    });
+    this.axios = createNotificationClient(baseUrl);
     this.url = url;
   }
 
-  public async notifications({
-    roomId,
-    userName,
-    userId
-  }: IUserBaseInfo): Promise<void> {
-    const payload: INotificationPayload = {
-      roomId,
-      userName,
-      userId,
-      timestamp: Date.now()
-    };
-
-    await this.axios.post(this.url, payload);
+  public async notifications(info: IUserBaseInfo): Promise<void> {
+    await this.axios.post(this.url, createNotificationPayload(info));
   }
 }
 

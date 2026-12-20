@@ -1,12 +1,7 @@
 import Koa from 'koa';
-import { bodyParser } from '@koa/bodyparser';
 
-import mountRouters from '../router/mountRouters';
+import { createWebService } from './web/createWebService';
 
-const webService: Koa = new Koa();
-
-webService.use(bodyParser());
-
-mountRouters(webService);
+const webService: Koa = createWebService();
 
 export default webService;

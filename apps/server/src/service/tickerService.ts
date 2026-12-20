@@ -1,18 +1,19 @@
-import { setInterval } from 'node:timers';
+import { scheduleInterval } from './ticker/tickerScheduler';
+import TickerStore from './ticker/tickerStore';
 
 class TickerService<T> {
-  private cache: Map<string, T> = new Map<string, T>();
+  private readonly store: TickerStore<T> = new TickerStore<T>();
 
   public getData<V extends T>(key: string): V | null {
-    return this.cache.has(key) ? (this.cache.get(key) as V) : null;
+    return this.store.get<V>(key);
   }
 
   public setData(key: string, value: T): void {
-    this.cache.set(key, value);
+    this.store.set(key, value);
   }
 
   public tick(cb: () => void, time: number = 1): void {
-    setInterval(cb, time * 1000);
+    scheduleInterval(cb, time);
   }
 }
 
