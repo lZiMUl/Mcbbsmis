@@ -1,0 +1,12 @@
+{
+  "entryPoints": ["./src/**/*.ts", "./src/**/*.tsx"],
+  "out": "./docs",
+  "readme": "README.md",
+  "name": "Mcbbsmis Client",
+  "tsconfig": "./tsconfig.json",
+  "gitRemote": "Mcbbsmis",
+  "gitRevision": "main",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "categorizeByGroup": true
+}

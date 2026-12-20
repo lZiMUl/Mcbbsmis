@@ -8,7 +8,10 @@ build/
 lib/
 dist/
 production/
-docs/
+# generated documentation output
+/docs/
+/apps/client/docs/
+/apps/server/docs/
 # runtime logs
 logs/*
 !logs/.gitkeep
