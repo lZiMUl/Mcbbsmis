@@ -13,7 +13,7 @@
     "build": "npm run build-server",
     "build-server": "tsc -p ./tsconfig.json",
     "typecheck": "tsc -p ./tsconfig.json --noEmit --composite false --incremental false",
-    "typedoc-server": "typedoc --options ./typedoc.json",
+    "typedoc": "typedoc --options ./typedoc.json",
     "dev": "npm run config",
     "install:china": "cd ../.. && npm install --legacy-peer-deps --registry=https://registry.npmmirror.com",
     "update:china": "cd ../.. && npm update --legacy-peer-deps --registry=https://registry.npmmirror.com"

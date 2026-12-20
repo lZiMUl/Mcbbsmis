@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit --incremental false",
-    "typedoc-client": "typedoc --options ./typedoc.json"
+    "typedoc": "typedoc --options ./typedoc.json"
   },
   "dependencies": {
     "i18next": "^27.2.15",

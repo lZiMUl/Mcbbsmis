@@ -20,9 +20,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "typedoc": "npm run typedoc-client && npm run typedoc-server",
-    "typedoc-client": "npm run typedoc-client --workspace apps/client",
-    "typedoc-server": "npm run typedoc-server --workspace apps/server",
+    "typedoc": "turbo run typedoc",
     "deployment": "node scripts/deployment.mts"
   },
   "devDependencies": {

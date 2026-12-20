@@ -41,6 +41,12 @@
       "dependsOn": ["^typecheck"],
       "cache": true
     },
+    "typedoc": {
+      "description": "生成 API 文档",
+      "inputs": ["$TURBO_DEFAULT$", "typedoc.json", "README.md"],
+      "outputs": ["docs/**"],
+      "cache": true
+    },
     "lint": {
       "description": "ESLint 检查",
       "dependsOn": ["^lint"]
