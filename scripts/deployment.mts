@@ -311,6 +311,12 @@ function writeRuntimeManifests(stagingDirectory: string): void {
 function stageArtifacts(stagingDirectory: string): void {
   const entries: ICopyEntry[] = [
     {
+      source: 'README.md',
+      destination: 'README.md',
+      optional: false,
+      skippedRootEntries: []
+    },
+    {
       source: 'LICENSE',
       destination: 'LICENSE',
       optional: true,
