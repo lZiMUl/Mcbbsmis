@@ -6,6 +6,7 @@ const pinoMocks = vi.hoisted(
     pinoFn: ReturnType<typeof vi.fn> & {
       destination: ReturnType<typeof vi.fn>;
       multistream: ReturnType<typeof vi.fn>;
+      transport: ReturnType<typeof vi.fn>;
     };
   } => {
     const pinoFn = vi.fn((options: unknown, stream?: unknown) => ({
@@ -15,6 +16,7 @@ const pinoMocks = vi.hoisted(
     })) as ReturnType<typeof vi.fn> & {
       destination: ReturnType<typeof vi.fn>;
       multistream: ReturnType<typeof vi.fn>;
+      transport: ReturnType<typeof vi.fn>;
     };
     pinoFn.destination = vi.fn((options: unknown) => ({
       kind: 'destination',
@@ -23,6 +25,10 @@ const pinoMocks = vi.hoisted(
     pinoFn.multistream = vi.fn((streams: unknown) => ({
       kind: 'multistream',
       streams
+    }));
+    pinoFn.transport = vi.fn((options: unknown) => ({
+      kind: 'transport',
+      options
     }));
     return { pinoFn };
   }
@@ -86,6 +92,7 @@ describe('LoggerUtils', (): void => {
     });
     expect(pinoMocks.pinoFn.destination).not.toHaveBeenCalled();
     expect(pinoMocks.pinoFn.multistream).not.toHaveBeenCalled();
+    expect(pinoMocks.pinoFn.transport).not.toHaveBeenCalled();
     expect(loggerModule.LOGGER).toEqual({
       kind: 'logger',
       options: expect.objectContaining({ level: 'silent' }),
@@ -93,7 +100,7 @@ describe('LoggerUtils', (): void => {
     });
   });
 
-  it('should write to a console and file destination on the node runtime outside tests', async (): Promise<void> => {
+  it('should write to a pino-pretty transport and file destination on the node runtime outside tests', async (): Promise<void> => {
     vi.stubEnv('VITEST', '');
     vi.stubEnv('LOG_DIR', 'custom-logs');
     vi.stubEnv('LOG_LEVEL', 'info');
@@ -136,13 +143,31 @@ describe('LoggerUtils', (): void => {
       sync: true,
       mkdir: true
     });
+    expect(pinoMocks.pinoFn.transport).toHaveBeenCalledWith({
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        ignore: 'pid,hostname',
+        translateTime: 'SYS:standard'
+      }
+    });
     expect(pinoMocks.pinoFn.multistream).toHaveBeenCalledTimes(1);
     const multistreamArgs: unknown =
       pinoMocks.pinoFn.multistream.mock.calls[0]?.[0];
     expect(multistreamArgs).toEqual([
       {
         level: 'trace',
-        stream: expect.objectContaining({ write: expect.any(Function) })
+        stream: {
+          kind: 'transport',
+          options: {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              ignore: 'pid,hostname',
+              translateTime: 'SYS:standard'
+            }
+          }
+        }
       },
       {
         level: 'trace',
@@ -188,63 +213,5 @@ describe('LoggerUtils', (): void => {
       }),
       stream: undefined
     });
-  });
-
-  it('should format console output through the console destination stream', async (): Promise<void> => {
-    vi.stubEnv('VITEST', '');
-    const fakeFs: {
-      existsSync: ReturnType<typeof vi.fn>;
-      mkdirSync: ReturnType<typeof vi.fn>;
-    } = {
-      existsSync: vi.fn((): boolean => true),
-      mkdirSync: vi.fn()
-    };
-    setGetBuiltinModule(
-      vi.fn((id: string): unknown => (id === 'node:fs' ? fakeFs : path))
-    );
-    const stdoutWriteMock = vi
-      .spyOn(process.stdout, 'write')
-      .mockImplementation((): boolean => true);
-
-    await import('../src/utils/LoggerUtils');
-
-    const multistreamArgs: unknown =
-      pinoMocks.pinoFn.multistream.mock.calls[0]?.[0];
-    const streams: Array<{ stream: { write: (line: string) => void } }> =
-      multistreamArgs as Array<{ stream: { write: (line: string) => void } }>;
-    const consoleStream = streams[0]?.stream;
-    expect(consoleStream).toBeDefined();
-
-    consoleStream?.write(
-      '{"level":50,"time":1700000000000,"name":"mcbbsmis-client","msg":"boom","err":{"code":1},"stack":"Error: boom"}\n'
-    );
-    expect(stdoutWriteMock).toHaveBeenCalledTimes(1);
-    expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain(
-      'ERROR [mcbbsmis-client] boom'
-    );
-    expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain('{"err":{"code":1}}');
-    expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain('\nError: boom\n');
-
-    stdoutWriteMock.mockClear();
-    consoleStream?.write('not-json-line\n');
-    expect(stdoutWriteMock).toHaveBeenCalledWith('not-json-line\n');
-
-    stdoutWriteMock.mockClear();
-    consoleStream?.write('\n');
-    expect(stdoutWriteMock).not.toHaveBeenCalled();
-
-    stdoutWriteMock.mockClear();
-    consoleStream?.write('{"level":999,"msg":{"nested":true}}');
-    expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain(
-      'INFO {"nested":true}'
-    );
-
-    stdoutWriteMock.mockClear();
-    consoleStream?.write('{"level":30,"msg":null}');
-    expect(stdoutWriteMock.mock.calls[0]?.[0]).toBe('[] INFO \n');
-
-    stdoutWriteMock.mockClear();
-    consoleStream?.write('{"level":20,"msg":"no time"}');
-    expect(stdoutWriteMock.mock.calls[0]?.[0]).toBe('[] DEBUG no time\n');
   });
 });

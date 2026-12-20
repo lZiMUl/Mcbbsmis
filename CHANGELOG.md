@@ -3,6 +3,7 @@
 feat(app): pino logging, deployment overhaul and test coverage
 
 - Migrate server and client logging from log4js to pino and configure production log files
+- Use pino-pretty for readable console logging while keeping structured JSON log files
 - Add Vitest test suites for server and client features
 - Refactor server service layer and client ConfigPanel into focused modules
 - Rename server utility modules to drop the redundant Utils suffix
@@ -11,29 +12,26 @@ feat(app): pino logging, deployment overhaul and test coverage
 - Include server declaration files in the production package
 - Fix release, docs and npm publish GitHub Actions workflows
 
-
 ## [1.3.7] - 2026-10-27
 
 fix(server): module
-- Update module versions
 
+- Update module versions
 
 ## [1.3.6] - 2026-9-29
 
 fix(server): gift event
+
 - Update module versions
 - Add SEND_GIFT_V2 Event
-
 
 ## [1.3.5] - 2026-9-7
 
 - Optimize application startup speed
 
-
 ## [1.3.4] - 2026-9-5
 
 refactor(app): update module versions and reorganize project files
-
 
 ## [1.3.3] - 2026-9-5
 
@@ -43,7 +41,6 @@ refactor(app): update module versions and reorganize project files
 - Rename folders and files
 - Optimize application startup speed
 
-
 ## [1.2.3] - 2026-03-14
 
 upgrade(client): upgrade modules
@@ -51,13 +48,11 @@ upgrade(client): upgrade modules
 fix(client): modified the regular expression
 fix(logging): Illegal debug log output
 
-- Regular expression replace ```js (.)(\\S+)\\s(.*)')``` with ```js^(.)(\\S+)(?:\\s(.*))?$```
-
+- Regular expression replace `js (.)(\\S+)\\s(.*)')` with `js^(.)(\\S+)(?:\\s(.*))?$`
 
 ## [1.2.2] - 2026-01-21
 
 fix(file): Init config file
-
 
 ## [1.2.1] - 2026-01-20
 
@@ -67,7 +62,6 @@ Reload Configs
 
 - no have connect tips
 
-
 ## [1.2.0] - 2026-01-12
 
 upgrade(client): upgrade modules
@@ -75,7 +69,6 @@ upgrade(client): upgrade modules
 None
 
 - None
-
 
 ## [1.1.8] - 2025-12-06
 
@@ -95,7 +88,6 @@ across different resource packs in the client.
 - updated client to read and apply the new mappings
 - improved maintainability and readability of the mapping logic
 
-
 ## [1.1.7] - 2025-12-05
 
 feat(client): show resource pack emoticons
@@ -107,7 +99,6 @@ enhancing visual feedback and user experience.
 - implemented client-side resource pack emoticon rendering
 - ensured compatibility with existing UI components
 - optimized most of the code for better performance
-
 
 ## [1.1.6] - 2025-11-28
 
@@ -128,7 +119,6 @@ flow, ensuring platform selection only applies when explicitly enabled.
 This restores expected behavior where cross-platform support becomes active only
 when users choose to enable it.
 
-
 ## [1.1.5] - 2025-11-26
 
 feat(server): add support for Paper server environment
@@ -142,7 +132,6 @@ adaptation, and aligns behavior with Bukkit/Spigot implementations.
 - ensured configuration behaves consistently across Paper builds
 - prepared foundation for future cross-platform expansion
 
-
 ## [1.1.4] - 2025-11-24
 
 fix(logging): prevent rapid duplicate log file generation, normalize variable and method names
@@ -152,11 +141,9 @@ fix(logging): prevent rapid duplicate log file generation, normalize variable an
   `logSeparator` → `createLogSeparator`, etc.
 - Improves readability and maintainability of logging and configuration utilities.
 
-
 ## [1.1.3] - 2025-11-23
 
 fix(logging): Illegal debug log output
-
 
 ## [1.1.2] - 2025-11-21
 
