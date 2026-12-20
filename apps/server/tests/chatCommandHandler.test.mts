@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(
+  (): {
+    translate: ReturnType<typeof vi.fn>;
+    getNameByCode: ReturnType<typeof vi.fn>;
+  } => ({
+    translate: vi.fn((key: string): string => `translated:${key}`),
+    getNameByCode: vi.fn((code: string): string => `name:${code}`)
+  })
+);
+
+vi.mock('../src/config', () => ({
+  default: {
+    LANGUAGE: {
+      translate: mocks.translate
+    },
+    EMOJIS: {
+      getNameByCode: mocks.getNameByCode
+    }
+  }
+}));
+
+import type BiliSender from 'bili-sender';
+import type { IChatCommandContext } from '../src/interfaces/IChatCommandContext';
+import type { ICommandResult } from '../src/interfaces/ICommandResult';
+import { handleChatCommand } from '../src/service/minecraft/chatCommandHandler';
+
+describe('handleChatCommand', (): void => {
+  let sent: Array<string>;
+  let bili: BiliSender;
+  let context: IChatCommandContext;
+
+  beforeEach((): void => {
+    sent = [];
+    bili = {
+      send: vi.fn((content: string): void => {
+        sent.push(content);
+      })
+    } as unknown as BiliSender;
+    context = {
+      resourcePack: false,
+      sendMessage: vi.fn()
+    };
+  });
+
+  it('answers help with a translated helper message', (): void => {
+    handleChatCommand(
+      { identifier: '!', command: 'help', content: null },
+      bili,
+      context
+    );
+
+    expect(context.sendMessage).toHaveBeenCalledWith(
+      '§9Helper §atranslated:#23'
+    );
+  });
+
+  it('sends plain content for send when resource pack is disabled', (): void => {
+    handleChatCommand(
+      { identifier: '!', command: 'send', content: 'hello' },
+      bili,
+      context
+    );
+
+    expect(bili.send).toHaveBeenCalledWith('hello');
+  });
+
+  it('replaces emoji glyphs with emoji names when resource pack is enabled', (): void => {
+    const emoji: string = String.fromCharCode(0xef00);
+    const resourceContext: IChatCommandContext = {
+      resourcePack: true,
+      sendMessage: vi.fn()
+    };
+
+    handleChatCommand(
+      { identifier: '!', command: 'send', content: `a${emoji}b` },
+      bili,
+      resourceContext
+    );
+
+    expect(mocks.getNameByCode).toHaveBeenCalledWith(emoji);
+    expect(bili.send).toHaveBeenCalledWith('aname:' + emoji + 'b');
+  });
+
+  it('answers config and unknown commands through sendMessage', (): void => {
+    handleChatCommand(
+      { identifier: '!', command: 'config', content: null },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: 'unknown', content: null },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: null, content: null },
+      bili,
+      context
+    );
+
+    expect(context.sendMessage).toHaveBeenNthCalledWith(1, 'translated:#-1');
+    expect(context.sendMessage).toHaveBeenNthCalledWith(2, 'translated:#20');
+    expect(context.sendMessage).toHaveBeenNthCalledWith(3, 'translated:#20');
+    expect(bili.send).not.toHaveBeenCalled();
+  });
+
+  it('tolerates a missing bili sender for send commands', (): void => {
+    expect((): void => {
+      handleChatCommand(
+        { identifier: '!', command: 'send', content: 'hello' },
+        undefined as unknown as BiliSender,
+        context
+      );
+    }).not.toThrow();
+  });
+});
