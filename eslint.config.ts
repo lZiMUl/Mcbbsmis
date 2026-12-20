@@ -1,65 +1,84 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
+import type { Linter } from 'eslint';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
 import globals from 'globals';
-import prettier from 'eslint-plugin-prettier';
-import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import json from '@eslint/json';
-import markdown from '@eslint/markdown';
+import js from '@eslint/js';
 import css from '@eslint/css';
+import markdown from '@eslint/markdown';
+
+const clientFiles: string[] = ['apps/client/**/*.{js,jsx,mjs,ts,tsx,mts,cts}'];
+
+const nextConfigs: Linter.Config[] = [];
+
+for (const config of [...nextVitals, ...nextTs] as Linter.Config[]) {
+  if (config.ignores && !config.rules && !config.plugins) {
+    continue;
+  }
+
+  nextConfigs.push({
+    ...config,
+    files: clientFiles
+  });
+}
 
 export default defineConfig([
-  globalIgnores([
-    'node_modules/',
-    'build/',
-    'lib/',
-    'public/',
-    'package-lock.json'
-  ]),
-  tseslint.configs.recommended,
+  ...nextConfigs,
   {
-    files: ['**/*.{ts,mts,cts}'],
+    files: clientFiles,
+    languageOptions: {
+      globals: { ...globals.browser }
+    },
+    rules: {
+      '@next/next/no-html-link-for-pages': 'off'
+    }
+  },
+  globalIgnores(
+    [
+      '.agents/**',
+      '**/.next/**',
+      '**/.turbo/**',
+      '.opencode/**',
+      '**/docs/**',
+      '**/build/**',
+      '**/lib/**',
+      '**/production/**',
+      '**/scripts/**',
+      '**/tests/**',
+      '**/config/**',
+      '**/public/**',
+      '**/next-env.d.ts',
+      'AGENTS.md',
+      '**/CHANGELOG.md',
+      'package-lock.json'
+    ],
+    'default'
+  ),
+  {
+    files: ['**/*.{ts,tsx,mts,cts}'],
     plugins: {
-      js,
-      prettier
+      js
     },
     extends: ['js/recommended'],
     languageOptions: {
       parser: tseslint.parser,
-      globals: { ...globals.browser, ...globals.node },
-
+      globals: { ...globals.node },
       ecmaVersion: 'latest',
       sourceType: 'module'
     },
     rules: {
-      'prettier/prettier': [
-        'error',
-        {
-          semi: true,
-          singleQuote: true,
-          proseWrap: 'preserve',
-          arrowParens: 'avoid',
-          bracketSpacing: true,
-          endOfLine: 'auto',
-          parser: 'typescript',
-          trailingComma: 'none'
-        }
-      ],
-      'linebreak-style': ['error', 'unix'],
       curly: [2, 'all'],
       strict: 2,
       'use-isnan': 2,
-      'valid-jsdoc': 0,
       'valid-typeof': 2,
-      'prefer-const': 0,
       'prefer-spread': 0,
       'prefer-reflect': 0,
-      'no-unused-vars': 0,
-      'no-undef': 0,
+      'no-undef': 1,
       'no-undef-init': 2,
       'no-undefined': 2,
-      'no-unexpected-multiline': 2,
       'no-underscore-dangle': 1,
-      'no-trailing-spaces': 1,
       'no-unreachable': 2,
       'no-unused-expressions': 2,
       'no-use-before-define': 2,
@@ -67,7 +86,6 @@ export default defineConfig([
       'no-new-func': 1,
       'no-new-object': 2,
       'no-new-require': 2,
-      'no-mixed-spaces-and-tabs': [2, false],
       'no-div-regex': 1,
       'no-dupe-keys': 2,
       'no-dupe-args': 2,
@@ -81,21 +99,27 @@ export default defineConfig([
       'no-extend-native': 2,
       'no-extra-bind': 2,
       'no-extra-boolean-cast': 2,
-      'no-extra-parens': 0,
-      'no-extra-semi': 2,
       'no-fallthrough': 1,
-      'no-floating-decimal': 2,
       'no-func-assign': 2,
       'no-implicit-coercion': 1,
-      'no-implied-eval': 2,
-      '@typescript-eslint/no-unused-vars': 'off',
-      '@typescript-eslint/no-empty-object-type': 'off'
+      'no-implied-eval': 2
     }
   },
+  tseslint.configs.recommended,
   {
-    files: ['src/server/service/BiliBiliService.ts'],
+    files: ['**/*.{ts,tsx,mts,cts}'],
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off'
+      '@typescript-eslint/typedef': [
+        'error',
+        {
+          variableDeclaration: true,
+          arrowParameter: true,
+          parameter: true,
+          propertyDeclaration: true,
+          memberVariableDeclaration: true
+        }
+      ],
+      '@typescript-eslint/explicit-function-return-type': 'error'
     }
   },
   {
@@ -120,11 +144,7 @@ export default defineConfig([
     files: ['**/*.md'],
     plugins: { markdown },
     language: 'markdown/gfm',
-    extends: ['markdown/recommended'],
-    rules: {
-      'markdown/no-missing-label-refs': 'off',
-      'markdown/heading-increment': 'off'
-    }
+    extends: ['markdown/recommended']
   },
   {
     files: ['**/*.css'],

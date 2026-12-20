@@ -1,10 +1,25 @@
-/.git
-/build
-/config
-/docs
-/lib
-/logs
-/node_modules
-/public/css
-/public/js
-/tsconfig.tsbuildinfo
+# dependencies
+node_modules/
+
+# build outputs
+.turbo/
+.next/
+build/
+lib/
+dist/
+production/
+docs/
+# runtime logs
+logs/*
+!logs/.gitkeep
+**/tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# runtime configuration and secrets
+apps/server/config/
+config/
+.env
+.env.*
+
+# test and tooling caches
+coverage/
