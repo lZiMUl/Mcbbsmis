@@ -41,3 +41,11 @@ jobs:
           path: production
           if-no-files-found: error
           retention-days: 7
+
+      - name: Print message
+        run: echo "📦 Publishing package..."
+
+      - name: Publish package
+        run: |
+          cd production
+          npm publish
