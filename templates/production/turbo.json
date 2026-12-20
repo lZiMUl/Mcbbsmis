@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "envMode": "strict",
+  "globalEnv": [
+    "NODE_ENV",
+    "PORT",
+    "LOG_LEVEL",
+    "LOG_DIR",
+    "MCBBSMIS_CLIENT_URL",
+    "MCBBSMIS_API_ORIGIN"
+  ],
+  "noUpdateNotifier": true,
+  "tasks": {
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "interruptible": true,
+      "env": [
+        "NODE_ENV",
+        "PORT",
+        "LOG_LEVEL",
+        "LOG_DIR",
+        "MCBBSMIS_CLIENT_URL",
+        "MCBBSMIS_API_ORIGIN"
+      ]
+    },
+    "config": {
+      "cache": false,
+      "persistent": true,
+      "interruptible": true,
+      "env": [
+        "NODE_ENV",
+        "PORT",
+        "LOG_LEVEL",
+        "LOG_DIR",
+        "MCBBSMIS_CLIENT_URL",
+        "MCBBSMIS_API_ORIGIN"
+      ]
+    }
+  }
+}

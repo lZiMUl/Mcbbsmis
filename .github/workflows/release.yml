@@ -34,8 +34,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build project
-        run: npm run build
+      - name: Run quality checks
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+
+      - name: Build production package
+        run: npm run deployment
 
       - name: Configure git user
         run: |
@@ -108,23 +114,14 @@ jobs:
           echo "$changelog" >> $GITHUB_OUTPUT
           echo "EOF_CHANGLOG" >> $GITHUB_OUTPUT
 
-      - name: Zip Selected Files and Folders
-        id: zip
+      - name: Prepare deployment package
+        id: deployment
         run: |
-          FILE_NAME="${{ steps.repository.outputs.name }}@${{ steps.version.outputs.version }}.zip"
+          FILE_NAME="deployment.tar.gz"
           echo "file=$FILE_NAME" >> $GITHUB_OUTPUT
-          cd apps/server
-          zip -r "../../$FILE_NAME" \
-            ./build/ \
-            ./data/ \
-            ./lang/ \
-            ./proto \
-            ./LICENSE \
-            ./package.json \
-            ./README.md \
-            ./SECURITY.md \
-            -x "./.git/*" \
-            -x "./.github/*"
+          tar -czf "$RUNNER_TEMP/$FILE_NAME" -C production .
+          mv "$RUNNER_TEMP/$FILE_NAME" "production/$FILE_NAME"
+          test -f "production/$FILE_NAME"
 
       - name: Prepare Resource Pack
         id: resource-pack
@@ -136,7 +133,7 @@ jobs:
       - name: Generate SHA256 hash
         id: hash
         run: |
-          MAIN_FILE="${{ steps.zip.outputs.file }}"
+          MAIN_FILE="production/${{ steps.deployment.outputs.file }}"
           PACK_FILE="${{ steps.resource-pack.outputs.file }}"
 
           HASH_MAIN=$(sha256sum "$MAIN_FILE" | awk '{print $1}')
@@ -145,7 +142,7 @@ jobs:
           SHORT_MAIN=${HASH_MAIN:0:8}
           SHORT_PACK=${HASH_PACK:0:8}
 
-          MAIN_FILE_NEW="${MAIN_FILE%.zip}-stable-universal-build.${{ github.run_number }}-global-${SHORT_MAIN}.zip"
+          MAIN_FILE_NEW="${{ steps.repository.outputs.name }}@${{ steps.version.outputs.version }}-stable-universal-build.${{ github.run_number }}-global-${SHORT_MAIN}.tar.gz"
           PACK_FILE_NEW="${PACK_FILE%.mcpack}-stable-universal-build.${{ github.run_number }}-global-${SHORT_PACK}.mcpack"
 
           mv -f "$MAIN_FILE" "$MAIN_FILE_NEW"

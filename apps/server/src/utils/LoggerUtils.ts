@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import pino, { DestinationStream, Logger, LoggerOptions } from 'pino';
 
-const REPOSITORY_ROOT_PATH: string = resolve(__dirname, '../../..');
+const REPOSITORY_ROOT_PATH: string = resolve(__dirname, '../../../..');
 const DEFAULT_LOG_DIR_PATH: string = resolve(REPOSITORY_ROOT_PATH, 'logs');
 const CONFIGURED_LOG_DIR: string | undefined = process.env.LOG_DIR?.trim();
 const LOG_DIR_PATH: string =
