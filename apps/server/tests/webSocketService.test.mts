@@ -1,0 +1,428 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => {
+  const configValues: Record<string, Record<string, unknown>> = {};
+  const resetConfig = (): void => {
+    configValues.global = { host: '0.0.0.0', port: 8080 };
+    configValues.bilibili = { roomid: 12345, username: 'streamer' };
+    configValues.xbox = { resourcePack: true };
+  };
+  resetConfig();
+
+  const get = vi.fn(
+    (root: string, key: string): unknown => configValues[root]?.[key]
+  );
+  const translate = vi.fn((key: string): string => `translate:${key}`);
+  const info = vi.fn();
+  const error = vi.fn();
+  const warn = vi.fn();
+  const debug = vi.fn();
+
+  const listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+
+  class MockWebSocketServer {
+    public constructor(public readonly options: unknown) {}
+
+    public addListener(
+      event: string,
+      listener: (...args: unknown[]) => void
+    ): this {
+      const bucket = listeners.get(event) ?? [];
+      bucket.push(listener);
+      listeners.set(event, bucket);
+      return this;
+    }
+  }
+
+  const notifications = vi.fn((): Promise<void> =>
+    Promise.reject(new Error('notify down'))
+  );
+
+  class MockNotificationService {
+    public readonly notifications = notifications;
+
+    public constructor(
+      public readonly baseUrl: string,
+      public readonly url: string
+    ) {}
+  }
+
+  const tick = vi.fn();
+
+  class MockTickerService {
+    public readonly tick = tick;
+    public readonly getData = vi.fn();
+    public readonly setData = vi.fn();
+  }
+
+  const registerLiveEventHandlers = vi.fn();
+  const attachMinecraftConnection = vi.fn();
+  const buildActionBar = vi.fn((): Array<string> => []);
+  const createLiveEventMessages = vi.fn(() => ({
+    loading: 'l',
+    join: 'j',
+    follow: 'f',
+    share: 's',
+    view: 'v',
+    online: 'o',
+    like: 'k'
+  }));
+  const createListenEventOptions = vi.fn(() => ({
+    join: true,
+    follow: true,
+    share: true,
+    view: true,
+    online: true,
+    like: true,
+    danmaku: true,
+    gift: true
+  }));
+
+  const runWhenConnected = vi.fn((): Promise<void> => Promise.resolve());
+  const close = vi.fn();
+
+  class MockKeepLiveWS {
+    public readonly runWhenConnected = runWhenConnected;
+    public readonly close = close;
+
+    public constructor(
+      public readonly roomId: number,
+      public readonly options: unknown
+    ) {}
+  }
+
+  const getUser = vi.fn((): number => 1234);
+
+  class MockParseCookie {
+    public readonly get = getUser;
+
+    public constructor(public readonly cookie: string) {}
+  }
+
+  const getBuvid = vi.fn((): Promise<string> => Promise.resolve('buvid-1'));
+  const authGet = vi.fn((): string => 'cookie');
+  const authCreate = vi.fn(() => ({ get: authGet }));
+
+  class MockBiliSender {
+    public constructor(
+      public readonly roomId: number,
+      public readonly config: unknown
+    ) {}
+  }
+
+  class MockBiliBiliService {
+    public constructor(public readonly client: unknown) {}
+  }
+
+  return {
+    configValues,
+    resetConfig,
+    get,
+    translate,
+    info,
+    error,
+    warn,
+    debug,
+    listeners,
+    MockWebSocketServer,
+    notifications,
+    MockNotificationService,
+    tick,
+    MockTickerService,
+    registerLiveEventHandlers,
+    attachMinecraftConnection,
+    buildActionBar,
+    createLiveEventMessages,
+    createListenEventOptions,
+    runWhenConnected,
+    close,
+    MockKeepLiveWS,
+    getUser,
+    MockParseCookie,
+    getBuvid,
+    authCreate,
+    MockBiliSender,
+    MockBiliBiliService
+  };
+});
+
+vi.mock('ws', () => ({
+  Server: class MockServer {},
+  WebSocket: class MockWebSocket {},
+  WebSocketServer: mocks.MockWebSocketServer
+}));
+
+vi.mock('bili-sender', () => ({
+  default: mocks.MockBiliSender,
+  IConfig: {}
+}));
+
+vi.mock('tiny-bilibili-ws', () => ({
+  KeepLiveWS: mocks.MockKeepLiveWS
+}));
+
+vi.mock('../src/config', () => ({
+  default: {
+    APP_UUID: 'uuid-1',
+    get: mocks.get,
+    LANGUAGE: {
+      translate: mocks.translate
+    },
+    NETWORK_URL: {
+      BaseUrl: 'https://base',
+      NotificationsPath: '/notify'
+    }
+  }
+}));
+
+vi.mock('../src/utils/logger', () => ({
+  LOGGER: {
+    info: mocks.info,
+    error: mocks.error,
+    warn: mocks.warn,
+    debug: mocks.debug
+  }
+}));
+
+vi.mock('../src/utils/auth', () => ({
+  default: {
+    create: mocks.authCreate
+  }
+}));
+
+vi.mock('../src/service/minecraftService', () => ({
+  default: class MockMinecraftService {}
+}));
+
+vi.mock('../src/service/biliBiliService', () => ({
+  default: mocks.MockBiliBiliService
+}));
+
+vi.mock('../src/service/tickerService', () => ({
+  default: mocks.MockTickerService
+}));
+
+vi.mock('../src/service/notificationService', () => ({
+  default: mocks.MockNotificationService
+}));
+
+vi.mock('../src/tools/parseCookie', () => ({
+  ParseCookie: mocks.MockParseCookie
+}));
+
+vi.mock('../src/tools/getBuvid', () => ({
+  getBuvid: mocks.getBuvid
+}));
+
+vi.mock('../src/service/websocket/actionBar', () => ({
+  buildActionBar: mocks.buildActionBar
+}));
+
+vi.mock('../src/service/websocket/liveEventConfig', () => ({
+  createLiveEventMessages: mocks.createLiveEventMessages,
+  createListenEventOptions: mocks.createListenEventOptions
+}));
+
+vi.mock('../src/service/websocket/liveEventHandlers', () => ({
+  registerLiveEventHandlers: mocks.registerLiveEventHandlers
+}));
+
+vi.mock('../src/service/websocket/minecraftConnection', () => ({
+  attachMinecraftConnection: mocks.attachMinecraftConnection
+}));
+
+import WebsocketService from '../src/service/webSocketService';
+
+async function flush(): Promise<void> {
+  await new Promise<void>((resolve): void => {
+    setImmediate(resolve);
+  });
+  await new Promise<void>((resolve): void => {
+    setImmediate(resolve);
+  });
+}
+
+interface IMinecraftStub {
+  sendActionBar: ReturnType<typeof vi.fn>;
+}
+
+function installMinecraft(): IMinecraftStub {
+  const connection = mocks.listeners.get('connection')?.[0];
+  if (!connection) {
+    throw new Error('connection listener was not registered');
+  }
+  connection({});
+
+  const calls = mocks.attachMinecraftConnection.mock.calls;
+  const setMinecraft = calls[calls.length - 1][3] as (
+    minecraft: unknown
+  ) => void;
+  const minecraft: IMinecraftStub = { sendActionBar: vi.fn() };
+  setMinecraft(minecraft);
+
+  return minecraft;
+}
+
+interface IObserved {
+  get: unknown[][];
+  getUser: unknown[][];
+  getBuvid: number;
+  notifications: unknown[][];
+  error: unknown[][];
+  tick: unknown[][];
+  register: unknown[][];
+  createMessages: number;
+  createOptions: number;
+}
+
+const observed: IObserved = {
+  get: [],
+  getUser: [],
+  getBuvid: 0,
+  notifications: [],
+  error: [],
+  tick: [],
+  register: [],
+  createMessages: 0,
+  createOptions: 0
+};
+
+describe('WebsocketService', (): void => {
+  let service: WebsocketService;
+
+  beforeAll(async (): Promise<void> => {
+    service = WebsocketService.create();
+    await flush();
+
+    observed.get = [...mocks.get.mock.calls];
+    observed.getUser = [...mocks.getUser.mock.calls];
+    observed.getBuvid = mocks.getBuvid.mock.calls.length;
+    observed.notifications = [...mocks.notifications.mock.calls];
+    observed.error = [...mocks.error.mock.calls];
+    observed.tick = [...mocks.tick.mock.calls];
+    observed.register = [...mocks.registerLiveEventHandlers.mock.calls];
+    observed.createMessages = mocks.createLiveEventMessages.mock.calls.length;
+    observed.createOptions = mocks.createListenEventOptions.mock.calls.length;
+  });
+
+  it('returns the same singleton instance', (): void => {
+    expect(WebsocketService.create()).toBe(service);
+  });
+
+  it('reads the listening host and port from config', (): void => {
+    expect(observed.get).toContainEqual(['global', 'host']);
+    expect(observed.get).toContainEqual(['global', 'port']);
+    expect(observed.get).toContainEqual(['bilibili', 'roomid']);
+    expect(observed.get).toContainEqual(['bilibili', 'username']);
+    expect(observed.get).toContainEqual(['xbox', 'resourcePack']);
+  });
+
+  it('reads the bilibili user id from the cookie', (): void => {
+    expect(observed.getUser).toContainEqual(['DedeUserID']);
+    expect(observed.getBuvid).toBe(1);
+  });
+
+  it('attempts a startup notification and logs its failure', (): void => {
+    expect(observed.notifications).toHaveLength(1);
+    expect(observed.notifications[0][0]).toEqual({
+      roomId: 12345,
+      userName: 'streamer',
+      userId: 1234
+    });
+    expect(observed.error).toContainEqual(['notify down']);
+  });
+
+  it('builds the live event configuration once', (): void => {
+    expect(observed.createMessages).toBe(1);
+    expect(observed.createOptions).toBe(1);
+  });
+
+  it('schedules the action bar ticker every 0.45 seconds', (): void => {
+    expect(observed.tick).toHaveLength(1);
+    expect(observed.tick[0][1]).toBe(0.45);
+  });
+
+  it('registers the live event handlers with the resolved context', (): void => {
+    expect(observed.register).toHaveLength(1);
+    const context = observed.register[0][0] as Record<string, unknown>;
+
+    expect(context).toMatchObject({
+      resourcePack: true,
+      messages: { loading: 'l' },
+      status: { join: true }
+    });
+    expect(context.biliBiliService).toBeInstanceOf(mocks.MockBiliBiliService);
+    expect(context.tickerService).toBeInstanceOf(mocks.MockTickerService);
+    expect(typeof context.getMinecraft).toBe('function');
+  });
+
+  it('logs the listening address', (): void => {
+    const listening = mocks.listeners.get('listening');
+    expect(listening).toHaveLength(1);
+
+    listening?.[0]();
+
+    expect(mocks.info).toHaveBeenCalledWith(
+      'translate:#18 => /connect ws://127.0.0.1:8080'
+    );
+  });
+
+  it('attaches a minecraft connection and exposes it to the live handlers', (): void => {
+    const connection = mocks.listeners.get('connection')?.[0];
+    expect(connection).toBeDefined();
+    const socket = {};
+
+    connection?.(socket);
+
+    expect(mocks.attachMinecraftConnection).toHaveBeenCalledTimes(1);
+    const [socketArg, biliArg, getMinecraft, setMinecraft] = mocks
+      .attachMinecraftConnection.mock.calls[0] as [
+      unknown,
+      unknown,
+      () => unknown,
+      (minecraft: unknown) => void
+    ];
+
+    expect(socketArg).toBe(socket);
+    expect(biliArg).toBeInstanceOf(mocks.MockBiliSender);
+    expect(getMinecraft()).toBeUndefined();
+
+    const minecraft: IMinecraftStub = { sendActionBar: vi.fn() };
+    setMinecraft(minecraft);
+
+    expect(getMinecraft()).toBe(minecraft);
+  });
+
+  it('sends a joined action bar when the ticker fires', (): void => {
+    const minecraft = installMinecraft();
+    mocks.buildActionBar.mockReturnValueOnce(['one', 'two']);
+
+    const tickCallback = observed.tick[0][0] as () => void;
+    tickCallback();
+
+    expect(mocks.buildActionBar).toHaveBeenCalled();
+    expect(minecraft.sendActionBar).toHaveBeenCalledWith('one §g| two');
+  });
+
+  it('skips sending when the action bar is empty', (): void => {
+    const minecraft = installMinecraft();
+    mocks.buildActionBar.mockReturnValueOnce([]);
+
+    const tickCallback = observed.tick[0][0] as () => void;
+    tickCallback();
+
+    expect(minecraft.sendActionBar).not.toHaveBeenCalled();
+  });
+
+  it('closes the bilibili client when the server errors', (): void => {
+    mocks.close.mockClear();
+
+    for (const event of ['error', 'close', 'wsClientError']) {
+      const handlers = mocks.listeners.get(event);
+      expect(handlers).toHaveLength(1);
+      handlers?.[0]();
+    }
+
+    expect(mocks.close).toHaveBeenCalledTimes(3);
+  });
+});

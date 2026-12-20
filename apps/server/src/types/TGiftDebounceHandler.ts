@@ -1,0 +1,3 @@
+import type { ISendGift } from '../interfaces/ISendGift';
+
+export type TGiftDebounceHandler = (data: ISendGift) => void;

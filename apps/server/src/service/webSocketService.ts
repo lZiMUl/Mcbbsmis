@@ -1,0 +1,152 @@
+import BiliSender, { IConfig } from 'bili-sender';
+import { Server, WebSocket, WebSocketServer } from 'ws';
+import { KeepLiveWS } from 'tiny-bilibili-ws';
+import Config from '../config';
+import { LOGGER } from '../utils/logger';
+import AuthUnit from '../utils/auth';
+import MinecraftService from './minecraftService';
+import BiliBiliService from './biliBiliService';
+import TickerService from './tickerService';
+import NotificationService from './notificationService';
+import type { ILiveEventMessages } from '../interfaces/ILiveEventMessages';
+import type { IListenEventOptions } from '../interfaces/IListenEventOptions';
+import { ParseCookie } from '../tools/parseCookie';
+import { getBuvid } from '../tools/getBuvid';
+import { buildActionBar } from './websocket/actionBar';
+import {
+  createLiveEventMessages,
+  createListenEventOptions
+} from './websocket/liveEventConfig';
+import { registerLiveEventHandlers } from './websocket/liveEventHandlers';
+import { attachMinecraftConnection } from './websocket/minecraftConnection';
+
+class WebsocketService extends WebSocketServer {
+  private static INSTANCE: WebsocketService;
+  private readonly auth: AuthUnit = AuthUnit.create(Config.APP_UUID);
+  private readonly userConfig: IConfig = {
+    Cookie: this.auth.get(Config.APP_UUID)
+  };
+  private readonly roomId: number = Config.get('bilibili', 'roomid');
+  private readonly userName: string = Config.get('bilibili', 'username');
+  private readonly resourcePack: boolean = Config.get('xbox', 'resourcePack');
+  private readonly notificationService: NotificationService =
+    new NotificationService(
+      Config.NETWORK_URL.BaseUrl,
+      Config.NETWORK_URL.NotificationsPath
+    );
+
+  private readonly bili: BiliSender = new BiliSender(
+    this.roomId,
+    this.userConfig
+  );
+  private minecraft: MinecraftService | undefined;
+  private tickerService: TickerService<string | number | null> =
+    new TickerService<string | number | null>();
+  private readonly host: string;
+  private readonly port: number;
+
+  private constructor(host: string, port: number) {
+    super({ host, port });
+    this.host = host;
+    this.port = port;
+    void this.core();
+  }
+
+  public static create(): WebsocketService {
+    if (!WebsocketService.INSTANCE) {
+      WebsocketService.INSTANCE = new WebsocketService(
+        Config.get('global', 'host'),
+        Config.get('global', 'port')
+      );
+    }
+    return WebsocketService.INSTANCE;
+  }
+
+  public async core(): Promise<void> {
+    try {
+      super.addListener('listening', (): void => {
+        LOGGER.info(
+          `${Config.LANGUAGE.translate('#18')} => /connect ws://${this.host === '0.0.0.0' ? '127.0.0.1' : this.host}:${this.port}`
+        );
+      });
+      super.addListener(
+        'connection',
+        (socket: InstanceType<typeof WebSocket>): void => {
+          attachMinecraftConnection(
+            socket,
+            this.bili,
+            (): MinecraftService | undefined => this.minecraft,
+            (minecraft: MinecraftService): void => {
+              this.minecraft = minecraft;
+            }
+          );
+        }
+      );
+
+      const messages: ILiveEventMessages = createLiveEventMessages();
+      const status: IListenEventOptions = createListenEventOptions();
+
+      const cookie: ParseCookie = new ParseCookie(this.userConfig.Cookie);
+      const uid: number | undefined = cookie.get<number>('DedeUserID') ?? 0;
+      const buvid: string = await getBuvid();
+
+      try {
+        await this.notificationService.notifications({
+          roomId: this.roomId,
+          userName: this.userName,
+          userId: uid
+        });
+      } catch (err) {
+        if (err instanceof Error) {
+          LOGGER.error(err.message);
+        }
+      }
+
+      const client: KeepLiveWS = new KeepLiveWS(this.roomId, {
+        headers: {
+          ...this.userConfig
+        },
+        ssl: true,
+        platform: 'web',
+        protover: 3,
+        uid: Number(uid),
+        buvid
+      });
+
+      this.tickerService.tick((): void => {
+        const actionBar: Array<string> = buildActionBar(
+          this.tickerService,
+          messages,
+          status
+        );
+        if (actionBar.length) {
+          this.minecraft?.sendActionBar(actionBar.join(' §g| '));
+        }
+      }, 0.45);
+
+      LOGGER.info(Config.LANGUAGE.translate('#16'));
+      await client.runWhenConnected();
+      LOGGER.info(Config.LANGUAGE.translate('#17'));
+
+      const biliBiliService: BiliBiliService = new BiliBiliService(client);
+      registerLiveEventHandlers({
+        biliBiliService,
+        getMinecraft: (): MinecraftService | undefined => this.minecraft,
+        tickerService: this.tickerService,
+        messages,
+        status,
+        resourcePack: this.resourcePack
+      });
+
+      ['error', 'close', 'wsClientError'].forEach((event: string): Server =>
+        super.addListener(event, (): boolean => client.close())
+      );
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        LOGGER.error(error);
+      }
+    }
+  }
+}
+
+export default WebsocketService;

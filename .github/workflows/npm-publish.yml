@@ -25,14 +25,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build project
-        run: npm run build
+      - name: Run quality checks
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+          npm run test
 
-      - name: Run tests
-        run: npm test
+      - name: Build production package
+        run: npm run deployment
+
+      - name: Upload production package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcbbsmis-production
+          path: production
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Print message
         run: echo "📦 Publishing package..."
 
       - name: Publish package
-        run: npm publish
+        run: |
+          cd production
+          npm publish

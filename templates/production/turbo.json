@@ -1,0 +1,49 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalEnv": [
+    "NODE_ENV",
+    "PORT",
+    "LOG_LEVEL",
+    "LOG_DIR",
+    "MCBBSMIS_CLIENT_URL",
+    "MCBBSMIS_API_ORIGIN"
+  ],
+  "globalPassThroughEnv": [],
+  "envMode": "strict",
+  "ui": "tui",
+  "noUpdateNotifier": true,
+  "agentGuidance": true,
+  "concurrency": "10",
+  "dangerouslyDisablePackageManagerCheck": false,
+  "cacheDir": ".turbo/cache",
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "5GB",
+  "tasks": {
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "interruptible": true,
+      "env": [
+        "NODE_ENV",
+        "PORT",
+        "LOG_LEVEL",
+        "LOG_DIR",
+        "MCBBSMIS_CLIENT_URL",
+        "MCBBSMIS_API_ORIGIN"
+      ]
+    },
+    "config": {
+      "cache": false,
+      "persistent": true,
+      "interruptible": true,
+      "env": [
+        "NODE_ENV",
+        "PORT",
+        "LOG_LEVEL",
+        "LOG_DIR",
+        "MCBBSMIS_CLIENT_URL",
+        "MCBBSMIS_API_ORIGIN"
+      ]
+    }
+  }
+}

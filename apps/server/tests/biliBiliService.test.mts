@@ -1,0 +1,109 @@
+import { EventEmitter } from 'node:events';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => {
+  const bindBiliSocketEvents = vi.fn();
+  const debounce = vi.fn();
+  const decode = vi.fn();
+
+  class MockGiftDebouncer {
+    public readonly debounce = debounce;
+  }
+
+  class MockInteractWordDecoder {
+    public readonly decode = decode;
+  }
+
+  return {
+    bindBiliSocketEvents,
+    debounce,
+    decode,
+    MockGiftDebouncer,
+    MockInteractWordDecoder
+  };
+});
+
+vi.mock('../src/service/bilibili/socketEventBindings', () => ({
+  bindBiliSocketEvents: mocks.bindBiliSocketEvents
+}));
+
+vi.mock('../src/service/bilibili/giftDebouncer', () => ({
+  default: mocks.MockGiftDebouncer
+}));
+
+vi.mock('../src/service/bilibili/interactWordDecoder', () => ({
+  default: mocks.MockInteractWordDecoder
+}));
+
+import { ELiveEvent } from '../src/enums/ELiveEvent';
+import BiliBiliService from '../src/service/biliBiliService';
+
+describe('BiliBiliService', (): void => {
+  beforeEach((): void => {
+    mocks.bindBiliSocketEvents.mockClear();
+    mocks.debounce.mockClear();
+  });
+
+  it('binds socket events with a decoder on construction', (): void => {
+    const socket = {};
+
+    const service = new BiliBiliService(socket as never);
+
+    expect(mocks.bindBiliSocketEvents).toHaveBeenCalledTimes(1);
+    const [boundSocket, emitter, decoder] =
+      mocks.bindBiliSocketEvents.mock.calls[0];
+    expect(boundSocket).toBe(socket);
+    expect(emitter).toBe(service);
+    expect(decoder).toBeInstanceOf(mocks.MockInteractWordDecoder);
+  });
+
+  it('is an event emitter', (): void => {
+    const service = new BiliBiliService({} as never);
+
+    expect(service).toBeInstanceOf(EventEmitter);
+  });
+
+  it('adds a listener only when the service is enabled', (): void => {
+    const service = new BiliBiliService({} as never);
+    const callback = vi.fn();
+
+    service.addService(ELiveEvent.USER_JOIN, callback, true);
+
+    expect(service.listenerCount(ELiveEvent.USER_JOIN)).toBe(1);
+
+    service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
+
+    expect(callback).toHaveBeenCalledWith({ uname: 'alice' });
+  });
+
+  it('ignores disabled services', (): void => {
+    const service = new BiliBiliService({} as never);
+    const callback = vi.fn();
+
+    service.addService(ELiveEvent.USER_JOIN, callback);
+    service.addService(ELiveEvent.USER_FOLLOW, callback, false);
+
+    expect(service.listenerCount(ELiveEvent.USER_JOIN)).toBe(0);
+    expect(service.listenerCount(ELiveEvent.USER_FOLLOW)).toBe(0);
+
+    service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
+
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('delegates gift debouncing to the debouncer', (): void => {
+    const service = new BiliBiliService({} as never);
+    const callback = vi.fn();
+    const gift = {
+      uname: 'alice',
+      action: '投喂',
+      giftName: '辣条',
+      num: 1
+    };
+
+    service.giftDebounce(callback, gift);
+
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift);
+  });
+});
