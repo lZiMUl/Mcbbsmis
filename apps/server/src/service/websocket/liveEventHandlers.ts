@@ -9,8 +9,8 @@ import type { TUserFollow } from '../../types/TUserFollow';
 import type { TUserJoin } from '../../types/TUserJoin';
 import type { TUserLike } from '../../types/TUserLike';
 import type { TUserShare } from '../../types/TUserShare';
-import BaseUnit from '../../utils/baseUtils';
-import { LOGGER } from '../../utils/loggerUtils';
+import BaseUnit from '../../utils/base';
+import { LOGGER } from '../../utils/logger';
 
 export function registerLiveEventHandlers(context: ILiveEventContext): void {
   const {

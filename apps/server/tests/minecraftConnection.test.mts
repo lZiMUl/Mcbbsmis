@@ -35,7 +35,7 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     info: mocks.info,
     error: mocks.error,

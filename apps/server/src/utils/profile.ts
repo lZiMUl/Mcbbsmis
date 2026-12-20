@@ -1,16 +1,16 @@
 import { input, select, Separator } from '@inquirer/prompts';
 import Config from '../config';
-import { LOGGER } from './loggerUtils';
+import { LOGGER } from './logger';
 import { EMenu } from '../enums/EMenu';
 import { ESelectProfileMenu } from '../enums/ESelectProfileMenu';
-import BaseUtils from './baseUtils';
+import BaseUtils from './base';
 import type { IOptionsGenerator } from '../interfaces/IOptionsGenerator';
 import type { IProfile } from '../interfaces/IProfile';
 import type { TChoice } from '../types/TChoice';
 import type { TLogSeparator } from '../types/TLogSeparator';
 import App from '../index';
-import OptionsUtils from './optionsUtils';
-import ProfileManager from './profileManagerUtils';
+import OptionsUtils from './options';
+import ProfileManager from './profileManager';
 
 const stepBar: TLogSeparator = BaseUtils.createLogSeparator(0);
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProfileUtils, {
   CreateProfileUnit,
   ProfileManager
-} from '../src/utils/profileUtils';
+} from '../src/utils/profile';
 import { EMenu } from '../src/enums/EMenu';
 import { ESelectProfileMenu } from '../src/enums/ESelectProfileMenu';
 import { ELanguage } from '../src/enums/ELanguage';
@@ -20,7 +20,7 @@ const mocks = vi.hoisted(
     formatConfigurationTemplate: ReturnType<typeof vi.fn>;
     exitWithMessage: ReturnType<typeof vi.fn>;
     app: ReturnType<typeof vi.fn>;
-    optionsUtils: ReturnType<typeof vi.fn>;
+    options: ReturnType<typeof vi.fn>;
     createManager: ReturnType<typeof vi.fn>;
   } => ({
     input: vi.fn(),
@@ -34,7 +34,7 @@ const mocks = vi.hoisted(
     ),
     exitWithMessage: vi.fn(),
     app: vi.fn(),
-    optionsUtils: vi.fn(),
+    options: vi.fn(),
     createManager: vi.fn()
   })
 );
@@ -62,7 +62,7 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     info: mocks.loggerInfo,
     warn: vi.fn(),
@@ -70,7 +70,7 @@ vi.mock('../src/utils/loggerUtils', () => ({
   }
 }));
 
-vi.mock('../src/utils/baseUtils', () => ({
+vi.mock('../src/utils/base', () => ({
   default: {
     createLogSeparator: vi.fn((): ReturnType<typeof vi.fn> => vi.fn()),
     saveFile: mocks.saveFile,
@@ -83,11 +83,11 @@ vi.mock('../src/index', () => ({
   default: mocks.app
 }));
 
-vi.mock('../src/utils/optionsUtils', () => ({
-  default: mocks.optionsUtils
+vi.mock('../src/utils/options', () => ({
+  default: mocks.options
 }));
 
-vi.mock('../src/utils/profileManagerUtils', () => ({
+vi.mock('../src/utils/profileManager', () => ({
   default: {
     create: mocks.createManager
   }
@@ -142,7 +142,7 @@ describe('ProfileUtils', (): void => {
       mocks.saveFile,
       mocks.exitWithMessage,
       mocks.app,
-      mocks.optionsUtils,
+      mocks.options,
       mocks.createManager
     ]) {
       mock.mockReset();
@@ -269,12 +269,12 @@ describe('ProfileUtils', (): void => {
       .mockResolvedValueOnce(EMenu.PROFILE)
       .mockResolvedValueOnce(ESelectProfileMenu.CREATE);
     mocks.input.mockResolvedValueOnce('New Profile');
-    mocks.optionsUtils.mockResolvedValueOnce(undefined);
+    mocks.options.mockResolvedValueOnce(undefined);
 
     ProfileUtils();
 
     await vi.waitFor((): void => {
-      expect(mocks.optionsUtils).toHaveBeenCalledTimes(1);
+      expect(mocks.options).toHaveBeenCalledTimes(1);
     });
     const inputOptions: {
       message: string;
@@ -339,7 +339,7 @@ describe('ProfileUtils', (): void => {
         floodgate: false
       };
       mocks.input.mockResolvedValueOnce('NewProfile');
-      mocks.optionsUtils.mockResolvedValueOnce(generatedConfig);
+      mocks.options.mockResolvedValueOnce(generatedConfig);
 
       await CreateProfileUnit();
 
@@ -372,12 +372,12 @@ describe('ProfileUtils', (): void => {
 
     it('does not save when options generation returns nothing', async (): Promise<void> => {
       mocks.input.mockResolvedValueOnce('CancelledProfile');
-      mocks.optionsUtils.mockResolvedValueOnce(undefined);
+      mocks.options.mockResolvedValueOnce(undefined);
 
       await CreateProfileUnit();
       await flushMicrotasks();
 
-      expect(mocks.optionsUtils).toHaveBeenCalledTimes(1);
+      expect(mocks.options).toHaveBeenCalledTimes(1);
       expect(mocks.saveFile).not.toHaveBeenCalled();
       expect(mocks.loggerInfo).not.toHaveBeenCalled();
       expect(mocks.exitWithMessage).not.toHaveBeenCalled();

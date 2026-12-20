@@ -18,7 +18,7 @@ import {
   vi
 } from 'vitest';
 
-import CookieUtils from '../src/utils/cookieUtils';
+import CookieUtils from '../src/utils/cookie';
 
 const mocks = vi.hoisted((): { defaultDir: string } => ({
   defaultDir: ''

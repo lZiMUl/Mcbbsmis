@@ -1,5 +1,5 @@
 import type { IConfigurationTemplate } from '../interfaces/IConfigurationTemplate';
-import { LOGGER } from './loggerUtils';
+import { LOGGER } from './logger';
 import type { IProfile } from '../interfaces/IProfile';
 import type { IProfileTemplate } from '../interfaces/IProfileTemplate';
 import type { TLogSeparator } from '../types/TLogSeparator';

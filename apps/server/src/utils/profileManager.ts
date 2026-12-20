@@ -1,11 +1,11 @@
 import type { IProfile } from '../interfaces/IProfile';
 import type { IProfileTemplate } from '../interfaces/IProfileTemplate';
 import Config from '../config';
-import BaseUtils from './baseUtils';
+import BaseUtils from './base';
 import fs from 'node:fs';
 import { faker } from '@faker-js/faker/locale/ar';
 import { join } from 'node:path';
-import CookieUtils from './cookieUtils';
+import CookieUtils from './cookie';
 
 class DataSever {
   protected readonly root: string;

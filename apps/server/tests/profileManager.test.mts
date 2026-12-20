@@ -33,10 +33,10 @@ vi.mock('../src/config', () => ({
 }));
 
 type ProfileManagerConstructor =
-  (typeof import('../src/utils/profileManagerUtils'))['default'];
+  (typeof import('../src/utils/profileManager'))['default'];
 
 const ProfileManager: ProfileManagerConstructor = (
-  await import('../src/utils/profileManagerUtils')
+  await import('../src/utils/profileManager')
 ).default;
 
 let tempRoot: string = '';

@@ -5,7 +5,7 @@ import type { IListenEventOptions } from '../interfaces/IListenEventOptions';
 import type { IOptionsGenerator } from '../interfaces/IOptionsGenerator';
 import type { TLogSeparator } from '../types/TLogSeparator';
 import Config from '../config';
-import BaseUtils from './baseUtils';
+import BaseUtils from './base';
 
 function EventOptionsGenerator(
   data: Array<keyof IListenEventOptions>

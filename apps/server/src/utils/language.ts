@@ -7,10 +7,10 @@ import { parse } from 'toml';
 
 import { ELanguage } from '../enums/ELanguage';
 import type { IGlobalConfig } from '../interfaces/IGlobalConfig';
-import InitUtils from './initUtils';
-import ProfileManager from './profileManagerUtils';
+import InitUtils from './init';
+import ProfileManager from './profileManager';
 import Config from '../config';
-import { LOGGER } from './loggerUtils';
+import { LOGGER } from './logger';
 
 class LanguageConfig {
   public static readonly ROOT_PATH: string = resolve('.');

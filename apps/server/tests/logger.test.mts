@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOGGER } from '../src/utils/loggerUtils';
+import { LOGGER } from '../src/utils/logger';
 
 describe('LoggerUtils', (): void => {
   it('should stay silent under the Vitest environment', (): void => {

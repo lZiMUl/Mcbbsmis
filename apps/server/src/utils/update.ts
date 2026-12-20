@@ -3,7 +3,7 @@ import semver from 'semver';
 
 import { version as localVersion } from '../../package.json';
 import Config from '../config';
-import { LOGGER } from './loggerUtils';
+import { LOGGER } from './logger';
 import type { IVersionResult } from '../interfaces/IVersionResult';
 
 async function UpdateUtils(): Promise<void> {

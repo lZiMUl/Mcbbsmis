@@ -4,7 +4,7 @@ import {
   canPromptUser,
   isInteractiveTerminal,
   isTurboManaged
-} from '../src/utils/terminalUtils';
+} from '../src/utils/terminal';
 
 function createStream(isTTY: boolean | undefined): NodeJS.ReadStream {
   return { isTTY } as unknown as NodeJS.ReadStream;

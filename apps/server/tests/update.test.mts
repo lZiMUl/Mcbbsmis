@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import UpdateUtils from '../src/utils/updateUtils';
+import UpdateUtils from '../src/utils/update';
 
 const mocks = vi.hoisted(
   (): {
@@ -43,7 +43,7 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     warn: mocks.warn,
     info: mocks.info,

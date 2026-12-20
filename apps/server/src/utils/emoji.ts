@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import type { IEmojiData } from '../interfaces/IEmojiData';
 import type { TEmojiKv } from '../types/TEmojiKv';
 import type { TEmojiVk } from '../types/TEmojiVk';
-import { LOGGER } from './loggerUtils';
+import { LOGGER } from './logger';
 
 class EmojiUtils {
   private static INSTANCE: EmojiUtils;

@@ -2,7 +2,7 @@ import type { RawData, WebSocket } from 'ws';
 import type BiliSender from 'bili-sender';
 
 import Config from '../../config';
-import { LOGGER } from '../../utils/loggerUtils';
+import { LOGGER } from '../../utils/logger';
 import MinecraftService from '../minecraftService';
 
 export function attachMinecraftConnection(

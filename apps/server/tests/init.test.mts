@@ -19,7 +19,7 @@ import {
   vi
 } from 'vitest';
 
-import InitUtils from '../src/utils/initUtils';
+import InitUtils from '../src/utils/init';
 import { ELanguage } from '../src/enums/ELanguage';
 
 const mocks = vi.hoisted(
@@ -36,7 +36,7 @@ const mocks = vi.hoisted(
     exitWithMessage: ReturnType<typeof vi.fn>;
     saveFile: ReturnType<typeof vi.fn>;
     formatConfigurationTemplate: ReturnType<typeof vi.fn>;
-    profileUtils: ReturnType<typeof vi.fn>;
+    profile: ReturnType<typeof vi.fn>;
     createProfileUnit: ReturnType<typeof vi.fn>;
     createProfileManager: ReturnType<typeof vi.fn>;
     app: ReturnType<typeof vi.fn>;
@@ -56,7 +56,7 @@ const mocks = vi.hoisted(
     formatConfigurationTemplate: vi.fn((config: unknown): string =>
       JSON.stringify(config)
     ),
-    profileUtils: vi.fn(),
+    profile: vi.fn(),
     createProfileUnit: vi.fn(),
     createProfileManager: vi.fn(),
     app: vi.fn(),
@@ -87,7 +87,7 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     error: mocks.logError,
     warn: mocks.logWarn,
@@ -95,7 +95,7 @@ vi.mock('../src/utils/loggerUtils', () => ({
   }
 }));
 
-vi.mock('../src/utils/baseUtils', () => ({
+vi.mock('../src/utils/base', () => ({
   default: {
     exitWithMessage: mocks.exitWithMessage,
     saveFile: mocks.saveFile,
@@ -103,12 +103,12 @@ vi.mock('../src/utils/baseUtils', () => ({
   }
 }));
 
-vi.mock('../src/utils/profileUtils', () => ({
-  default: mocks.profileUtils,
+vi.mock('../src/utils/profile', () => ({
+  default: mocks.profile,
   CreateProfileUnit: mocks.createProfileUnit
 }));
 
-vi.mock('../src/utils/profileManagerUtils', () => ({
+vi.mock('../src/utils/profileManager', () => ({
   default: {
     create: mocks.createProfileManager
   }
@@ -118,7 +118,7 @@ vi.mock('../src/index', () => ({
   default: mocks.app
 }));
 
-vi.mock('../src/utils/terminalUtils', () => ({
+vi.mock('../src/utils/terminal', () => ({
   canPromptUser: mocks.canPromptUser
 }));
 
@@ -301,7 +301,7 @@ describe('InitUtils', (): void => {
     expect(manager.getFilePathById).toHaveBeenCalledWith('last-uuid');
     expect(mocks.logWarn).toHaveBeenCalledWith('T(#32)');
     expect(mocks.app).toHaveBeenCalledWith('last-uuid');
-    expect(mocks.profileUtils).not.toHaveBeenCalled();
+    expect(mocks.profile).not.toHaveBeenCalled();
     expect(mocks.createProfileUnit).not.toHaveBeenCalled();
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
@@ -317,7 +317,7 @@ describe('InitUtils', (): void => {
 
     InitUtils();
 
-    expect(mocks.profileUtils).toHaveBeenCalledTimes(1);
+    expect(mocks.profile).toHaveBeenCalledTimes(1);
     expect(mocks.app).not.toHaveBeenCalled();
     expect(mocks.createProfileUnit).not.toHaveBeenCalled();
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();

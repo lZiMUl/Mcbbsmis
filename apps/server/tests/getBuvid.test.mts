@@ -18,7 +18,7 @@ vi.mock('axios', () => ({
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     warn: mocks.warn
   }

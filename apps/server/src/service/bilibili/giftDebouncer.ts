@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { ISendGift } from '../../interfaces/ISendGift';
 import type { TGiftDebounceHandler } from '../../types/TGiftDebounceHandler';
-import BaseUnit from '../../utils/baseUtils';
+import BaseUnit from '../../utils/base';
 
 class GiftDebouncer {
   private static readonly handlers: Map<string, TGiftDebounceHandler | number> =

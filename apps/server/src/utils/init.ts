@@ -1,12 +1,12 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import Config from '../config';
-import { LOGGER } from './loggerUtils';
-import BaseUtils from './baseUtils';
+import { LOGGER } from './logger';
+import BaseUtils from './base';
 import { ELanguage } from '../enums/ELanguage';
-import ProfileUtils, { CreateProfileUnit } from './profileUtils';
-import ProfileManager from './profileManagerUtils';
+import ProfileUtils, { CreateProfileUnit } from './profile';
+import ProfileManager from './profileManager';
 import App from '../index';
-import { canPromptUser } from './terminalUtils';
+import { canPromptUser } from './terminal';
 
 function abortWithoutPrompt(): void {
   LOGGER.error(Config.LANGUAGE.translate('#33'));

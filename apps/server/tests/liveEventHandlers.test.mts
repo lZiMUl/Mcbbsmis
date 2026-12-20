@@ -27,13 +27,13 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/baseUtils', () => ({
+vi.mock('../src/utils/base', () => ({
   default: {
     debounce: mocks.debounce
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     info: mocks.info,
     error: mocks.error,

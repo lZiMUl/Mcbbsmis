@@ -16,13 +16,13 @@ const mocks = vi.hoisted((): { error: ReturnType<typeof vi.fn> } => ({
   error: vi.fn()
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     error: mocks.error
   }
 }));
 
-type EmojiUtilsClass = (typeof import('../src/utils/emojiUtils'))['default'];
+type EmojiUtilsClass = (typeof import('../src/utils/emoji'))['default'];
 
 let tempRoot: string = '';
 
@@ -35,8 +35,8 @@ afterAll((): void => {
 });
 
 async function loadEmojiUtils(): Promise<EmojiUtilsClass> {
-  const module: typeof import('../src/utils/emojiUtils') =
-    await import('../src/utils/emojiUtils');
+  const module: typeof import('../src/utils/emoji') =
+    await import('../src/utils/emoji');
   return module.default;
 }
 

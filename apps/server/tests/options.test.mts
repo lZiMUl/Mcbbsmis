@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import OptionsUtils from '../src/utils/optionsUtils';
+import OptionsUtils from '../src/utils/options';
 import { ELanguage } from '../src/enums/ELanguage';
 
 const mocks = vi.hoisted(
@@ -54,7 +54,7 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/baseUtils', () => ({
+vi.mock('../src/utils/base', () => ({
   default: {
     createLogSeparator: mocks.createLogSeparator,
     exitWithMessage: mocks.exitWithMessage

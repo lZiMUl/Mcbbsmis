@@ -3,11 +3,11 @@ import type { Context } from 'koa';
 
 import { writeFileSync } from 'node:fs';
 import Config from '../../config';
-import BaseUtils from '../../utils/baseUtils';
+import BaseUtils from '../../utils/base';
 import type { IConfigurationTemplate } from '../../interfaces/IConfigurationTemplate';
 import { ELanguage } from '../../enums/ELanguage';
 import type { TConfigBody } from '../../types/TConfigBody';
-import { LOGGER } from '../../utils/loggerUtils';
+import { LOGGER } from '../../utils/logger';
 
 const router: Router = new Router({
   prefix: '/save'

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { IBuvidResponse } from '../interfaces/IBuvidResponse';
-import { LOGGER } from '../utils/loggerUtils';
+import { LOGGER } from '../utils/logger';
 
 export async function getBuvid(): Promise<string> {
   try {

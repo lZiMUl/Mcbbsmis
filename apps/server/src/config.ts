@@ -7,12 +7,12 @@ import { parse } from 'toml';
 import type { IGlobalConfig } from './interfaces/IGlobalConfig';
 import type { INetworkUrl } from './interfaces/INetworkUrl';
 
-import BaseUtils from './utils/baseUtils';
-import InitUtils from './utils/initUtils';
-import LanguageUtils from './utils/languageUtils';
-import ProfileManagerUtils from './utils/profileManagerUtils';
-import EmojiUtils from './utils/emojiUtils';
-import { LOGGER } from './utils/loggerUtils';
+import BaseUtils from './utils/base';
+import InitUtils from './utils/init';
+import LanguageUtils from './utils/language';
+import ProfileManagerUtils from './utils/profileManager';
+import EmojiUtils from './utils/emoji';
+import { LOGGER } from './utils/logger';
 
 class Config {
   // App Config

@@ -77,13 +77,13 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/baseUtils', () => ({
+vi.mock('../src/utils/base', () => ({
   default: {
     formatConfigurationTemplate: mocks.formatConfigurationTemplate
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     error: mocks.logError
   }

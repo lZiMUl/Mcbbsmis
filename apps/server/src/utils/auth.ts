@@ -2,9 +2,9 @@ import axios, { AxiosHeaders, AxiosResponse } from 'axios';
 import QrcodeTerminal from 'qrcode-terminal';
 
 import Config from '../config';
-import { LOGGER } from './loggerUtils';
-import BaseUtils from './baseUtils';
-import CookieUtils from './cookieUtils';
+import { LOGGER } from './logger';
+import BaseUtils from './base';
+import CookieUtils from './cookie';
 
 class AuthUtils extends CookieUtils {
   public static readonly QRCODE_URL: string =

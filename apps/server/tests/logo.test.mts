@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import showAsciiGradient from '../src/utils/logoUtils';
+import showAsciiGradient from '../src/utils/logo';
 
 const mocks = vi.hoisted(
   (): {
@@ -32,7 +32,7 @@ vi.mock('gradient-string', () => ({
   default: mocks.gradient
 }));
 
-describe('logoUtils', (): void => {
+describe('logo', (): void => {
   let writeSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach((): void => {

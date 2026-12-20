@@ -72,7 +72,7 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-vi.mock('../src/utils/loggerUtils', () => ({
+vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     warn: mocks.warn,
     info: mocks.info,
@@ -80,13 +80,13 @@ vi.mock('../src/utils/loggerUtils', () => ({
   }
 }));
 
-vi.mock('../src/utils/baseUtils', () => ({
+vi.mock('../src/utils/base', () => ({
   default: {
     exitWithMessage: mocks.exitWithMessage
   }
 }));
 
-type AuthUtilsClass = (typeof import('../src/utils/authUtils'))['default'];
+type AuthUtilsClass = (typeof import('../src/utils/auth'))['default'];
 
 let tempRoot: string = '';
 
@@ -106,8 +106,8 @@ async function flushMicrotasks(times: number = 6): Promise<void> {
 }
 
 async function loadAuthUtils(): Promise<AuthUtilsClass> {
-  const module: typeof import('../src/utils/authUtils') =
-    await import('../src/utils/authUtils');
+  const module: typeof import('../src/utils/auth') =
+    await import('../src/utils/auth');
   return module.default;
 }
 

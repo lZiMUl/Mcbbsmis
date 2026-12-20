@@ -4,12 +4,12 @@ import open from 'open';
 import Config from './config';
 import WebService from './service/webService';
 import WebsocketService from './service/webSocketService';
-import InitUtils from './utils/initUtils';
-import LogoUtils from './utils/logoUtils';
-import UpdateUtils from './utils/updateUtils';
-import BaseUtils from './utils/baseUtils';
-import AuthUtils from './utils/authUtils';
-import { LOGGER } from './utils/loggerUtils';
+import InitUtils from './utils/init';
+import LogoUtils from './utils/logo';
+import UpdateUtils from './utils/update';
+import BaseUtils from './utils/base';
+import AuthUtils from './utils/auth';
+import { LOGGER } from './utils/logger';
 
 function App(uuid: string): void {
   const program: Command = new Command(Config.APP_NAME);

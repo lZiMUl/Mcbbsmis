@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import BaseUtils from '../src/utils/baseUtils';
+import BaseUtils from '../src/utils/base';
 import IProfileTemplate from '../src/interfaces/IProfileTemplate';
 
 describe('BaseUtils', (): void => {
