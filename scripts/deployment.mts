@@ -4,9 +4,11 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   renameSync,
-  rmSync
+  rmSync,
+  writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
@@ -167,6 +169,18 @@ function stageArtifacts(stagingDirectory: string): void {
   }
 }
 
+function removeDevDependencies(manifestPath: string): void {
+  if (!existsSync(manifestPath)) {
+    return;
+  }
+
+  const manifest: Record<string, unknown> = JSON.parse(
+    readFileSync(manifestPath, 'utf8')
+  ) as Record<string, unknown>;
+  delete manifest.devDependencies;
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+}
+
 function runNpmInstall(workingDirectory: string): void {
   console.log('Installing production dependencies...');
   const isWindows: boolean = process.platform === 'win32';
@@ -233,6 +247,12 @@ function main(): void {
   try {
     stageTemplate(stagingDirectory);
     stageArtifacts(stagingDirectory);
+    removeDevDependencies(
+      join(stagingDirectory, 'apps', 'server', 'package.json')
+    );
+    removeDevDependencies(
+      join(stagingDirectory, 'apps', 'client', 'package.json')
+    );
     publishOutput(stagingDirectory);
     runNpmInstall(OUTPUT_DIRECTORY);
   } finally {
