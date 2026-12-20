@@ -99,17 +99,17 @@ jobs:
         id: changelog
         run: |
           VERSION=$(node -p "require('./apps/server/package.json').version")
-          if grep -q "## \[$VERSION\]" apps/server/CHANGELOG.md; then
+          if grep -q "## \[$VERSION\]" CHANGELOG.md; then
           SELECTED_VERSION="$VERSION"
           else
-          SELECTED_VERSION=$(grep -Eo '^## \[[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?\]' apps/server/CHANGELOG.md | head -n 1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?')
+          SELECTED_VERSION=$(grep -Eo '^## \[[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?\]' CHANGELOG.md | head -n 1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?')
           fi
           echo "Using version: $SELECTED_VERSION"
           changelog=$(awk -v ver="$SELECTED_VERSION" '
           $0 ~ ("## \\[" ver "\\]") {flag=1; next} 
           /^## \[/ && flag {flag=0} 
           flag
-          ' apps/server/CHANGELOG.md)
+          ' CHANGELOG.md)
           echo "changelog<<EOF_CHANGLOG" >> $GITHUB_OUTPUT
           echo "$changelog" >> $GITHUB_OUTPUT
           echo "EOF_CHANGLOG" >> $GITHUB_OUTPUT
@@ -128,7 +128,7 @@ jobs:
         run: |
           RESOURCE_PACK="${{ steps.repository.outputs.name }}-resource-pack@1.0.0.mcpack"
           echo "file=$RESOURCE_PACK" >> $GITHUB_OUTPUT
-          cp "./apps/server/assets/resourcepack.zip" "$RESOURCE_PACK"
+          cp "./assets/resourcepack.zip" "$RESOURCE_PACK"
 
       - name: Generate SHA256 hash
         id: hash
