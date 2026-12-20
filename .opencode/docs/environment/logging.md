@@ -8,7 +8,7 @@ The Pino logger, plus location, path resolution, hygiene and test handling for e
 
 - Logging uses Pino in every workspace that writes logs. Do not add another logging library (log4js, Winston, Bunyan and the like).
 - Each workspace has one shared logger module; code imports it instead of creating its own Pino instance.
-- Write structured JSON to the log file. `pino-pretty` is for readable console output only, never for files.
+- Write structured JSON to the log file. `pino-pretty` is for readable server console output only, never for files or the client.
 - Set the level from configuration (for example `LOG_LEVEL`), and set it to `silent` under test (Vitest sets `process.env.VITEST`).
 - Use Pino's `redact` option for fields that can carry secrets or personal data, in addition to never logging them.
 - Only Node processes log to files; browser code does not write log files.

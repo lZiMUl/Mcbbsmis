@@ -51,6 +51,83 @@ const REDACT_PATHS: string[] = [
   'req.headers.authorization'
 ];
 
+const LEVEL_LABELS: Record<number, string> = {
+  10: 'TRACE',
+  20: 'DEBUG',
+  30: 'INFO',
+  40: 'WARN',
+  50: 'ERROR',
+  60: 'FATAL'
+};
+const CONSOLE_IGNORED_KEYS: Set<string> = new Set([
+  'level',
+  'time',
+  'msg',
+  'name',
+  'stack',
+  'pid',
+  'hostname'
+]);
+
+function formatTimestamp(timestamp: number): string {
+  const date: Date = new Date(timestamp);
+  const pad: (value: number) => string = (value: number): string =>
+    String(value).padStart(2, '0');
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function formatConsoleLine(line: string): string {
+  let record: Record<string, unknown>;
+  try {
+    record = JSON.parse(line) as Record<string, unknown>;
+  } catch {
+    return line;
+  }
+
+  const levelValue: number =
+    typeof record.level === 'number' ? record.level : 30;
+  const levelLabel: string = LEVEL_LABELS[levelValue] ?? 'INFO';
+  const timeLabel: string =
+    typeof record.time === 'number' ? formatTimestamp(record.time) : '';
+  const nameLabel: string =
+    typeof record.name === 'string' ? `[${record.name}] ` : '';
+  const rawMessage: unknown = record.msg;
+  const message: string =
+    typeof rawMessage === 'string'
+      ? rawMessage
+      : rawMessage === null
+        ? ''
+        : typeof rawMessage === 'undefined'
+          ? ''
+          : JSON.stringify(rawMessage);
+  const extraRecord: Record<string, unknown> = Object.fromEntries(
+    Object.entries(record).filter(
+      ([key]: [string, unknown]): boolean => !CONSOLE_IGNORED_KEYS.has(key)
+    )
+  );
+  const extraText: string =
+    Object.keys(extraRecord).length > 0
+      ? ` ${JSON.stringify(extraRecord)}`
+      : '';
+  const stackText: string =
+    typeof record.stack === 'string' ? `\n${record.stack}` : '';
+
+  return `[${timeLabel}] ${levelLabel} ${nameLabel}${message}${extraText}${stackText}`;
+}
+
+const CONSOLE_DESTINATION: DestinationStream = {
+  write(line: string): void {
+    const parts: string[] = line.split('\n');
+    for (const part of parts) {
+      if (part.trim().length === 0) {
+        continue;
+      }
+      process.stdout.write(`${formatConsoleLine(part)}\n`);
+    }
+  }
+};
+
 const LOGGER_OPTIONS: LoggerOptions = {
   name: 'mcbbsmis-client',
   level: LOG_LEVEL,
@@ -102,15 +179,6 @@ function createLogger(): Logger {
 
   fs.mkdirSync(logDirPath, { recursive: true });
 
-  const consoleDestination: DestinationStream = pino.transport({
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      ignore: 'pid,hostname',
-      translateTime: 'SYS:standard'
-    }
-  }) as unknown as DestinationStream;
-
   const fileDestination: DestinationStream = pino.destination({
     dest: pathModule.resolve(logDirPath, LOG_FILE_NAME),
     sync: true,
@@ -120,7 +188,7 @@ function createLogger(): Logger {
   return pino(
     LOGGER_OPTIONS,
     pino.multistream([
-      { level: 'trace', stream: consoleDestination },
+      { level: 'trace', stream: CONSOLE_DESTINATION },
       { level: 'trace', stream: fileDestination }
     ])
   );

@@ -3,7 +3,7 @@
 feat(app): pino logging, deployment overhaul and test coverage
 
 - Migrate server and client logging from log4js to pino and configure production log files
-- Use pino-pretty for readable console logging while keeping structured JSON log files
+- Use pino-pretty for readable server console logging while keeping structured JSON log files
 - Add Vitest test suites for server and client features
 - Refactor server service layer and client ConfigPanel into focused modules
 - Rename server utility modules to drop the redundant Utils suffix
