@@ -23,17 +23,31 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Client Docs
-        run: npm run typedoc-client
-
-      - name: Generate Server Docs
-        run: npm run typedoc-server
+      - name: Generate docs
+        run: npm run typedoc
 
       - name: Assemble docs
         run: |
           mkdir -p docs/client docs/server
           cp -R apps/client/docs/. docs/client/
           cp -R apps/server/docs/. docs/server/
+          cat > docs/index.html <<'EOF'
+          <!doctype html>
+          <html lang="zh-CN">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <title>Mcbbsmis Docs</title>
+            </head>
+            <body>
+              <h1>Mcbbsmis Docs</h1>
+              <ul>
+                <li><a href="./client/">Client Docs</a></li>
+                <li><a href="./server/">Server Docs</a></li>
+              </ul>
+            </body>
+          </html>
+          EOF
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@v4
