@@ -61,7 +61,11 @@ describe('handlePluginCommand', (): void => {
     writeFileSync(
       join(pluginDirectory, 'index.js'),
       `module.exports = {
-  tools: [{ name: 'demo.tool', execute() { return 'ok'; } }]
+  Plugin: class Plugin {
+    constructor() {
+      this.tools = [{ name: 'demo.tool', execute() { return 'ok'; } }];
+    }
+  }
 };`,
       'utf8'
     );

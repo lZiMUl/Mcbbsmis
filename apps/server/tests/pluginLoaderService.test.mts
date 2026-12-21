@@ -73,24 +73,29 @@ describe('PluginLoaderService', (): void => {
       `
 const events = globalThis.__mcbbsmisPluginEvents;
 module.exports = {
-  onLoad(context) {
-    events.push('load:' + context.name);
-    context.tools.register({
-      name: 'demo.echo',
-      description: 'Echo input',
-      execute(input) {
-        return 'echo:' + String(input);
-      }
-    });
-  },
-  onEnable() {
-    events.push('enable');
-  },
-  onDisable() {
-    events.push('disable');
-  },
-  onUnload() {
-    events.push('unload');
+  Plugin: class Plugin {
+    constructor() {
+      this.label = 'demo';
+    }
+    onLoad(context) {
+      events.push('load:' + context.name + ':' + this.label);
+      context.tools.register({
+        name: 'demo.echo',
+        description: 'Echo input',
+        execute(input) {
+          return 'echo:' + String(input);
+        }
+      });
+    }
+    onEnable() {
+      events.push('enable:' + this.label);
+    }
+    onDisable() {
+      events.push('disable:' + this.label);
+    }
+    onUnload() {
+      events.push('unload:' + this.label);
+    }
   }
 };
 `
@@ -128,12 +133,17 @@ module.exports = {
     await expect(loader.executeTool('demo.echo', 'hi')).resolves.toBe(
       'echo:hi'
     );
-    expect(events).toEqual(['load:demo', 'enable']);
+    expect(events).toEqual(['load:demo:demo', 'enable:demo']);
 
     const disabledRecord: IPluginRecord = await loader.disable('DEMO');
     expect(disabledRecord.status).toBe(EPluginStatus.DISABLED);
     expect(loader.getToolService().list()).toEqual([]);
-    expect(events).toEqual(['load:demo', 'enable', 'disable', 'unload']);
+    expect(events).toEqual([
+      'load:demo:demo',
+      'enable:demo',
+      'disable:demo',
+      'unload:demo'
+    ]);
     expect(JSON.parse(readFileSync(stateFilePath, 'utf8'))).toEqual({
       disabled: ['demo']
     });
@@ -159,12 +169,12 @@ module.exports = {
       'echo:again'
     );
     expect(events).toEqual([
-      'load:demo',
-      'enable',
-      'disable',
-      'unload',
-      'load:demo',
-      'enable'
+      'load:demo:demo',
+      'enable:demo',
+      'disable:demo',
+      'unload:demo',
+      'load:demo:demo',
+      'enable:demo'
     ]);
   });
 
@@ -174,7 +184,11 @@ module.exports = {
       demoDirectory,
       { name: 'demo', version: [1, 0, 0], description: 'Demo plugin' },
       `module.exports = {
-  tools: [{ name: 'demo.first', execute() { return 1; } }]
+  Plugin: class Plugin {
+    constructor() {
+      this.tools = [{ name: 'demo.first', execute() { return 1; } }];
+    }
+  }
 };`
     );
     const loader: PluginLoaderService = new PluginLoaderService(
@@ -195,15 +209,21 @@ module.exports = {
       demoDirectory,
       { name: 'demo', version: [1, 0, 0], description: 'Demo plugin' },
       `module.exports = {
-  tools: [{ name: 'demo.second', execute() { return 2; } }]
+  Plugin: class Plugin {
+    constructor() {
+      this.tools = [{ name: 'demo.second', execute() { return 2; } }];
+    }
+  }
 };`
     );
     writePlugin(
       join(pluginsDirectory, 'broken'),
       { name: 'broken', version: [1, 0, 0], description: 'Broken plugin' },
       `module.exports = {
-  onLoad() {
-    throw new Error('broken plugin');
+  Plugin: class Plugin {
+    onLoad() {
+      throw new Error('broken plugin');
+    }
   }
 };`
     );
@@ -234,5 +254,55 @@ module.exports = {
             plugin.error === 'broken plugin'
         )
     ).toBe(true);
+  });
+
+  it('loads ESM plugins that export the Plugin class', async (): Promise<void> => {
+    const pluginDirectory: string = join(pluginsDirectory, 'esm-demo');
+    mkdirSync(pluginDirectory, { recursive: true });
+    writeFileSync(
+      join(pluginDirectory, 'manifest.json'),
+      JSON.stringify({
+        name: 'esm-demo',
+        version: [1, 0, 0],
+        description: 'ESM plugin',
+        entra: 'index.mjs'
+      }),
+      'utf8'
+    );
+    writeFileSync(
+      join(pluginDirectory, 'index.mjs'),
+      `const events = globalThis.__mcbbsmisPluginEvents;
+export class Plugin {
+  constructor() {
+    this.label = 'esm';
+  }
+  onLoad(context) {
+    events.push('load:' + context.name + ':' + this.label);
+    context.tools.register({
+      name: 'esm.echo',
+      execute(input) {
+        return 'esm:' + String(input);
+      }
+    });
+  }
+}
+`,
+      'utf8'
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      disabled: 0,
+      failed: 0
+    });
+    await expect(loader.executeTool('esm.echo', 'hi')).resolves.toBe('esm:hi');
+    expect(events).toEqual(['load:esm-demo:esm']);
   });
 });

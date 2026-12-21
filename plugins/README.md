@@ -14,26 +14,30 @@ Each plugin directory contains a `manifest.json`:
 
 `name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.js` in the plugin directory; an optional `entra` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
 
-The entry module can be CommonJS or ESM. It exports an object (or a single function used as `onLoad`):
+The entry module can be CommonJS or ESM. It must export a `Plugin` class (a named `Plugin` export, or a default export):
 
 ```js
-module.exports = {
+export class Plugin {
   onLoad(context) {
     context.logger.info('loaded');
-  },
+  }
+
   onEnable(context) {
     context.tools.register({
       name: 'example.ping',
       description: 'Return pong',
       execute: () => 'pong'
     });
-  },
-  onDisable(context) {},
+  }
+
+  onDisable(context) {}
   onUnload(context) {}
-};
+}
 ```
 
-Tools can also be declared with a top-level `tools` array. Tools are removed automatically when a plugin is disabled, reloaded, or unloaded.
+The loader creates an instance with `new Plugin()` and invokes the lifecycle hooks with the instance as `this`. In CommonJS, export the class as `exports.Plugin = class Plugin { ... }` or `module.exports = { Plugin: class Plugin { ... } }`.
+
+Tools can also be declared as a `tools` array on the plugin instance. Tools are removed automatically when a plugin is disabled, reloaded, or unloaded.
 
 Chat commands:
 

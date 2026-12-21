@@ -8,6 +8,7 @@ import type { IPluginModule } from '../../interfaces/IPluginModule';
 import type { IPluginTool } from '../../interfaces/IPluginTool';
 import type { TPluginHook } from '../../types/TPluginHook';
 import type { TPluginToolExecutor } from '../../types/TPluginToolExecutor';
+import { getErrorMessage } from './pluginError';
 
 let esmReloadCounter: number = 0;
 
@@ -103,45 +104,81 @@ function readTool(
   return tool;
 }
 
+function resolvePluginClass(loaded: unknown): unknown {
+  if (isRecord(loaded)) {
+    if ('Plugin' in loaded) {
+      return loaded.Plugin;
+    }
+    if ('default' in loaded) {
+      const defaultExport: unknown = loaded.default;
+      if (isRecord(defaultExport) && 'Plugin' in defaultExport) {
+        return defaultExport.Plugin;
+      }
+      return defaultExport;
+    }
+  }
+  return loaded;
+}
+
+function readBoundHook(
+  instance: Record<string, unknown>,
+  pluginName: string,
+  hookName: string
+): TPluginHook | undefined {
+  const hook: TPluginHook | undefined = readHook(
+    instance,
+    pluginName,
+    hookName
+  );
+  if (!hook) {
+    return void 0;
+  }
+  return hook.bind(instance) as TPluginHook;
+}
+
 export function normalizePluginModule(
   loaded: unknown,
   pluginName: string
 ): IPluginModule {
-  let candidate: unknown = loaded;
-  if (isRecord(candidate) && 'default' in candidate) {
-    candidate = candidate.default;
+  const pluginClass: unknown = resolvePluginClass(loaded);
+
+  if (typeof pluginClass !== 'function') {
+    throw new Error(`Plugin "${pluginName}" must export a Plugin class.`);
   }
 
-  if (typeof candidate === 'function') {
-    return {
-      onLoad: candidate as unknown as TPluginHook
-    };
-  }
-
-  if (!isRecord(candidate)) {
+  let instance: unknown;
+  try {
+    instance = new (pluginClass as unknown as new () => unknown)();
+  } catch (error: unknown) {
     throw new Error(
-      `Plugin "${pluginName}" must export an object or a function.`
+      `Plugin "${pluginName}" failed to instantiate Plugin class: ${getErrorMessage(error)}`
+    );
+  }
+
+  if (!isRecord(instance)) {
+    throw new Error(
+      `Plugin "${pluginName}" Plugin instance must be an object.`
     );
   }
 
   const pluginModule: IPluginModule = {};
-  const onLoad: TPluginHook | undefined = readHook(
-    candidate,
+  const onLoad: TPluginHook | undefined = readBoundHook(
+    instance,
     pluginName,
     'onLoad'
   );
-  const onEnable: TPluginHook | undefined = readHook(
-    candidate,
+  const onEnable: TPluginHook | undefined = readBoundHook(
+    instance,
     pluginName,
     'onEnable'
   );
-  const onDisable: TPluginHook | undefined = readHook(
-    candidate,
+  const onDisable: TPluginHook | undefined = readBoundHook(
+    instance,
     pluginName,
     'onDisable'
   );
-  const onUnload: TPluginHook | undefined = readHook(
-    candidate,
+  const onUnload: TPluginHook | undefined = readBoundHook(
+    instance,
     pluginName,
     'onUnload'
   );
@@ -159,11 +196,11 @@ export function normalizePluginModule(
     pluginModule.onUnload = onUnload;
   }
 
-  if (candidate.tools !== void 0) {
-    if (!Array.isArray(candidate.tools)) {
+  if (instance.tools !== void 0) {
+    if (!Array.isArray(instance.tools)) {
       throw new Error(`Plugin "${pluginName}" tools must be an array.`);
     }
-    const toolValues: unknown[] = candidate.tools;
+    const toolValues: unknown[] = instance.tools;
     pluginModule.tools = toolValues.map(
       (toolValue: unknown, index: number): IPluginTool =>
         readTool(toolValue, pluginName, index)
