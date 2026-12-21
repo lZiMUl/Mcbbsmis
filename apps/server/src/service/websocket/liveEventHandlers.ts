@@ -1,5 +1,6 @@
 import Config from '../../config';
 import { ELiveEvent } from '../../enums/ELiveEvent';
+import { EMinecraftColor } from '../../enums/EMinecraftColor';
 import type { ILiveEventContext } from '../../interfaces/ILiveEventContext';
 import type { IOnlineCount } from '../../interfaces/IOnlineCount';
 import type { ISendDanmaku } from '../../interfaces/ISendDanmaku';
@@ -11,6 +12,7 @@ import type { TUserLike } from '../../types/TUserLike';
 import type { TUserShare } from '../../types/TUserShare';
 import BaseUnit from '../../utils/base';
 import { LOGGER } from '../../utils/logger';
+import { minecraftTemplate } from '../../utils/minecraftColor';
 
 export function registerLiveEventHandlers(context: ILiveEventContext): void {
   const {
@@ -43,7 +45,14 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ({ uname }: TUserFollow): void => {
       LOGGER.info(`[${uname}]: ${messages.follow}`);
       getMinecraft()?.sendMessage(
-        `§9Follow §b[§c${uname}§b]§d: §g${messages.follow}`
+        minecraftTemplate(
+          `%cFollow %c[%c${uname}%c]%c: §g${messages.follow}`,
+          EMinecraftColor.BLUE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.RED,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.LIGHT_PURPLE
+        )
       );
     },
     status.follow
@@ -53,7 +62,14 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ({ uname }: TUserShare): void => {
       LOGGER.info(`[${uname}]: ${messages.share}`);
       getMinecraft()?.sendMessage(
-        `§9Share §b[§c${uname}§b]§d: §v${messages.share}`
+        minecraftTemplate(
+          `%cShare %c[%c${uname}%c]%c: §v${messages.share}`,
+          EMinecraftColor.BLUE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.RED,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.LIGHT_PURPLE
+        )
       );
     },
     status.share
@@ -78,7 +94,15 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ({ uname }: TUserLike): void => {
       LOGGER.info(`[${uname}]: ${messages.like}`);
       getMinecraft()?.sendMessage(
-        `§9Like §b[§c${uname}§b]§d: §5${messages.like}`
+        minecraftTemplate(
+          `%cLike %c[%c${uname}%c]%c: %c${messages.like}`,
+          EMinecraftColor.BLUE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.RED,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.LIGHT_PURPLE,
+          EMinecraftColor.DARK_PURPLE
+        )
       );
     },
     status.like
@@ -94,18 +118,31 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
       medalName
     }: ISendDanmaku): void => {
       const medal: string = medalStatus
-        ? `§6(${medalName} ${medalLevel}) `
+        ? minecraftTemplate(
+            `%c(${medalName} ${medalLevel}) `,
+            EMinecraftColor.GOLD
+          )
         : '';
-      LOGGER.info(`[${medal.replace('§6', '')}${uname}]: ${danmu}`);
+      LOGGER.info(
+        `[${medal.replace(EMinecraftColor.GOLD, '')}${uname}]: ${danmu}`
+      );
 
       getMinecraft()?.sendMessage(
-        `§9Danmaku §b[${medal}§c${uname}§b]§d: §b${
-          resourcePack
-            ? danmu.replace(/\[([^\]]+)\]/g, (name: string): string =>
-                Config.EMOJIS.getCodeByName(name)
-              )
-            : danmu
-        }`
+        minecraftTemplate(
+          `%cDanmaku %c[${medal}%c${uname}%c]%c: %c${
+            resourcePack
+              ? danmu.replace(/\[([^\]]+)\]/g, (name: string): string =>
+                  Config.EMOJIS.getCodeByName(name)
+                )
+              : danmu
+          }`,
+          EMinecraftColor.BLUE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.RED,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.LIGHT_PURPLE,
+          EMinecraftColor.AQUA
+        )
       );
     },
     status.danmaku
@@ -117,7 +154,18 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         ({ uname, action, giftName, num }: ISendGift): void => {
           LOGGER.info(`[${uname}]: ${action} ${giftName} * ${num}`);
           getMinecraft()?.sendMessage(
-            `§9Gift §b[§c${uname}§b]§d: §6${action} §b${giftName} §6* §a${num}`
+            minecraftTemplate(
+              `%cGift %c[%c${uname}%c]%c: %c${action} %c${giftName} %c* %c${num}`,
+              EMinecraftColor.BLUE,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.RED,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.LIGHT_PURPLE,
+              EMinecraftColor.GOLD,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.GOLD,
+              EMinecraftColor.GREEN
+            )
           );
         },
         { uname, action, giftName, num }

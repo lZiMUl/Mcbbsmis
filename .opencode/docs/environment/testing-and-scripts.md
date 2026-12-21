@@ -7,10 +7,10 @@ The `tests/` and `scripts/` directories, the Vitest test runner, how tests are r
 ## Tests
 
 - Vitest is the test runner for every workspace. Do not add Jest, Mocha or another runner; mock with Vitest's own utilities (`vi`).
-- Each workspace keeps its own `vitest.config.ts`, with an environment that matches the code it tests (`node` for server code, `jsdom` for code that needs a DOM).
+- Each workspace keeps its own `vitest.config.mts`, with an environment that matches the code it tests (`node` for server code, `jsdom` for code that needs a DOM).
 - Use `vitest run` for one-shot runs (reports and CI); watch mode is for local development only.
 - Unit tests stay in the workspace they cover and run with that workspace's `test` script.
-- The functional suite lives in `apps/client/tests`, beside the app it covers, with shared helpers under `apps/client/tests/helpers/`.
+- The client functional suite lives in `apps/client/tests`, beside the app it covers; the server suite lives in `apps/server/tests`.
 - Test files are named `*.test.mts`.
 - The root `package.json` exposes a `test` script that runs `turbo run test`, so every workspace's `test` script runs once. Tests are run through npm scripts, not ad-hoc commands.
 - A test depends on neither an external network service nor state left by an earlier run, and uses no real credentials.

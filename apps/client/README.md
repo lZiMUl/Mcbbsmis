@@ -1,23 +1,30 @@
 # Mcbbsmis Client
 
-Next.js (App Router) configuration panel for the Mcbbsmis server.
+`apps/client` is the configuration panel workspace for Mcbbsmis. It is built with Next.js App Router, React, and TypeScript, and reads and updates configuration through the server configuration panel API.
+
+## Project Structure
+
+- `src/app/`: Next.js App Router layout and page entry.
+- `src/components/`: configuration panel and configuration card components.
+- `src/interfaces/`, `src/types/`: interfaces and type definitions.
+- `src/utils/`: internationalization and logging utilities.
+- `src/scss/`: stylesheets.
+- `tests/`: Vitest tests.
 
 ## Scripts
 
-Run from the workspace root:
+Run these from the repository root:
 
-- `npm run dev --workspace apps/client` - start the Next.js development server
-- `npm run build --workspace apps/client` - create a production build
-- `npm run start --workspace apps/client` - start the production server
-- `npm run typecheck --workspace apps/client` - run TypeScript checks
-- `npm run lint --workspace apps/client` - run ESLint
+- `npm run dev --workspace apps/client`: start the Next.js development server.
+- `npm run config --workspace apps/client`: start the production server (`next start`).
+- `npm run build --workspace apps/client`: create a production build.
+- `npm run test --workspace apps/client`: run Vitest tests.
+- `npm run typecheck --workspace apps/client`: run the TypeScript type checker.
+- `npm run lint --workspace apps/client`: run ESLint.
+- `npm run typedoc --workspace apps/client`: generate TypeDoc documentation.
 
 ## API Proxy
 
-The client calls `/api/*` on its own origin and proxies those requests to the
-server API through `next.config.ts` rewrites. The default API origin is
-`http://127.0.0.1:5701` (the server's `--configure-panel` web service port).
+The client sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the server API. The default server API origin is `http://127.0.0.1:5701` (the server's `--configure-panel` web service port).
 
-Set `MCBBSMIS_API_ORIGIN` to override the API origin, and set
-`MCBBSMIS_CLIENT_URL` when starting the server to override the URL opened by
-`--configure-panel` (defaults to `http://127.0.0.1:3000`).
+- `MCBBSMIS_API_ORIGIN`: override the server API origin.

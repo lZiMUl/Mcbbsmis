@@ -123,7 +123,7 @@ const DEFAULT_CONFIG: IConfigurationTemplate = {
 describe('router/api/save', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
-    mocks.writeFileSync.mockReset().mockImplementation((): void => undefined);
+    mocks.writeFileSync.mockReset().mockImplementation((): void => void 0);
     mocks.reload.mockReset();
     mocks.logError.mockReset();
     mocks.formatConfigurationTemplate
@@ -335,7 +335,7 @@ describe('router/api/save', (): void => {
     ['null language', { language: null }],
     ['array language', { language: ['en_US'] }],
     ['null payload', null],
-    ['undefined payload', undefined],
+    ['undefined payload', void 0],
     ['string payload', 'nope'],
     ['number payload', 42],
     ['array payload', []]

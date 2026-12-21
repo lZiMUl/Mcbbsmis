@@ -1,14 +1,32 @@
 import { WebSocket } from 'ws';
 import type BiliSender from 'bili-sender';
 import Config from '../config';
+import { EMinecraftColor } from '../enums/EMinecraftColor';
+import { EMinecraftFormat } from '../enums/EMinecraftFormat';
 import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
+import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
+import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
+import {
+  colorizeMinecraftText,
+  MINECRAFT_SECTION_SIGN,
+  minecraftFormats,
+  minecraftTemplate
+} from '../utils/minecraftColor';
 import { handleChatCommand } from './minecraft/chatCommandHandler';
 import { parseCommand } from './minecraft/commandParser';
 import {
   createCommandPacket,
   createSubscribePacket
 } from './minecraft/packetFactory';
+import PluginRuntimeService from './pluginRuntimeService';
+
+const PREFIX_FORMATS: ReadonlyArray<EMinecraftFormat> = [
+  EMinecraftFormat.BOLD,
+  EMinecraftFormat.ITALIC
+];
+
+const PREFIX_STYLE: string = minecraftFormats(PREFIX_FORMATS);
 
 class MinecraftService {
   private readonly identifier: string = Config.get('global', 'identifier');
@@ -21,9 +39,14 @@ class MinecraftService {
   private geyserSupport: boolean = Config.get('crossPlatform', 'geyser');
   private floodgateSupport: boolean = Config.get('crossPlatform', 'floodgate');
   private socket: WebSocket;
+  private readonly pluginRuntime: PluginRuntimeService;
 
-  public constructor(socket: InstanceType<typeof WebSocket>) {
+  public constructor(
+    socket: InstanceType<typeof WebSocket>,
+    pluginRuntime: PluginRuntimeService = PluginRuntimeService.getInstance()
+  ) {
     this.socket = socket;
+    this.pluginRuntime = pluginRuntime;
     this.subscribe('PlayerMessage');
   }
 
@@ -36,25 +59,59 @@ class MinecraftService {
   }
 
   public sendActionBar(content: string): void {
-    this.sendCommand(`title ${this.player} actionbar ${content}`);
+    const intercepted: IInterceptedSend = this.pluginRuntime.interceptSend({
+      target: 'actionBar',
+      content
+    });
+    if (intercepted.cancelled) {
+      return;
+    }
+    this.sendCommandRaw(
+      `title ${this.player} actionbar ${colorizeMinecraftText(intercepted.content)}`
+    );
   }
 
   public sendMessage(content: string): void {
-    this.sendCommand(
+    const intercepted: IInterceptedSend = this.pluginRuntime.interceptSend({
+      target: 'message',
+      content
+    });
+    if (intercepted.cancelled) {
+      return;
+    }
+    const prefix: string = minecraftTemplate(
+      `${PREFIX_STYLE}%c(${PREFIX_STYLE}%cMcbbsmis${PREFIX_STYLE}%c) %c`,
+      EMinecraftColor.AQUA,
+      EMinecraftColor.DARK_AQUA,
+      EMinecraftColor.AQUA,
+      EMinecraftColor.WHITE
+    );
+    this.sendCommandRaw(
       `tellraw ${this.player} ${JSON.stringify({
         rawtext: [
-          { text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' },
-          { text: content }
+          { text: prefix },
+          { text: colorizeMinecraftText(intercepted.content) }
         ]
       })}`
     );
   }
 
   public sendCommand(content: string): void {
+    const intercepted: IInterceptedSend = this.pluginRuntime.interceptSend({
+      target: 'command',
+      content
+    });
+    if (intercepted.cancelled) {
+      return;
+    }
+    this.sendCommandRaw(intercepted.content);
+  }
+
+  private sendCommandRaw(content: string): void {
     const commandLine: string = `/${content.replace(new RegExp('^/', 'im'), '')}`;
     const packetCommandLine: string =
       this.geyserSupport && this.player.charAt(0) === '.'
-        ? commandLine.replaceAll('§', '&')
+        ? commandLine.replaceAll(MINECRAFT_SECTION_SIGN, '&')
         : commandLine;
     this.socket.send(createCommandPacket(packetCommandLine, Config.APP_UUID));
     if (
@@ -74,8 +131,19 @@ class MinecraftService {
     switch (type) {
       case 'chat':
         {
-          if (sender === this.player) {
-            const result: ICommandResult = this.parseCommand(message);
+          const intercepted: IInterceptedListen =
+            this.pluginRuntime.interceptListen({
+              source: 'minecraft',
+              event: 'chat',
+              data: { message, sender, type }
+            });
+          if (intercepted.cancelled) {
+            break;
+          }
+          const body: IEventResult['body'] =
+            intercepted.data as IEventResult['body'];
+          if (body.sender === this.player) {
+            const result: ICommandResult = this.parseCommand(body.message);
             if (result.identifier === this.identifier) {
               handleChatCommand(result, bili, {
                 resourcePack: this.resourcePack,

@@ -2,6 +2,8 @@ import { clearInterval, setInterval } from 'node:timers';
 import { Command, OptionValues } from 'commander';
 import open from 'open';
 import Config from './config';
+import PluginLoaderService from './service/pluginLoaderService';
+import { getErrorMessage } from './service/plugin/pluginError';
 import WebService from './service/webService';
 import WebsocketService from './service/webSocketService';
 import InitUtils from './utils/init';
@@ -67,6 +69,15 @@ LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
   UpdateUtils().finally((): void => {
     LOGGER.info(Config.LANGUAGE.translate('#8'));
     InitUtils();
+    void PluginLoaderService.getInstance()
+      .reload()
+      .catch((error: unknown): void => {
+        const message: string = Config.LANGUAGE.translate('#42').replace(
+          '%s',
+          getErrorMessage(error)
+        );
+        LOGGER.error(message);
+      });
   });
 });
 

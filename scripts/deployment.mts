@@ -175,7 +175,6 @@ function writeRuntimeManifests(stagingDirectory: string): void {
   const clientManifest: IProductionPackageManifest = createRuntimeManifest(
     clientSource,
     {
-      start: 'next start',
       config: 'next start'
     }
   );
@@ -229,6 +228,12 @@ function stageArtifacts(stagingDirectory: string): void {
       source: 'apps/server/proto',
       destination: 'apps/server/proto',
       optional: false,
+      skippedRootEntries: []
+    },
+    {
+      source: 'plugins',
+      destination: 'plugins',
+      optional: true,
       skippedRootEntries: []
     },
     {

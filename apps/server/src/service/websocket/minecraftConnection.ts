@@ -2,7 +2,9 @@ import type { RawData, WebSocket } from 'ws';
 import type BiliSender from 'bili-sender';
 
 import Config from '../../config';
+import { EMinecraftColor } from '../../enums/EMinecraftColor';
 import { LOGGER } from '../../utils/logger';
+import { minecraftTemplate } from '../../utils/minecraftColor';
 import MinecraftService from '../minecraftService';
 
 export function attachMinecraftConnection(
@@ -14,7 +16,13 @@ export function attachMinecraftConnection(
   LOGGER.info(Config.LANGUAGE.translate('#22'));
   const minecraft: MinecraftService = new MinecraftService(socket);
   setMinecraft(minecraft);
-  minecraft.sendMessage(`§9Status §a${Config.LANGUAGE.translate('#22')}`);
+  minecraft.sendMessage(
+    minecraftTemplate(
+      `%cStatus %c${Config.LANGUAGE.translate('#22')}`,
+      EMinecraftColor.BLUE,
+      EMinecraftColor.GREEN
+    )
+  );
   socket.addListener('message', (rawData: RawData): void => {
     getMinecraft()?.parseEventResult(rawData.toString(), bili);
   });

@@ -30,8 +30,12 @@ class Config {
 
   // Path Config
   public static readonly ROOT_PATH: string = resolve('.');
+  public static readonly PROJECT_ROOT_PATH: string = resolve(
+    __dirname,
+    '../../..'
+  );
   public static readonly CONFIG_ROOT_PATH: string = join(
-    Config.ROOT_PATH,
+    Config.PROJECT_ROOT_PATH,
     'config'
   );
   public static readonly PROFILES_FILE_PATH: string = join(
@@ -45,6 +49,26 @@ class Config {
   public static readonly COOKIES_DIR_PATH: string = join(
     Config.CONFIG_ROOT_PATH,
     'cookies'
+  );
+  public static readonly PLUGINS_DIR_PATH: string = join(
+    Config.PROJECT_ROOT_PATH,
+    'plugins'
+  );
+  public static readonly PLUGINS_STATE_FILE_PATH: string = join(
+    Config.CONFIG_ROOT_PATH,
+    'plugins.json'
+  );
+  public static readonly BLACKLIST_FILE_PATH: string = join(
+    Config.CONFIG_ROOT_PATH,
+    'blacklist.json'
+  );
+  public static readonly KEYWORDS_FILE_PATH: string = join(
+    Config.CONFIG_ROOT_PATH,
+    'keywords.json'
+  );
+  public static readonly ALIASES_FILE_PATH: string = join(
+    Config.CONFIG_ROOT_PATH,
+    'aliases.json'
   );
   public static readonly DATA_DIR_PATH: string = join(Config.ROOT_PATH, 'data');
   public static readonly EMOJIS_FILE_PATH: string = join(

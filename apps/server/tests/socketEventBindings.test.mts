@@ -151,8 +151,8 @@ describe('bindBiliSocketEvents', (): void => {
       danmu: 'text',
       uname: 'user',
       medalStatus: false,
-      medalLevel: undefined,
-      medalName: undefined
+      medalLevel: void 0,
+      medalName: void 0
     });
   });
 });

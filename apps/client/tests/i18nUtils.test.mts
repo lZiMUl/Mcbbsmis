@@ -14,7 +14,7 @@ const mocks = vi.hoisted(
       init: ReturnType<typeof vi.fn>;
     } = {
       use: vi.fn(),
-      init: vi.fn().mockResolvedValue(undefined)
+      init: vi.fn().mockResolvedValue(void 0)
     };
     instance.use.mockReturnValue(instance);
 
