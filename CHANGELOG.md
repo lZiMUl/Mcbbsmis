@@ -1,3 +1,9 @@
+## [1.5.1] - 2026-12-20
+
+fix(server): downgrade tiny-bilibili-ws
+
+- Revert `tiny-bilibili-ws` from `1.1.1` to `1.0.2` due to issues in `1.1.1`
+
 ## [1.5.0] - 2026-12-20
 
 feat(app): chat command aliases, Minecraft text colors and plugin runtime upgrades
