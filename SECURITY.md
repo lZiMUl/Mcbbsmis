@@ -2,20 +2,28 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Security updates are provided for the latest released minor version.
 
 | Version | Supported          |
-|---------|--------------------|
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+| ------- | ------------------ |
+| 1.5.x   | :white_check_mark: |
+| < 1.5   | :x:                |
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please do not report security vulnerabilities through public GitHub issues.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Use GitHub private vulnerability reporting instead:
+[Report a vulnerability](https://github.com/lZiMUl/Mcbbsmis/security/advisories/new)
+
+When reporting, include:
+
+- The affected version and component (server, client, plugin loader, deployment package)
+- Steps to reproduce and the expected impact
+- Any relevant logs or configuration with credentials, cookies, tokens and personal data removed
+
+What to expect:
+
+- An initial acknowledgement within 7 days
+- Status updates while the report is investigated
+- If accepted, a fix and security advisory; if declined, an explanation of the assessment

@@ -1,32 +1,31 @@
 # Mcbbsmis Client
 
-`apps/client` 是 Mcbbsmis 的配置面板工作区，使用 Next.js App Router、React 和 TypeScript 实现，通过服务端配置面板 API 读取和修改配置。
+`apps/client` is the configuration panel workspace for Mcbbsmis. It is built with Next.js App Router, React, and TypeScript, and reads and updates configuration through the server configuration panel API.
 
-## 目录结构
+## Project Structure
 
-- `src/app/`：Next.js App Router 页面入口与布局。
-- `src/components/`：配置面板与各配置卡片组件。
-- `src/interfaces/`、`src/types/`：接口与类型定义。
-- `src/utils/`：国际化与日志工具。
-- `src/scss/`：样式文件。
-- `tests/`：Vitest 测试。
+- `src/app/`: Next.js App Router layout and page entry.
+- `src/components/`: configuration panel and configuration card components.
+- `src/interfaces/`, `src/types/`: interfaces and type definitions.
+- `src/utils/`: internationalization and logging utilities.
+- `src/scss/`: stylesheets.
+- `tests/`: Vitest tests.
 
-## 脚本
+## Scripts
 
-在项目根目录执行：
+Run these from the repository root:
 
-- `npm run dev --workspace apps/client`：启动 Next.js 开发服务器。
-- `npm run config --workspace apps/client`：启动配置面板开发模式。
-- `npm run build --workspace apps/client`：创建生产构建。
-- `npm run start --workspace apps/client`：启动生产服务器。
-- `npm run test --workspace apps/client`：运行 Vitest 测试。
-- `npm run typecheck --workspace apps/client`：执行 TypeScript 检查。
-- `npm run lint --workspace apps/client`：执行 ESLint。
-- `npm run typedoc --workspace apps/client`：生成 TypeDoc 文档。
+- `npm run dev --workspace apps/client`: start the Next.js development server.
+- `npm run config --workspace apps/client`: start the production server (`next start`).
+- `npm run build --workspace apps/client`: create a production build.
+- `npm run start --workspace apps/client`: placeholder script (`echo Not run client`); use `config` to serve the panel.
+- `npm run test --workspace apps/client`: run Vitest tests.
+- `npm run typecheck --workspace apps/client`: run the TypeScript type checker.
+- `npm run lint --workspace apps/client`: run ESLint.
+- `npm run typedoc --workspace apps/client`: generate TypeDoc documentation.
 
-## API 代理
+## API Proxy
 
-客户端向自身源下的 `/api/*` 发起请求，并通过 `next.config.ts` 的 rewrites 代理到服务端 API。默认服务端 API 地址为 `http://127.0.0.1:5701`（服务端 `--configure-panel` 的 Web 服务端口）。
+The client sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the server API. The default server API origin is `http://127.0.0.1:5701` (the server's `--configure-panel` web service port).
 
-- `MCBBSMIS_API_ORIGIN`：覆盖服务端 API 地址。
-- `MCBBSMIS_CLIENT_URL`：启动服务端 `--configure-panel` 时覆盖自动打开的面板地址（默认 `http://127.0.0.1:3000`）。
+- `MCBBSMIS_API_ORIGIN`: override the server API origin.

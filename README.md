@@ -30,9 +30,9 @@ English | [简体中文](README_zh_cn.md)
 
 ## Getting Started
 
-1. Install dependencies with `npm install` and start the Mcbbsmis service.
-   - First launch: `npm run start`
-   - Launch the configuration panel: `npm run config`
+1. Install and start Mcbbsmis with one of the following methods:
+   - Global install: run `npm install -g mcbbsmis`, then use `mcbbsmis` to start the service or `mcbbsmis config` to start the configuration panel.
+   - From source: run `npm install`, then use `npm run start` to start the service or `npm run config` to start the configuration panel.
 2. Enter a Minecraft world (cheats must be enabled), open chat, paste the connection command and press Enter.
 3. Type `$send <message>` to send a danmaku.
 4. Open BiliBili and enter your live room to view the danmaku.
@@ -50,4 +50,4 @@ English | [简体中文](README_zh_cn.md)
 
 ## Plugins
 
-Plugins live in the project-root `plugins/` directory (nested directories are supported), and the loader recursively discovers each plugin's `manifest.json`. `manifest.json` requires `name` (string), `description` (string) and `version` (number[]); the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript and loaded directly without a build step. They can use the `onLoad`, `onEnable`, `onDisable` and `onUnload` lifecycle hooks and extend capabilities through `context.tools`, `context.intercept`, `context.danmaku` and `context.configs`. See [`plugins/README.md`](plugins/README.md) for details.
+Plugins live in the project-root `plugins/` directory (nested directories are supported), and the loader recursively discovers each plugin's `manifest.json`. `manifest.json` requires `name` (string), `description` (string) and `version` (number[]); the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript and loaded directly without a build step; plugins that use non-erasable TypeScript syntax such as `enum` are transformed with `jiti`. They can use the `onLoad`, `onEnable`, `onDisable` and `onUnload` lifecycle hooks and extend capabilities through `context.tools`, `context.intercept`, `context.danmaku` and `context.configs`. Incoming danmaku delivered to `context.danmaku.on` has already passed the configured danmaku and user blacklists, and loaded plugins are logged at startup and after `$plugin reload`. See [`plugins/README.md`](plugins/README.md) for details.

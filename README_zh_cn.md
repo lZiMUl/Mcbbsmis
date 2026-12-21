@@ -30,9 +30,9 @@ Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件
 
 ## 使用教程
 
-1. 执行 `npm install` 安装依赖并启动 Mcbbsmis 服务。
-   - 第一次启动：`npm run start`
-   - 启动配置面板：`npm run config`
+1. 选择以下任一方式安装并启动 Mcbbsmis：
+   - 全局安装：执行 `npm install -g mcbbsmis`，然后使用 `mcbbsmis` 启动服务，或使用 `mcbbsmis config` 启动配置面板。
+   - 源码运行：执行 `npm install`，然后使用 `npm run start` 启动服务，或使用 `npm run config` 启动配置面板。
 2. 进入 Minecraft 存档（需开启作弊），打开聊天栏，粘贴连接命令并回车。
 3. 输入 `$send 消息` 发送弹幕。
 4. 打开 BiliBili 并进入你的直播间查看弹幕。
@@ -50,4 +50,4 @@ Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件
 
 ## 插件
 
-插件放在项目根目录 `plugins/` 下（支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），入口默认 `index.ts`，可通过 `entry` 覆盖。插件使用 TypeScript 编写，无需构建步骤即可直接加载。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力，详见 [`plugins/README.md`](plugins/README.md)。
+插件放在项目根目录 `plugins/` 下（支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），入口默认 `index.ts`，可通过 `entry` 覆盖。插件使用 TypeScript 编写，无需构建步骤即可直接加载；使用 `enum` 等不可擦除 TypeScript 语法的插件会通过 `jiti` 转换。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力。`context.danmaku.on` 收到的弹幕已通过配置的弹幕黑名单和用户黑名单，服务启动时和 `$plugin reload` 后都会记录已加载的插件，详见 [`plugins/README.md`](plugins/README.md)。

@@ -7,7 +7,12 @@ feat(app): chat command aliases, Minecraft text colors and plugin runtime upgrad
 - Add Minecraft text color and format enums plus `minecraftTemplate` with `%c` placeholder templates, defaulting to `§f`
 - Add `$config` blacklist management and `$keyword` commands with plugin keyword events
 - Expose plugin intercept and danmaku capabilities, load plugins from an exported `Plugin` class and use numeric manifest version arrays
+- Support plugin manifest `entry` overrides, metadata-only plugins when the entry file is missing, and TypeScript `enum` plugins via `jiti`
+- Log loaded plugins at startup and after `$plugin reload`
+- Ensure plugin danmaku listeners only receive danmaku that pass the configured danmaku and user blacklists
 - Move `config/` and `plugins/` to the project root and update deployment and documentation accordingly
+- Add global `mcbbsmis` CLI entry (`mcbbsmis` starts the service, `mcbbsmis config` starts the configuration panel) and move `turbo` to production dependencies
+- Add English `README.md` and Chinese `README_zh_cn.md` documentation
 - Refine the root README layout and command documentation
 - Update client package scripts for `config` and `start`
 
