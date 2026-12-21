@@ -19,6 +19,7 @@ import {
 } from './websocket/liveEventConfig';
 import { registerLiveEventHandlers } from './websocket/liveEventHandlers';
 import { attachMinecraftConnection } from './websocket/minecraftConnection';
+import BlacklistService from './blacklistService';
 import PluginRuntimeService from './pluginRuntimeService';
 
 class WebsocketService extends WebSocketServer {
@@ -130,7 +131,11 @@ class WebsocketService extends WebSocketServer {
       await client.runWhenConnected();
       LOGGER.info(Config.LANGUAGE.translate('#17'));
 
-      const biliBiliService: BiliBiliService = new BiliBiliService(client);
+      const biliBiliService: BiliBiliService = new BiliBiliService(
+        client,
+        PluginRuntimeService.getInstance(),
+        BlacklistService.getInstance()
+      );
       registerLiveEventHandlers({
         biliBiliService,
         getMinecraft: (): MinecraftService | undefined => this.minecraft,

@@ -66,5 +66,21 @@
   "#39": "Plugin disabled: %s",
   "#40": "Plugin enabled: %s",
   "#41": "Plugin not found: %s",
-  "#42": "Plugin operation failed: %s"
+  "#42": "Plugin operation failed: %s",
+  "#43": "Config command usage: config <danmaku|user> <add|remove|list> [value]",
+  "#44": "Danmaku blacklist is empty",
+  "#45": "Danmaku blacklist (%s): %s",
+  "#46": "User blacklist is empty",
+  "#47": "User blacklist (%s): %s",
+  "#48": "Added to danmaku blacklist: %s",
+  "#49": "Already in danmaku blacklist: %s",
+  "#50": "Removed from danmaku blacklist: %s",
+  "#51": "Not in danmaku blacklist: %s",
+  "#52": "Added to user blacklist: %s",
+  "#53": "Already in user blacklist: %s",
+  "#54": "Removed from user blacklist: %s",
+  "#55": "Not in user blacklist: %s",
+  "#56": "Config operation failed: %s",
+  "#57": "help - show available commands",
+  "#58": "send <message> - send a danmaku"
 }

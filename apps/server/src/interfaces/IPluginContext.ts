@@ -1,3 +1,4 @@
+import type { IPluginConfigs } from './IPluginConfigs';
 import type { IPluginDanmaku } from './IPluginDanmaku';
 import type { IPluginInterceptorRegistry } from './IPluginInterceptorRegistry';
 import type { IPluginLogger } from './IPluginLogger';
@@ -11,4 +12,5 @@ export interface IPluginContext {
   tools: IPluginToolRegistry;
   intercept: IPluginInterceptorRegistry;
   danmaku: IPluginDanmaku;
+  configs: IPluginConfigs;
 }

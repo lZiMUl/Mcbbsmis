@@ -5,10 +5,12 @@ const mocks = vi.hoisted(
     translate: ReturnType<typeof vi.fn>;
     getNameByCode: ReturnType<typeof vi.fn>;
     handlePluginCommand: ReturnType<typeof vi.fn>;
+    handleConfigCommand: ReturnType<typeof vi.fn>;
   } => ({
     translate: vi.fn((key: string): string => `translated:${key}`),
     getNameByCode: vi.fn((code: string): string => `name:${code}`),
-    handlePluginCommand: vi.fn((): Promise<void> => Promise.resolve())
+    handlePluginCommand: vi.fn((): Promise<void> => Promise.resolve()),
+    handleConfigCommand: vi.fn()
   })
 );
 
@@ -27,6 +29,10 @@ vi.mock('../src/service/minecraft/pluginCommandHandler', () => ({
   handlePluginCommand: mocks.handlePluginCommand
 }));
 
+vi.mock('../src/service/minecraft/configCommandHandler', () => ({
+  handleConfigCommand: mocks.handleConfigCommand
+}));
+
 import type BiliSender from 'bili-sender';
 import type { IChatCommandContext } from '../src/interfaces/IChatCommandContext';
 import type { ICommandResult } from '../src/interfaces/ICommandResult';
@@ -40,6 +46,7 @@ describe('handleChatCommand', (): void => {
   beforeEach((): void => {
     sent = [];
     mocks.handlePluginCommand.mockClear();
+    mocks.handleConfigCommand.mockClear();
     bili = {
       send: vi.fn((content: string): void => {
         sent.push(content);
@@ -51,15 +58,28 @@ describe('handleChatCommand', (): void => {
     };
   });
 
-  it('answers help with a translated helper message', (): void => {
+  it('answers help with the available command usages', (): void => {
     handleChatCommand(
       { identifier: '!', command: 'help', content: null },
       bili,
       context
     );
 
-    expect(context.sendMessage).toHaveBeenCalledWith(
-      '§9Helper §atranslated:#23'
+    expect(context.sendMessage).toHaveBeenNthCalledWith(
+      1,
+      '§9Helper §atranslated:#57'
+    );
+    expect(context.sendMessage).toHaveBeenNthCalledWith(
+      2,
+      '§9Helper §atranslated:#58'
+    );
+    expect(context.sendMessage).toHaveBeenNthCalledWith(
+      3,
+      '§9Helper §atranslated:#43'
+    );
+    expect(context.sendMessage).toHaveBeenNthCalledWith(
+      4,
+      '§9Helper §atranslated:#35'
     );
   });
 
@@ -90,12 +110,7 @@ describe('handleChatCommand', (): void => {
     expect(bili.send).toHaveBeenCalledWith('aname:' + emoji + 'b');
   });
 
-  it('answers config and unknown commands through sendMessage', (): void => {
-    handleChatCommand(
-      { identifier: '!', command: 'config', content: null },
-      bili,
-      context
-    );
+  it('answers unknown commands through sendMessage', (): void => {
     handleChatCommand(
       { identifier: '!', command: 'unknown', content: null },
       bili,
@@ -107,10 +122,22 @@ describe('handleChatCommand', (): void => {
       context
     );
 
-    expect(context.sendMessage).toHaveBeenNthCalledWith(1, 'translated:#-1');
+    expect(context.sendMessage).toHaveBeenNthCalledWith(1, 'translated:#20');
     expect(context.sendMessage).toHaveBeenNthCalledWith(2, 'translated:#20');
-    expect(context.sendMessage).toHaveBeenNthCalledWith(3, 'translated:#20');
     expect(bili.send).not.toHaveBeenCalled();
+  });
+
+  it('forwards config commands to the config command handler', (): void => {
+    handleChatCommand(
+      { identifier: '!', command: 'config', content: 'danmaku list' },
+      bili,
+      context
+    );
+
+    expect(mocks.handleConfigCommand).toHaveBeenCalledWith(
+      'danmaku list',
+      context
+    );
   });
 
   it('forwards plugin commands to the plugin command handler', (): void => {

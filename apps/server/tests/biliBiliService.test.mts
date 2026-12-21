@@ -152,4 +152,40 @@ describe('BiliBiliService', (): void => {
 
     expect(listener).toHaveBeenCalledWith(danmaku);
   });
+
+  it('drops events blocked by the user and danmaku blacklists', (): void => {
+    const runtime = new PluginRuntimeService();
+    const listener = vi.fn();
+    runtime.createDanmakuApi('alpha').on(listener);
+    const blacklist = {
+      isDanmakuBlocked: (content: string): boolean => content.includes('bad'),
+      isUserBlocked: (name: string): boolean => name === 'spammer'
+    };
+    const service = new BiliBiliService({} as never, runtime, blacklist);
+    const callback = vi.fn();
+    service.addService(ELiveEvent.SEND_DANMAKU, callback, true);
+    const danmaku: ISendDanmaku = {
+      danmu: 'hello',
+      uname: 'alice',
+      medalStatus: false,
+      medalLevel: 0,
+      medalName: ''
+    };
+
+    expect(service.emit(ELiveEvent.SEND_DANMAKU, danmaku)).toBe(true);
+    expect(callback).toHaveBeenCalledWith(danmaku);
+    expect(listener).toHaveBeenCalledWith(danmaku);
+
+    expect(
+      service.emit(ELiveEvent.SEND_DANMAKU, { ...danmaku, danmu: 'bad word' })
+    ).toBe(false);
+    expect(
+      service.emit(ELiveEvent.SEND_DANMAKU, { ...danmaku, uname: 'spammer' })
+    ).toBe(false);
+    expect(service.emit(ELiveEvent.USER_JOIN, { uname: 'spammer' })).toBe(
+      false
+    );
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });

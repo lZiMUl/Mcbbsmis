@@ -11,6 +11,8 @@ import type { IPluginReloadResult } from '../interfaces/IPluginReloadResult';
 import type { IPluginState } from '../interfaces/IPluginState';
 import type { TPluginHook } from '../types/TPluginHook';
 import { LOGGER } from '../utils/logger';
+import BlacklistService from './blacklistService';
+import { createPluginConfigsApi } from './plugin/pluginConfigs';
 import { discoverPlugins } from './plugin/pluginDiscovery';
 import { getErrorMessage } from './plugin/pluginError';
 import { loadPluginModule } from './plugin/pluginModuleLoader';
@@ -47,6 +49,7 @@ class PluginLoaderService {
   private readonly stateFilePath: string;
   private readonly toolService: ToolService;
   private readonly runtimeService: PluginRuntimeService;
+  private readonly blacklistService: BlacklistService;
   private readonly records: Map<string, IPluginRecord> = new Map();
   private readonly loadedPlugins: Map<string, ILoadedPlugin> = new Map();
   private state: IPluginState = { disabled: [] };
@@ -55,12 +58,14 @@ class PluginLoaderService {
     pluginsDirPath: string = Config.PLUGINS_DIR_PATH,
     stateFilePath: string = Config.PLUGINS_STATE_FILE_PATH,
     toolService: ToolService = new ToolService(),
-    runtimeService: PluginRuntimeService = PluginRuntimeService.getInstance()
+    runtimeService: PluginRuntimeService = PluginRuntimeService.getInstance(),
+    blacklistService: BlacklistService = BlacklistService.getInstance()
   ) {
     this.pluginsDirPath = pluginsDirPath;
     this.stateFilePath = stateFilePath;
     this.toolService = toolService;
     this.runtimeService = runtimeService;
+    this.blacklistService = blacklistService;
   }
 
   public static getInstance(): PluginLoaderService {
@@ -288,7 +293,8 @@ class PluginLoaderService {
       logger: createPluginLogger(descriptor.name),
       tools: this.toolService.createScopedRegistry(descriptor.name),
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
-      danmaku: this.runtimeService.createDanmakuApi(descriptor.name)
+      danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
+      configs: createPluginConfigsApi(this.blacklistService)
     };
 
     try {

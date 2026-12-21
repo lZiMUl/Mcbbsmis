@@ -1,51 +1,46 @@
-# Mcbbsmis
+# Mcbbsmis Server
 
-## Minecraft Connect Bind BiliBili Sync Message Interaction Service
+`apps/server` 是 Mcbbsmis 的服务端工作区，负责 Minecraft 与 Bilibili 直播间的消息同步、配置面板 API、聊天命令和插件运行时。
 
-[![BiliBili](https://img.shields.io/badge/BiliBili-lZiMUl-red?logo=bilibili)](https://space.bilibili.com/291883246)
-[![Npm](https://img.shields.io/npm/v/mcbbsmis.svg?label=Npm&logo=npm)](https://www.npmjs.com/package/mcbbsmis)
-[![Snyk](https://snyk.io/advisor/npm-package/mcbbsmis/badge.svg?label=Package%20Health)](https://snyk.io/advisor/npm-package/mcbbsmis)
-[![Github Issues](https://img.shields.io/github/issues/lZiMUl/Mcbbsmis?label=Issues&logo=github)](https://github.com/lZiMUl/Mcbbsmis/issues)
-[![Github Forks](https://img.shields.io/github/forks/lZiMUl/Mcbbsmis?label=Forks&logo=github)](https://github.com/lZiMUl/Mcbbsmis/network/members)
-[![Github Stars](https://img.shields.io/github/stars/lZiMUl/Mcbbsmis?label=Stars&logo=github)](https://github.com/lZiMUl/Mcbbsmis/stargazers)
-[![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/License)
+## 目录结构
 
-## 特别鸣谢所有测试人员
+- `src/index.ts`：服务端入口，解析启动参数并启动 WebSocket 服务或配置面板 Web 服务。
+- `src/service/`：核心服务，包括 Minecraft、Bilibili、WebSocket、配置面板、插件加载和黑名单服务。
+- `src/service/minecraft/`：Minecraft 聊天命令解析与命令处理器（`help`、`send`、`config`、`plugin`）。
+- `src/service/plugin/`：插件发现、manifest 解析、模块加载、状态存储与插件配置 API。
+- `src/router/api/`：配置面板使用的 HTTP API 路由。
+- `src/interfaces/`、`src/types/`、`src/enums/`：接口、类型和枚举定义。
+- `lang/`：服务端多语言文案。
+- `proto/`：Bilibili 互动事件 protobuf 定义。
+- `tests/`：Vitest 测试。
 
-- [![BiliBili](https://img.shields.io/badge/BiliBili-七年粉少的骥骥-FF8C00?logo=bilibili)](https://space.bilibili.com/346687561)
-- [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
-- [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
-- [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
+运行时目录位于项目根目录：
 
-### 期待您的加入测试
+- `config/`：配置档案、cookies、`plugins.json`、`blacklist.json` 等运行时配置。
+- `plugins/`：插件目录，详见项目根目录 `plugins/README.md`。
 
-### 使用教程
+## 脚本
 
-- 1.终端输入以下命令来启动 Mcbbsmis 服务。
-  - 1.1 第一次启动
-  ```bash
-  npm run start
-  ```
-  - 1.2 启动配置面板
-  ```bash
-  npm run config
-  ```
-- 4.进入 `[Minecraft]` 进入存档 <前提: 必须打开作弊功能> 打开聊天栏粘贴连接命令回车。
-- 5.输入发送弹幕命令 `[$send 消息]`。
-- 6.打开BiliBili并进入您的直播间查看弹幕即可。
-- 7.如有错误，请在Github上提出问题即可 [報告問題傳送門](https://github.com/lZiMUl/Mcbbsmis/issues)。
-- 8.教程完毕。
-  </Br>
+在项目根目录执行：
 
-### 基本命令
+- `npm run dev --workspace apps/server`：启动配置面板模式（等价于 `config`）。
+- `npm run config --workspace apps/server`：启动配置面板模式。
+- `npm run build --workspace apps/server`：编译 TypeScript 到 `build/`。
+- `npm run start --workspace apps/server`：启动服务端（`node .`）。
+- `npm run test --workspace apps/server`：运行 Vitest 测试。
+- `npm run typecheck --workspace apps/server`：执行类型检查。
+- `npm run lint --workspace apps/server`：执行 ESLint。
+- `npm run typedoc --workspace apps/server`：生成 TypeDoc 文档。
 
-- 1.帮助助手命令: $help 帮助
-- 2.发送弹幕命令: $send 消息
-- 3.设置配置命令: $config 选项 (暂未重构)
-- 4.关键词语命令: $keyword 关键词 (暂未重构)
-- 5.公开插件命令: $plugin <reload|list|disabled <name>|enabled <name>>
-- 6.运行Node命令: 新增命令 $node "JavaScript Code" (暂未重构)
+## 聊天命令
 
-### 插件
+- `$help`：显示可用命令。
+- `$send <消息>`：发送弹幕到直播间。
+- `$config <danmaku|user> <add|remove|list> [内容]`：管理弹幕黑名单和用户黑名单。
+- `$plugin <reload|list|disabled <name>|enabled <name>>`：管理插件。
 
-插件放在项目根目录的 `plugins` 目录（支持嵌套目录），加载器会自动递归查找所有 `manifest.json`。插件 `manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），可通过 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期以及 `context.tools` 注册工具；详见项目根目录 `plugins/README.md`。
+## 插件与配置面板
+
+插件放在项目根目录 `plugins/` 下，每个插件使用 `manifest.json`（必填 `name`、`description`、`version`，入口默认 `index.js`，可用 `main` 覆盖）。插件上下文提供 `context.tools`、`context.intercept`、`context.danmaku` 和 `context.configs`，详见项目根目录 `plugins/README.md`。
+
+配置面板客户端位于 `apps/client` 工作区，通过服务端配置面板模式提供的 API 读取和修改配置。

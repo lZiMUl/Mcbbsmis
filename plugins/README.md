@@ -41,7 +41,7 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 Plugin capabilities:
 
-The plugin context exposes two capabilities. Both are scoped to the plugin: everything registered through them is removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier.
+The plugin context exposes three capabilities. Everything registered through `intercept` is scoped to the plugin: it is removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier.
 
 ### Intercepting sends and listens
 
@@ -89,6 +89,31 @@ export class Plugin {
 
 - `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send.
 - `context.danmaku.on(listener)` receives incoming danmaku after listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
+
+### Reading and updating configuration
+
+`context.configs` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
+
+```js
+export class Plugin {
+  onLoad(context) {
+    context.configs.danmaku.add('blocked word');
+    context.configs.user.add('spammer');
+    context.tools.register({
+      name: 'demo.room',
+      description: 'Read the configured room id',
+      execute() {
+        return context.configs.get('bilibili', 'roomid');
+      }
+    });
+  }
+}
+```
+
+- `context.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
+- `context.configs.danmaku.list()` / `add(content)` / `remove(content)` manage danmaku keywords; `isBlocked(content)` checks whether a danmaku would be filtered.
+- `context.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
+- Changes are persisted to `config/blacklist.json` and take effect immediately.
 
 Chat commands:
 

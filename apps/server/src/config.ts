@@ -58,6 +58,10 @@ class Config {
     Config.CONFIG_ROOT_PATH,
     'plugins.json'
   );
+  public static readonly BLACKLIST_FILE_PATH: string = join(
+    Config.CONFIG_ROOT_PATH,
+    'blacklist.json'
+  );
   public static readonly DATA_DIR_PATH: string = join(Config.ROOT_PATH, 'data');
   public static readonly EMOJIS_FILE_PATH: string = join(
     Config.DATA_DIR_PATH,
