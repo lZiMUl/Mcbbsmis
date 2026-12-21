@@ -56,15 +56,20 @@ vi.mock('ws', () => ({
 }));
 
 import MinecraftService from '../src/service/minecraftService';
+import PluginRuntimeService from '../src/service/pluginRuntimeService';
 
 function createSocket(): { send: ReturnType<typeof vi.fn> } {
   return { send: vi.fn() };
 }
 
 function createService(
-  socket: { send: ReturnType<typeof vi.fn> } = createSocket()
+  socket: { send: ReturnType<typeof vi.fn> } = createSocket(),
+  runtime?: PluginRuntimeService
 ): { socket: { send: ReturnType<typeof vi.fn> }; service: MinecraftService } {
-  return { socket, service: new MinecraftService(socket as never) };
+  return {
+    socket,
+    service: new MinecraftService(socket as never, runtime)
+  };
 }
 
 describe('MinecraftService', (): void => {
@@ -102,7 +107,7 @@ describe('MinecraftService', (): void => {
     service.sendActionBar('hello');
 
     expect(mocks.createCommandPacket).toHaveBeenCalledWith(
-      '/title Steve actionbar hello',
+      '/title Steve actionbar §fhello',
       'uuid-1'
     );
   });
@@ -113,7 +118,10 @@ describe('MinecraftService', (): void => {
     service.sendMessage('hello');
 
     const expected = `/tellraw Steve ${JSON.stringify({
-      rawtext: [{ text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' }, { text: 'hello' }]
+      rawtext: [
+        { text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' },
+        { text: '§fhello' }
+      ]
     })}`;
     expect(mocks.createCommandPacket).toHaveBeenCalledWith(expected, 'uuid-1');
   });
@@ -226,6 +234,77 @@ describe('MinecraftService', (): void => {
     service.parseEventResult(
       JSON.stringify({
         body: { message: '?help', sender: 'Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+  });
+
+  it('lets plugins rewrite and cancel outbound sends', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').send(event => {
+      if (event.target === 'message') {
+        return { content: 'redacted' };
+      }
+      if (event.target === 'command' && event.content === 'say hi') {
+        return { cancel: true };
+      }
+      return void 0;
+    });
+    const { service } = createService(createSocket(), runtime);
+
+    service.sendMessage('secret');
+    service.sendCommand('say hi');
+    service.sendActionBar('bar');
+
+    expect(mocks.createCommandPacket).toHaveBeenCalledTimes(2);
+    expect(mocks.createCommandPacket.mock.calls[0][0]).toContain('redacted');
+    expect(mocks.createCommandPacket.mock.calls[1][0]).toBe(
+      '/title Steve actionbar §fbar'
+    );
+  });
+
+  it('lets plugins rewrite and cancel incoming chat events', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (event.source === 'minecraft' && event.event === 'chat') {
+        return {
+          data: { message: '!help', sender: 'Steve', type: 'chat' }
+        };
+      }
+      return void 0;
+    });
+    mocks.parseCommand.mockReturnValue({
+      identifier: '!',
+      command: 'help',
+      content: null
+    });
+    const { service } = createService(createSocket(), runtime);
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: 'ignored', sender: 'Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.parseCommand).toHaveBeenCalledWith(
+      '!help',
+      expect.any(RegExp)
+    );
+    expect(mocks.handleChatCommand).toHaveBeenCalledTimes(1);
+
+    mocks.handleChatCommand.mockClear();
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen((): { cancel: boolean } => ({
+        cancel: true
+      }));
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: 'Steve', type: 'chat' }
       }),
       {} as never
     );

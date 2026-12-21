@@ -1,47 +1,58 @@
-# Mcbbsmis
+# Mcbbsmis Server
 
-## Minecraft Connect Bind BiliBili Sync Message Interaction Service
+`apps/server` is the Mcbbsmis server workspace. It synchronizes messages between Minecraft and BiliBili live rooms, serves the configuration panel API, handles Minecraft chat commands, and runs the plugin runtime.
 
-[![BiliBili](https://img.shields.io/badge/BiliBili-lZiMUl-red?logo=bilibili)](https://space.bilibili.com/291883246)
-[![Npm](https://img.shields.io/npm/v/mcbbsmis.svg?label=Npm&logo=npm)](https://www.npmjs.com/package/mcbbsmis)
-[![Snyk](https://snyk.io/advisor/npm-package/mcbbsmis/badge.svg?label=Package%20Health)](https://snyk.io/advisor/npm-package/mcbbsmis)
-[![Github Issues](https://img.shields.io/github/issues/lZiMUl/Mcbbsmis?label=Issues&logo=github)](https://github.com/lZiMUl/Mcbbsmis/issues)
-[![Github Forks](https://img.shields.io/github/forks/lZiMUl/Mcbbsmis?label=Forks&logo=github)](https://github.com/lZiMUl/Mcbbsmis/network/members)
-[![Github Stars](https://img.shields.io/github/stars/lZiMUl/Mcbbsmis?label=Stars&logo=github)](https://github.com/lZiMUl/Mcbbsmis/stargazers)
-[![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/License)
+## Project Structure
 
-## 特别鸣谢所有测试人员
+- `src/index.ts`: server entry point; parses CLI options and starts either the WebSocket service or the configuration panel web service.
+- `src/service/`: core services for Minecraft, BiliBili, WebSocket, configuration panel, plugin loading, and blacklists.
+- `src/service/minecraft/`: Minecraft chat command parsing and handlers (`help`, `send`, `config`, `keyword`, `plugin`).
+- `src/service/plugin/`: plugin discovery, manifest parsing, module loading, state persistence, and the plugin configuration API.
+- `src/router/api/`: HTTP API routes used by the configuration panel.
+- `src/tools/`, `src/utils/`: shared helpers for tools, logging, configuration, authentication, and initialization.
+- `src/interfaces/`, `src/types/`, `src/enums/`: interfaces, types, and enums.
+- `lang/`: server localization files.
+- `proto/`: BiliBili interaction event protobuf definitions.
+- `tests/`: Vitest tests.
 
-- [![BiliBili](https://img.shields.io/badge/BiliBili-七年粉少的骥骥-FF8C00?logo=bilibili)](https://space.bilibili.com/346687561)
-- [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
-- [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
-- [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
+Runtime data lives in the project root:
 
-### 期待您的加入测试
+- `config/`: profile configuration, cookies, `plugins.json`, `blacklist.json`, and other runtime settings.
+- `plugins/`: plugin directory; see `plugins/README.md`.
 
-### 使用教程
+## Scripts
 
-- 1.终端输入以下命令来启动 Mcbbsmis 服务。
-  - 1.1 第一次启动
-  ```bash
-  npm run start
-  ```
-  - 1.2 启动配置面板
-  ```bash
-  npm run config
-  ```
-- 4.进入 `[Minecraft]` 进入存档 <前提: 必须打开作弊功能> 打开聊天栏粘贴连接命令回车。
-- 5.输入发送弹幕命令 `[$send 消息]`。
-- 6.打开BiliBili并进入您的直播间查看弹幕即可。
-- 7.如有错误，请在Github上提出问题即可 [報告問題傳送門](https://github.com/lZiMUl/Mcbbsmis/issues)。
-- 8.教程完毕。
-  </Br>
+Run these from the repository root:
 
-### 基本命令
+- `npm run init --workspace apps/server`: initialize and start the server (`node .`).
+- `npm run start --workspace apps/server`: start the server (`node .`).
+- `npm run config --workspace apps/server`: start in configuration panel mode (`node . --configure-panel`).
+- `npm run dev --workspace apps/server`: alias for `config`.
+- `npm run build --workspace apps/server`: compile TypeScript to `build/`.
+- `npm run test --workspace apps/server`: run Vitest tests.
+- `npm run typecheck --workspace apps/server`: run the TypeScript type checker.
+- `npm run lint --workspace apps/server`: run ESLint.
+- `npm run lint-fix --workspace apps/server`: run ESLint with automatic fixes.
+- `npm run typedoc --workspace apps/server`: generate TypeDoc documentation.
+- `npm run install:china --workspace apps/server` / `npm run update:china --workspace apps/server`: install or update workspace dependencies through the npmmirror registry.
 
-- 1.帮助助手命令: $help 帮助
-- 2.发送弹幕命令: $send 消息
-- 3.设置配置命令: $config 选项 (暂未重构)
-- 4.关键词语命令: $keyword 关键词 (暂未重构)
-- 5.公开插件命令: $plugin 选项 (暂未重构)
-- 6.运行Node命令: 新增命令 $node "JavaScript Code" (暂未重构)
+## Environment Variables
+
+- `MCBBSMIS_CLIENT_URL`: override the configuration panel URL opened automatically in `--configure-panel` mode (default `http://127.0.0.1:3000`).
+- `LOG_DIR`: override the server log directory.
+- `LOG_LEVEL`: override the server log level (default `info`).
+
+## Chat Commands
+
+- `$help`: show available commands.
+- `$send <message>`: send a danmaku to the live room.
+- `$config <danmaku|user|alias> <add|remove|list> [value]`: manage the danmaku blacklist, user blacklist, and command aliases.
+- `$keyword <add|remove|list> [value]`: manage keyword-triggered events (keyword matches dispatch events to plugins).
+- `$plugin <reload|list|disabled <name>|enabled <name>>`: manage plugins.
+- Built-in aliases: `$h` = `$help`, `$s` = `$send`, `$c` = `$config`, `$k` = `$keyword`, `$p` = `$plugin`. Custom aliases are managed with `$config alias <add|remove|list>` (up to 5); for example, `$config alias add send oo` allows `$oo hello`.
+
+## Plugins and Configuration Panel
+
+Plugins live under the project-root `plugins/` directory. Each plugin has a `manifest.json` with required `name`, `description`, and `version`; the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as `enum` are transformed with `jiti`. The plugin context provides `context.tools`, `context.intercept`, `context.danmaku`, and `context.configs`; incoming danmaku delivered to `context.danmaku.on` has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after `$plugin reload`. See `plugins/README.md` for details.
+
+Configuration panel mode (`--configure-panel`) serves the HTTP API used to read and update configuration.

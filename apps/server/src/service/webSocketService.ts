@@ -19,6 +19,9 @@ import {
 } from './websocket/liveEventConfig';
 import { registerLiveEventHandlers } from './websocket/liveEventHandlers';
 import { attachMinecraftConnection } from './websocket/minecraftConnection';
+import BlacklistService from './blacklistService';
+import KeywordService from './keywordService';
+import PluginRuntimeService from './pluginRuntimeService';
 
 class WebsocketService extends WebSocketServer {
   private static INSTANCE: WebsocketService;
@@ -64,6 +67,7 @@ class WebsocketService extends WebSocketServer {
 
   public async core(): Promise<void> {
     try {
+      PluginRuntimeService.getInstance().attachBiliSender(this.bili);
       super.addListener('listening', (): void => {
         LOGGER.info(
           `${Config.LANGUAGE.translate('#18')} => /connect ws://${this.host === '0.0.0.0' ? '127.0.0.1' : this.host}:${this.port}`
@@ -128,7 +132,12 @@ class WebsocketService extends WebSocketServer {
       await client.runWhenConnected();
       LOGGER.info(Config.LANGUAGE.translate('#17'));
 
-      const biliBiliService: BiliBiliService = new BiliBiliService(client);
+      const biliBiliService: BiliBiliService = new BiliBiliService(
+        client,
+        PluginRuntimeService.getInstance(),
+        BlacklistService.getInstance(),
+        KeywordService.getInstance()
+      );
       registerLiveEventHandlers({
         biliBiliService,
         getMinecraft: (): MinecraftService | undefined => this.minecraft,

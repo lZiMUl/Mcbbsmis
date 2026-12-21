@@ -129,7 +129,7 @@ describe('attachMinecraftConnection', (): void => {
 
   it('tolerates a missing minecraft service when a message arrives', (): void => {
     const socket = createSocket();
-    const getMinecraft = (): unknown => undefined;
+    const getMinecraft = (): unknown => void 0;
     const setMinecraft = vi.fn();
 
     attachMinecraftConnection(

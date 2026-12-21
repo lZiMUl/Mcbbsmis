@@ -1,3 +1,21 @@
+## [1.5.0] - 2026-12-20
+
+feat(app): chat command aliases, Minecraft text colors and plugin runtime upgrades
+
+- Add built-in `$h`/`$s`/`$c`/`$k`/`$p` aliases and custom aliases managed with `$config alias <add|remove|list>` (up to 5, stored in `config/aliases.json`)
+- Resolve aliases in the chat command default branch and dispatch to the matching command handler
+- Add Minecraft text color and format enums plus `minecraftTemplate` with `%c` placeholder templates, defaulting to `§f`
+- Add `$config` blacklist management and `$keyword` commands with plugin keyword events
+- Expose plugin intercept and danmaku capabilities, load plugins from an exported `Plugin` class and use numeric manifest version arrays
+- Support plugin manifest `entry` overrides, metadata-only plugins when the entry file is missing, and TypeScript `enum` plugins via `jiti`
+- Log loaded plugins at startup and after `$plugin reload`
+- Ensure plugin danmaku listeners only receive danmaku that pass the configured danmaku and user blacklists
+- Move `config/` and `plugins/` to the project root and update deployment and documentation accordingly
+- Add global `mcbbsmis` CLI entry (`mcbbsmis` starts the service, `mcbbsmis config` starts the configuration panel) and move `turbo` to production dependencies
+- Add English `README.md` and Chinese `README_zh_cn.md` documentation
+- Refine the root README layout and command documentation
+- Update client package scripts so `turbo run start` starts only the server and `turbo run config` starts both the client and server
+
 ## [1.4.0] - 2026-12-19
 
 feat(app): pino logging, deployment overhaul and test coverage
@@ -11,6 +29,7 @@ feat(app): pino logging, deployment overhaul and test coverage
 - Rebuild production deployment template and deployment script
 - Include server declaration files in the production package
 - Fix release, docs and npm publish GitHub Actions workflows
+- Add Minecraft `$plugin` commands, recursive `manifest.json` plugin discovery and loading, and a plugin tool service
 
 ## [1.3.7] - 2026-10-27
 

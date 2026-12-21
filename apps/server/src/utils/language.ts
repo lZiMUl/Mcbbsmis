@@ -13,7 +13,7 @@ import Config from '../config';
 import { LOGGER } from './logger';
 
 class LanguageConfig {
-  public static readonly ROOT_PATH: string = resolve('.');
+  public static readonly ROOT_PATH: string = resolve(__dirname, '../../../..');
   public static readonly CONFIG_ROOT_PATH: string = join(
     LanguageConfig.ROOT_PATH,
     'config'

@@ -3,6 +3,12 @@ import type BiliSender from 'bili-sender';
 import Config from '../../config';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
 import type { ICommandResult } from '../../interfaces/ICommandResult';
+import AliasService from '../aliasService';
+import { handleConfigCommand } from './configCommandHandler';
+import { handleHelpCommand } from './helpCommandHandler';
+import { handleKeywordCommand } from './keywordCommandHandler';
+import { handlePluginCommand } from './pluginCommandHandler';
+import { handleSendCommand } from './sendCommandHandler';
 
 export function handleChatCommand(
   { command, content }: ICommandResult,
@@ -10,30 +16,47 @@ export function handleChatCommand(
   context: IChatCommandContext
 ): void {
   switch (command) {
-    case 'help':
-      {
-        context.sendMessage(`§9Helper §a${Config.LANGUAGE.translate('#23')}`);
-      }
+    case 'help': {
+      handleHelpCommand(context);
       break;
-    case 'send':
-      {
-        bili?.send(
-          (context.resourcePack
-            ? content?.replace(/[\uEF00-\uEF51]/g, (code: string): string =>
-                Config.EMOJIS.getNameByCode(code)
-              )
-            : content) as string
-        );
-      }
+    }
+
+    case 'send': {
+      handleSendCommand(content, bili, context);
       break;
+    }
 
     case 'config': {
-      context.sendMessage(Config.LANGUAGE.translate('#-1'));
+      handleConfigCommand(content, context);
+      break;
+    }
+
+    case 'keyword': {
+      handleKeywordCommand(content ?? '', context);
+      break;
+    }
+
+    case 'plugin': {
+      void handlePluginCommand(content, context);
       break;
     }
 
     default: {
-      context.sendMessage(Config.LANGUAGE.translate('#20'));
+      const aliasCommand: string | null =
+        AliasService.getInstance().resolve(command);
+      if (aliasCommand === 'help') {
+        handleHelpCommand(context);
+      } else if (aliasCommand === 'send') {
+        handleSendCommand(content, bili, context);
+      } else if (aliasCommand === 'config') {
+        handleConfigCommand(content, context);
+      } else if (aliasCommand === 'keyword') {
+        handleKeywordCommand(content ?? '', context);
+      } else if (aliasCommand === 'plugin') {
+        void handlePluginCommand(content, context);
+      } else {
+        context.sendMessage(Config.LANGUAGE.translate('#20'));
+      }
     }
   }
 }

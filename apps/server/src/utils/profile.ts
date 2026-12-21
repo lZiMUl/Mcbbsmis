@@ -49,7 +49,10 @@ async function CreateProfileUnit(): Promise<void> {
   }
 }
 
-async function SelectProfile(profileManager: ProfileManager): Promise<void> {
+async function SelectProfile(
+  profileManager: ProfileManager,
+  onBack: () => void
+): Promise<void> {
   try {
     stepBar('Mcbbsmis Profile Menu');
     const selectProfileMenu: ESelectProfileMenu | string = await select({
@@ -78,15 +81,13 @@ async function SelectProfile(profileManager: ProfileManager): Promise<void> {
         await CreateProfileUnit();
         break;
       case ESelectProfileMenu.BACK:
-        // eslint-disable-next-line no-use-before-define
-        ProfileUtils();
+        onBack();
         break;
 
       default:
         profileManager.setProfile(selectProfileMenu);
         Config.reload();
-        // eslint-disable-next-line no-use-before-define
-        ProfileUtils();
+        onBack();
     }
   } catch {
     BaseUtils.exitWithMessage(Config.MESSAGE.FORCE_EXIT);
@@ -122,7 +123,7 @@ function ProfileUtils(): void {
             App(profileManager.getLastUsed);
             break;
           case EMenu.PROFILE:
-            SelectProfile(profileManager);
+            SelectProfile(profileManager, ProfileUtils);
             break;
           case EMenu.EXIT:
             BaseUtils.exitWithMessage();
