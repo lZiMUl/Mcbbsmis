@@ -175,7 +175,6 @@ function writeRuntimeManifests(stagingDirectory: string): void {
   const clientManifest: IProductionPackageManifest = createRuntimeManifest(
     clientSource,
     {
-      start: 'next start',
       config: 'next start'
     }
   );

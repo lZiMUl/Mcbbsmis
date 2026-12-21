@@ -5,7 +5,6 @@
     "dev": "next dev",
     "config": "next start",
     "build": "next build",
-    "start": "echo Not run client",
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit --incremental false",

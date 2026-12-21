@@ -14,7 +14,7 @@ feat(app): chat command aliases, Minecraft text colors and plugin runtime upgrad
 - Add global `mcbbsmis` CLI entry (`mcbbsmis` starts the service, `mcbbsmis config` starts the configuration panel) and move `turbo` to production dependencies
 - Add English `README.md` and Chinese `README_zh_cn.md` documentation
 - Refine the root README layout and command documentation
-- Update client package scripts for `config` and `start`
+- Update client package scripts so `turbo run start` starts only the server and `turbo run config` starts both the client and server
 
 ## [1.4.0] - 2026-12-19
 

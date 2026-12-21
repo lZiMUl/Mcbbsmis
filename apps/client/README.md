@@ -18,7 +18,6 @@ Run these from the repository root:
 - `npm run dev --workspace apps/client`: start the Next.js development server.
 - `npm run config --workspace apps/client`: start the production server (`next start`).
 - `npm run build --workspace apps/client`: create a production build.
-- `npm run start --workspace apps/client`: placeholder script (`echo Not run client`); use `config` to serve the panel.
 - `npm run test --workspace apps/client`: run Vitest tests.
 - `npm run typecheck --workspace apps/client`: run the TypeScript type checker.
 - `npm run lint --workspace apps/client`: run ESLint.
