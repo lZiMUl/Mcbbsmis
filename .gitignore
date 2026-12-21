@@ -19,7 +19,6 @@ logs/*
 *.tsbuildinfo
 
 # runtime configuration and secrets
-apps/server/config/
 config/
 .env
 .env.*

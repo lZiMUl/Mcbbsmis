@@ -35,7 +35,7 @@ class Config {
     '../../..'
   );
   public static readonly CONFIG_ROOT_PATH: string = join(
-    Config.ROOT_PATH,
+    Config.PROJECT_ROOT_PATH,
     'config'
   );
   public static readonly PROFILES_FILE_PATH: string = join(
