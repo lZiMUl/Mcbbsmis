@@ -28,9 +28,10 @@ jobs:
 
       - name: Assemble docs
         run: |
-          mkdir -p docs/client docs/server
+          mkdir -p docs/client docs/server docs/plugin-sdk
           cp -R apps/client/docs/. docs/client/
           cp -R apps/server/docs/. docs/server/
+          cp -R apps/plugin-sdk/docs/. docs/plugin-sdk/
           cat > docs/index.html <<'EOF'
           <!doctype html>
           <html lang="zh-CN">
@@ -44,6 +45,7 @@ jobs:
               <ul>
                 <li><a href="./client/">Client Docs</a></li>
                 <li><a href="./server/">Server Docs</a></li>
+                <li><a href="./plugin-sdk/">Plugin SDK Docs</a></li>
               </ul>
             </body>
           </html>

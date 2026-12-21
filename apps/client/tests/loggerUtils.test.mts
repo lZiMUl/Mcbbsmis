@@ -114,6 +114,9 @@ describe('LoggerUtils', (): void => {
       if (id === 'node:path') {
         return path;
       }
+      if (id === 'node:os') {
+        return { homedir: (): string => '/home/tester' };
+      }
       throw new Error(`Unexpected builtin module: ${id}`);
     });
     setGetBuiltinModule(getBuiltinModuleMock);
@@ -121,21 +124,25 @@ describe('LoggerUtils', (): void => {
     const loggerModule: typeof import('../src/utils/loggerUtils') =
       await import('../src/utils/loggerUtils');
     const expectedLogDir: string = path.resolve('custom-logs');
-    const expectedLogFile: string = path.resolve(
-      expectedLogDir,
-      'mcbbsmis.client.log'
-    );
 
     expect(getBuiltinModuleMock).toHaveBeenCalledWith('node:fs');
     expect(getBuiltinModuleMock).toHaveBeenCalledWith('node:path');
+    expect(getBuiltinModuleMock).toHaveBeenCalledWith('node:os');
     expect(fakeFs.mkdirSync).toHaveBeenCalledWith(expectedLogDir, {
       recursive: true
     });
     expect(pinoMocks.pinoFn.destination).toHaveBeenCalledWith({
-      dest: expectedLogFile,
+      dest: expect.any(String),
       sync: true,
       mkdir: true
     });
+    const destinationArguments: unknown =
+      pinoMocks.pinoFn.destination.mock.calls[0]?.[0];
+    const logFilePath: string = (destinationArguments as { dest: string }).dest;
+    expect(path.dirname(logFilePath)).toBe(expectedLogDir);
+    expect(path.basename(logFilePath)).toMatch(
+      /^mcbbsmis\.client-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.log$/
+    );
     expect(pinoMocks.pinoFn.multistream).toHaveBeenCalledTimes(1);
     const multistreamArgs: unknown =
       pinoMocks.pinoFn.multistream.mock.calls[0]?.[0];
@@ -162,6 +169,56 @@ describe('LoggerUtils', (): void => {
       options: expect.objectContaining({ name: 'mcbbsmis-client' }),
       stream: { kind: 'multistream', streams: expect.any(Array) }
     });
+  });
+
+  it('should default the log directory to the user home .local directory when LOG_DIR is empty', async (): Promise<void> => {
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('LOG_DIR', '');
+    vi.stubEnv('LOG_LEVEL', 'info');
+    const fakeFs: {
+      existsSync: ReturnType<typeof vi.fn>;
+      mkdirSync: ReturnType<typeof vi.fn>;
+    } = {
+      existsSync: vi.fn((): boolean => true),
+      mkdirSync: vi.fn()
+    };
+    const getBuiltinModuleMock = vi.fn((id: string): unknown => {
+      if (id === 'node:fs') {
+        return fakeFs;
+      }
+      if (id === 'node:path') {
+        return path;
+      }
+      if (id === 'node:os') {
+        return { homedir: (): string => '/home/tester' };
+      }
+      throw new Error(`Unexpected builtin module: ${id}`);
+    });
+    setGetBuiltinModule(getBuiltinModuleMock);
+
+    await import('../src/utils/loggerUtils');
+    const expectedLogDir: string = path.resolve(
+      '/home/tester',
+      '\.local',
+      'state',
+      'mcbbsmis',
+      'logs'
+    );
+    expect(fakeFs.mkdirSync).toHaveBeenCalledWith(expectedLogDir, {
+      recursive: true
+    });
+    expect(pinoMocks.pinoFn.destination).toHaveBeenCalledWith({
+      dest: expect.any(String),
+      sync: true,
+      mkdir: true
+    });
+    const destinationArguments: unknown =
+      pinoMocks.pinoFn.destination.mock.calls[0]?.[0];
+    const logFilePath: string = (destinationArguments as { dest: string }).dest;
+    expect(path.dirname(logFilePath)).toBe(expectedLogDir);
+    expect(path.basename(logFilePath)).toMatch(
+      /^mcbbsmis\.client-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.log$/
+    );
   });
 
   it('should use the browser logger when no node builtin module loader is available', async (): Promise<void> => {
@@ -200,7 +257,15 @@ describe('LoggerUtils', (): void => {
       mkdirSync: vi.fn()
     };
     setGetBuiltinModule(
-      vi.fn((id: string): unknown => (id === 'node:fs' ? fakeFs : path))
+      vi.fn((id: string): unknown => {
+        if (id === 'node:fs') {
+          return fakeFs;
+        }
+        if (id === 'node:os') {
+          return { homedir: (): string => '/home/tester' };
+        }
+        return path;
+      })
     );
     const stdoutWriteMock = vi
       .spyOn(process.stdout, 'write')

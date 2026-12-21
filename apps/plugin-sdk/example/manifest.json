@@ -1,0 +1,6 @@
+{
+  "name": "example-plugin",
+  "description": "Example plugin demonstrating tools, send/listen interception and danmaku",
+  "version": [1, 0, 0],
+  "entry": "index.ts"
+}

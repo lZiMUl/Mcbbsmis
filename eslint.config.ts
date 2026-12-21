@@ -44,7 +44,7 @@ export default defineConfig([
       '**/docs/**',
       '**/build/**',
       '**/lib/**',
-      '**/production/**',
+      '**/productions/**',
       '**/scripts/**',
       '**/tests/**',
       '**/config/**',

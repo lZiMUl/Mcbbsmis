@@ -1,10 +1,16 @@
 import { mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
 import pino, { DestinationStream, Logger, LoggerOptions } from 'pino';
 
-const REPOSITORY_ROOT_PATH: string = resolve(__dirname, '../../../..');
-const DEFAULT_LOG_DIR_PATH: string = resolve(REPOSITORY_ROOT_PATH, 'logs');
+const DEFAULT_LOG_DIR_PATH: string = resolve(
+  homedir(),
+  '.local',
+  'state',
+  'mcbbsmis',
+  'logs'
+);
 const CONFIGURED_LOG_DIR: string | undefined = process.env.LOG_DIR?.trim();
 const LOG_DIR_PATH: string =
   CONFIGURED_LOG_DIR && CONFIGURED_LOG_DIR.length > 0
@@ -12,7 +18,15 @@ const LOG_DIR_PATH: string =
     : DEFAULT_LOG_DIR_PATH;
 const LOG_LEVEL: string = process.env.LOG_LEVEL?.trim() || 'info';
 const IS_TEST_ENVIRONMENT: boolean = Boolean(process.env.VITEST);
-const LOG_FILE_NAME: string = 'mcbbsmis.server.log';
+
+function formatStartupTimestamp(date: Date): string {
+  const pad: (value: number) => string = (value: number): string =>
+    String(value).padStart(2, '0');
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
+}
+
+const LOG_FILE_NAME: string = `mcbbsmis.server-${formatStartupTimestamp(new Date())}.log`;
 const REDACT_PATHS: string[] = [
   'password',
   'token',

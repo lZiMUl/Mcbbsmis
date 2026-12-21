@@ -1,4 +1,4 @@
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 
 import i18next from 'i18next';
@@ -13,15 +13,8 @@ import Config from '../config';
 import { LOGGER } from './logger';
 
 class LanguageConfig {
-  public static readonly ROOT_PATH: string = resolve(__dirname, '../../../..');
-  public static readonly CONFIG_ROOT_PATH: string = join(
-    LanguageConfig.ROOT_PATH,
-    'config'
-  );
-  public static readonly PROFILES_DIR_PATH: string = join(
-    LanguageConfig.CONFIG_ROOT_PATH,
-    'profiles'
-  );
+  public static readonly CONFIG_ROOT_PATH: string = Config.CONFIG_ROOT_PATH;
+  public static readonly PROFILES_DIR_PATH: string = Config.PROFILES_DIR_PATH;
   public static readonly ProfileManager: ProfileManager = ProfileManager.create(
     LanguageConfig.PROFILES_DIR_PATH
   );

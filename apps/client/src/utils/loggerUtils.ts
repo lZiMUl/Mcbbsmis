@@ -1,36 +1,19 @@
 import pino from 'pino';
 import type { DestinationStream, Logger, LoggerOptions } from 'pino';
 
-function findRepositoryRoot(
-  startPath: string,
-  fs: typeof import('node:fs'),
-  pathModule: typeof import('node:path')
-): string {
-  let currentPath: string = pathModule.resolve(startPath);
-
-  while (true) {
-    const packageJsonPath: string = pathModule.join(
-      currentPath,
-      'package.json'
-    );
-    const turboJsonPath: string = pathModule.join(currentPath, 'turbo.json');
-    if (fs.existsSync(packageJsonPath) && fs.existsSync(turboJsonPath)) {
-      return currentPath;
-    }
-
-    const parentPath: string = pathModule.dirname(currentPath);
-    if (parentPath === currentPath) {
-      return pathModule.resolve(startPath);
-    }
-    currentPath = parentPath;
-  }
-}
-
 const LOG_LEVEL: string =
   (typeof process !== 'undefined' && process.env.LOG_LEVEL?.trim()) || 'info';
 const IS_TEST_ENVIRONMENT: boolean =
   typeof process !== 'undefined' && Boolean(process.env.VITEST);
-const LOG_FILE_NAME: string = 'mcbbsmis.client.log';
+
+function formatStartupTimestamp(date: Date): string {
+  const pad: (value: number) => string = (value: number): string =>
+    String(value).padStart(2, '0');
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
+}
+
+const LOG_FILE_NAME: string = `mcbbsmis.client-${formatStartupTimestamp(new Date())}.log`;
 const REDACT_PATHS: string[] = [
   'password',
   'token',
@@ -166,16 +149,20 @@ function createLogger(): Logger {
   const pathModule: typeof import('node:path') = getBuiltinModule(
     'node:path'
   ) as typeof import('node:path');
-  const repositoryRootPath: string = findRepositoryRoot(
-    process.cwd(),
-    fs,
-    pathModule
-  );
+  const osModule: typeof import('node:os') = getBuiltinModule(
+    'node:os'
+  ) as typeof import('node:os');
   const configuredLogDir: string | undefined = process.env.LOG_DIR?.trim();
   const logDirPath: string =
     configuredLogDir && configuredLogDir.length > 0
       ? pathModule.resolve(configuredLogDir)
-      : pathModule.resolve(repositoryRootPath, 'logs');
+      : pathModule.resolve(
+          osModule.homedir(),
+          '.local',
+          'state',
+          'mcbbsmis',
+          'logs'
+        );
 
   fs.mkdirSync(logDirPath, { recursive: true });
 

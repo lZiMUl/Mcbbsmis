@@ -15,10 +15,11 @@
 - `proto/`: BiliBili interaction event protobuf definitions.
 - `tests/`: Vitest tests.
 
-Runtime data lives in the project root:
+Runtime data lives under the user home directory:
 
-- `config/`: profile configuration, cookies, `plugins.json`, `blacklist.json`, and other runtime settings.
-- `plugins/`: plugin directory; see `plugins/README.md`.
+- `~/.config/mcbbsmis/`: profile configuration, cookies, `plugins.json`, `blacklist.json`, and other runtime settings.
+- `~/.local/share/mcbbsmis/plugins/`: runtime plugin directory; see `apps/plugin-sdk/example/README.md` for the plugin authoring reference.
+- `~/.local/state/mcbbsmis/logs/`: server log files (`LOG_DIR` overrides this location).
 
 ## Scripts
 
@@ -39,7 +40,7 @@ Run these from the repository root:
 ## Environment Variables
 
 - `MCBBSMIS_CLIENT_URL`: override the configuration panel URL opened automatically in `--configure-panel` mode (default `http://127.0.0.1:3000`).
-- `LOG_DIR`: override the server log directory.
+- `LOG_DIR`: override the server log directory (default `~/.local/state/mcbbsmis/logs`).
 - `LOG_LEVEL`: override the server log level (default `info`).
 
 ## Chat Commands
@@ -53,6 +54,6 @@ Run these from the repository root:
 
 ## Plugins and Configuration Panel
 
-Plugins live under the project-root `plugins/` directory. Each plugin has a `manifest.json` with required `name`, `description`, and `version`; the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as `enum` are transformed with `jiti`. The plugin context provides `context.tools`, `context.intercept`, `context.danmaku`, and `context.configs`; incoming danmaku delivered to `context.danmaku.on` has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after `$plugin reload`. See `plugins/README.md` for details.
+Plugins live under the user plugin directory `~/.local/share/mcbbsmis/plugins`. The plugin SDK contracts are published by the workspace package `@lzimul/mcbbsmis-plugin-sdk` (`apps/plugin-sdk`). Each plugin has a `manifest.json` with required `name`, `description`, and `version`; the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as `enum` are transformed with `jiti`. The plugin context provides `context.tools`, `context.intercept`, `context.danmaku`, and `context.configs`; incoming danmaku delivered to `context.danmaku.on` has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after `$plugin reload`. See `apps/plugin-sdk/example/README.md` for details.
 
 Configuration panel mode (`--configure-panel`) serves the HTTP API used to read and update configuration.

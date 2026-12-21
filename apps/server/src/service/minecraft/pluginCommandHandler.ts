@@ -2,6 +2,11 @@ import Config from '../../config';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
 import type { IPluginRecord } from '../../interfaces/IPluginRecord';
 import type { IPluginReloadResult } from '../../interfaces/IPluginReloadResult';
+import {
+  colorizeCommandMessage,
+  COMMAND_USAGE_SUFFIX_KEY,
+  isCommandUsageMessage
+} from '../../utils/commandMessage';
 import PluginLoaderService from '../pluginLoaderService';
 import { getErrorMessage } from '../plugin/pluginError';
 
@@ -10,7 +15,10 @@ function formatMessage(key: string, ...values: Array<string | number>): string {
   for (const value of values) {
     message = message.replace('%s', String(value));
   }
-  return message;
+  if (isCommandUsageMessage(key)) {
+    message = `${message}${Config.LANGUAGE.translate(COMMAND_USAGE_SUFFIX_KEY)}`;
+  }
+  return colorizeCommandMessage(key, message);
 }
 
 function sendMessage(

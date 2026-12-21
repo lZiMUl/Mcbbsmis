@@ -15,13 +15,13 @@ The Pino logger, plus location, path resolution, hygiene and test handling for e
 
 ## Log Files
 
-- All log files are written to `logs/` in the repository root. No log file is written anywhere else: not in `client/`, not in `server/`, not beside source files.
-- Resolve the directory from the repository root, not from the current working directory. Workspace scripts run with their own directory as the working directory, so a relative `logs/` would land in the wrong place.
-- Provide the directory through a single configuration value (for example `LOG_DIR`) that defaults to `<repository root>/logs` and is validated at startup like any other configuration.
+- All log files are written to `~/.local/state/mcbbsmis/logs/` in the user home directory (Windows: `%USERPROFILE%\.local\state\mcbbsmis\logs`; Linux/macOS: `$HOME/.local/state/mcbbsmis/logs`). No log file is written anywhere else: not in `client/`, not in `server/`, not beside source files, and not in the repository.
+- Resolve the directory from the user home (`os.homedir()`), not from the repository root or the current working directory. Workspace scripts run with their own directory as the working directory, so relative paths would land in the wrong place.
+- Provide the directory through a single configuration value (`LOG_DIR`) that defaults to `<user home>/.local/state/mcbbsmis/logs`; a configured override is resolved from the current working directory and is validated at startup like any other configuration.
 - Create the directory at startup when it is missing.
-- Keep log content out of Git: `.gitignore` ignores `logs/*` except `logs/.gitkeep`, which keeps the directory in a fresh clone.
-- Name each file after the workspace that writes it (for example `server.log`).
+- Keep log content out of Git: log files live outside the repository; `.gitignore` still ignores `logs/*` (except `logs/.gitkeep`) for any legacy repository-root logs directory.
+- Name each file after the workspace that writes it and the startup time, using `mcbbsmis.<workspace>-<YYYY-MM-DD-HH-mm-ss>.log` (for example `mcbbsmis.server-2026-12-21-09-24-28.log` and `mcbbsmis.client-2026-12-21-09-24-28.log`). Compute the timestamp once at startup.
 - Never log secrets, tokens, passwords or personal data; redact them before they reach a logger.
-- Tests must not write to the real `logs/` files: silence logging under test, or point the log directory at a temporary one.
+- Tests must not write to the real user log files: silence logging under test, or point `LOG_DIR` at a temporary directory.
 - Read logs with `tail` or a filter rather than loading a whole file, and put only the relevant lines in a report.
 - Do not delete or truncate log files without authorization.

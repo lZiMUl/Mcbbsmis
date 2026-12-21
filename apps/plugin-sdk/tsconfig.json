@@ -1,0 +1,16 @@
+{
+  "extends": "@lzimul/mcbbsmis-typescript-config/library.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "types": ["node"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "./src",
+    "declarationDir": "./lib",
+    "outDir": "./build",
+    "importHelpers": true
+  },
+  "include": ["./src/**/*.ts"],
+  "exclude": ["node_modules", "build", "lib", "tests", "example"]
+}
