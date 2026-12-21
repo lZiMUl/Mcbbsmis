@@ -188,4 +188,129 @@ describe('BiliBiliService', (): void => {
     expect(callback).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  it('dispatches keyword listen events for matching danmaku', (): void => {
+    const runtime = new PluginRuntimeService();
+    const events: Array<{ source: string; event: string; data: unknown }> = [];
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (event.source === 'keyword') {
+        events.push({
+          source: event.source,
+          event: event.event,
+          data: event.data
+        });
+      }
+    });
+    const triggers = [
+      { keyword: 'Hello', action: 'greet' },
+      { keyword: 'BOOM', action: 'explode' }
+    ];
+    const matcher = {
+      match: (content: string): Array<{ keyword: string; action: string }> =>
+        triggers.filter(trigger =>
+          content.toLowerCase().includes(trigger.keyword.toLowerCase())
+        )
+    };
+    const service = new BiliBiliService({} as never, runtime, void 0, matcher);
+    const danmaku: ISendDanmaku = {
+      danmu: 'say hello and boom',
+      uname: 'alice',
+      medalStatus: false,
+      medalLevel: 0,
+      medalName: ''
+    };
+
+    service.emit(ELiveEvent.SEND_DANMAKU, danmaku);
+
+    expect(events).toEqual([
+      {
+        source: 'keyword',
+        event: 'greet',
+        data: { keyword: 'Hello', action: 'greet', danmaku }
+      },
+      {
+        source: 'keyword',
+        event: 'explode',
+        data: { keyword: 'BOOM', action: 'explode', danmaku }
+      }
+    ]);
+  });
+
+  it('does not dispatch keyword events for blacklisted danmaku', (): void => {
+    const runtime = new PluginRuntimeService();
+    const events: Array<{ source: string; event: string; data: unknown }> = [];
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (event.source === 'keyword') {
+        events.push({
+          source: event.source,
+          event: event.event,
+          data: event.data
+        });
+      }
+    });
+    const blacklist = {
+      isDanmakuBlocked: (content: string): boolean => content.includes('bad'),
+      isUserBlocked: (name: string): boolean => name === 'spammer'
+    };
+    const matcher = {
+      match: (): Array<{ keyword: string; action: string }> => [
+        { keyword: 'hello', action: 'greet' }
+      ]
+    };
+    const service = new BiliBiliService(
+      {} as never,
+      runtime,
+      blacklist,
+      matcher
+    );
+    const danmaku: ISendDanmaku = {
+      danmu: 'bad hello',
+      uname: 'alice',
+      medalStatus: false,
+      medalLevel: 0,
+      medalName: ''
+    };
+
+    expect(service.emit(ELiveEvent.SEND_DANMAKU, danmaku)).toBe(false);
+    expect(events).toEqual([]);
+  });
+
+  it('does not dispatch keyword events when Bilibili listen is cancelled', (): void => {
+    const runtime = new PluginRuntimeService();
+    const events: Array<{ source: string; event: string; data: unknown }> = [];
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (event.source === 'keyword') {
+        events.push({
+          source: event.source,
+          event: event.event,
+          data: event.data
+        });
+      }
+    });
+    runtime.createInterceptorRegistry('beta').listen(event => {
+      if (
+        event.source === 'bilibili' &&
+        event.event === ELiveEvent.SEND_DANMAKU
+      ) {
+        return { cancel: true };
+      }
+      return void 0;
+    });
+    const matcher = {
+      match: (): Array<{ keyword: string; action: string }> => [
+        { keyword: 'hello', action: 'greet' }
+      ]
+    };
+    const service = new BiliBiliService({} as never, runtime, void 0, matcher);
+    const danmaku: ISendDanmaku = {
+      danmu: 'hello',
+      uname: 'alice',
+      medalStatus: false,
+      medalLevel: 0,
+      medalName: ''
+    };
+
+    expect(service.emit(ELiveEvent.SEND_DANMAKU, danmaku)).toBe(false);
+    expect(events).toEqual([]);
+  });
 });

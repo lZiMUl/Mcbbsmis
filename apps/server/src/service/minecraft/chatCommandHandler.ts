@@ -6,6 +6,7 @@ import type { ICommandResult } from '../../interfaces/ICommandResult';
 import type { IInterceptedSend } from '../../interfaces/IInterceptedSend';
 import PluginRuntimeService from '../pluginRuntimeService';
 import { handleConfigCommand } from './configCommandHandler';
+import { handleKeywordCommand } from './keywordCommandHandler';
 import { handlePluginCommand } from './pluginCommandHandler';
 
 export function handleChatCommand(
@@ -19,6 +20,7 @@ export function handleChatCommand(
         context.sendMessage(`§9Helper §a${Config.LANGUAGE.translate('#57')}`);
         context.sendMessage(`§9Helper §a${Config.LANGUAGE.translate('#58')}`);
         context.sendMessage(`§9Helper §a${Config.LANGUAGE.translate('#43')}`);
+        context.sendMessage(`§9Helper §a${Config.LANGUAGE.translate('#59')}`);
         context.sendMessage(`§9Helper §a${Config.LANGUAGE.translate('#35')}`);
       }
       break;
@@ -44,6 +46,11 @@ export function handleChatCommand(
 
     case 'config': {
       handleConfigCommand(content, context);
+      break;
+    }
+
+    case 'keyword': {
+      handleKeywordCommand(content ?? '', context);
       break;
     }
 

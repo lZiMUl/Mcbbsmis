@@ -6,11 +6,13 @@ const mocks = vi.hoisted(
     getNameByCode: ReturnType<typeof vi.fn>;
     handlePluginCommand: ReturnType<typeof vi.fn>;
     handleConfigCommand: ReturnType<typeof vi.fn>;
+    handleKeywordCommand: ReturnType<typeof vi.fn>;
   } => ({
     translate: vi.fn((key: string): string => `translated:${key}`),
     getNameByCode: vi.fn((code: string): string => `name:${code}`),
     handlePluginCommand: vi.fn((): Promise<void> => Promise.resolve()),
-    handleConfigCommand: vi.fn()
+    handleConfigCommand: vi.fn(),
+    handleKeywordCommand: vi.fn()
   })
 );
 
@@ -33,6 +35,10 @@ vi.mock('../src/service/minecraft/configCommandHandler', () => ({
   handleConfigCommand: mocks.handleConfigCommand
 }));
 
+vi.mock('../src/service/minecraft/keywordCommandHandler', () => ({
+  handleKeywordCommand: mocks.handleKeywordCommand
+}));
+
 import type BiliSender from 'bili-sender';
 import type { IChatCommandContext } from '../src/interfaces/IChatCommandContext';
 import type { ICommandResult } from '../src/interfaces/ICommandResult';
@@ -47,6 +53,7 @@ describe('handleChatCommand', (): void => {
     sent = [];
     mocks.handlePluginCommand.mockClear();
     mocks.handleConfigCommand.mockClear();
+    mocks.handleKeywordCommand.mockClear();
     bili = {
       send: vi.fn((content: string): void => {
         sent.push(content);
@@ -79,6 +86,10 @@ describe('handleChatCommand', (): void => {
     );
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       4,
+      '§9Helper §atranslated:#59'
+    );
+    expect(context.sendMessage).toHaveBeenNthCalledWith(
+      5,
       '§9Helper §atranslated:#35'
     );
   });
@@ -138,6 +149,26 @@ describe('handleChatCommand', (): void => {
       'danmaku list',
       context
     );
+  });
+
+  it('forwards keyword commands to the keyword command handler', (): void => {
+    handleChatCommand(
+      { identifier: '!', command: 'keyword', content: 'add hi hello' },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: 'keyword', content: null },
+      bili,
+      context
+    );
+
+    expect(mocks.handleKeywordCommand).toHaveBeenNthCalledWith(
+      1,
+      'add hi hello',
+      context
+    );
+    expect(mocks.handleKeywordCommand).toHaveBeenNthCalledWith(2, '', context);
   });
 
   it('forwards plugin commands to the plugin command handler', (): void => {

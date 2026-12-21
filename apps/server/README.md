@@ -6,7 +6,7 @@
 
 - `src/index.ts`：服务端入口，解析启动参数并启动 WebSocket 服务或配置面板 Web 服务。
 - `src/service/`：核心服务，包括 Minecraft、Bilibili、WebSocket、配置面板、插件加载和黑名单服务。
-- `src/service/minecraft/`：Minecraft 聊天命令解析与命令处理器（`help`、`send`、`config`、`plugin`）。
+- `src/service/minecraft/`：Minecraft 聊天命令解析与命令处理器（`help`、`send`、`config`、`keyword`、`plugin`）。
 - `src/service/plugin/`：插件发现、manifest 解析、模块加载、状态存储与插件配置 API。
 - `src/router/api/`：配置面板使用的 HTTP API 路由。
 - `src/interfaces/`、`src/types/`、`src/enums/`：接口、类型和枚举定义。
@@ -37,6 +37,7 @@
 - `$help`：显示可用命令。
 - `$send <消息>`：发送弹幕到直播间。
 - `$config <danmaku|user> <add|remove|list> [内容]`：管理弹幕黑名单和用户黑名单。
+- `$keyword <add|remove|list> [内容]`：管理关键词触发事件（关键词匹配弹幕时向插件派发事件）。
 - `$plugin <reload|list|disabled <name>|enabled <name>>`：管理插件。
 
 ## 插件与配置面板

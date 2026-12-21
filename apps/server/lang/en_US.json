@@ -82,5 +82,13 @@
   "#55": "Not in user blacklist: %s",
   "#56": "Config operation failed: %s",
   "#57": "help - show available commands",
-  "#58": "send <message> - send a danmaku"
+  "#58": "send <message> - send a danmaku",
+  "#59": "Keyword command usage: keyword <add|remove|list> [value]",
+  "#60": "Keyword list is empty",
+  "#61": "Keywords (%s): %s",
+  "#62": "Added keyword: %s => %s",
+  "#63": "Already in keywords: %s",
+  "#64": "Removed keyword: %s",
+  "#65": "Not in keywords: %s",
+  "#66": "Keyword operation failed: %s"
 }

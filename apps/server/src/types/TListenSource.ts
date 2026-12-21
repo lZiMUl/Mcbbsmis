@@ -1,1 +1,1 @@
-export type TListenSource = 'minecraft' | 'bilibili';
+export type TListenSource = 'minecraft' | 'bilibili' | 'keyword';

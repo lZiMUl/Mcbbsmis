@@ -42,9 +42,8 @@
 - 1.帮助助手命令: $help 帮助
 - 2.发送弹幕命令: $send 消息
 - 3.设置配置命令: $config <danmaku|user> <add|remove|list> [内容]
-- 4.关键词语命令: $keyword 关键词 (暂未重构)
+- 4.关键词命令: $keyword <add|remove|list> [内容]
 - 5.公开插件命令: $plugin <reload|list|disabled <name>|enabled <name>>
-- 6.运行Node命令: 新增命令 $node "JavaScript Code" (暂未重构)
 
 ### 插件
 

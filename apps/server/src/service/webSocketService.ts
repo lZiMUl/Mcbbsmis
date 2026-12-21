@@ -20,6 +20,7 @@ import {
 import { registerLiveEventHandlers } from './websocket/liveEventHandlers';
 import { attachMinecraftConnection } from './websocket/minecraftConnection';
 import BlacklistService from './blacklistService';
+import KeywordService from './keywordService';
 import PluginRuntimeService from './pluginRuntimeService';
 
 class WebsocketService extends WebSocketServer {
@@ -134,7 +135,8 @@ class WebsocketService extends WebSocketServer {
       const biliBiliService: BiliBiliService = new BiliBiliService(
         client,
         PluginRuntimeService.getInstance(),
-        BlacklistService.getInstance()
+        BlacklistService.getInstance(),
+        KeywordService.getInstance()
       );
       registerLiveEventHandlers({
         biliBiliService,
