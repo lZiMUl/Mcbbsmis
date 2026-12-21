@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "next dev",
-    "config": "next dev",
+    "config": "next start",
     "build": "next build",
-    "start": "next start",
+    "start": "echo Not run client",
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit --incremental false",
