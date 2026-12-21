@@ -49,21 +49,21 @@ function readString(manifest: Record<string, unknown>, field: string): string {
   return value.trim();
 }
 
-function readOptionalString(
-  manifest: Record<string, unknown>,
-  field: string,
-  fallback: string
-): string {
-  const value: unknown = manifest[field];
-  if (value === void 0) {
-    return fallback;
+function readEntry(manifest: Record<string, unknown>): string {
+  const fields: string[] = ['entra', 'entry', 'main'];
+  for (const field of fields) {
+    const value: unknown = manifest[field];
+    if (value === void 0) {
+      continue;
+    }
+    if (typeof value !== 'string' || value.trim().length === 0) {
+      throw new Error(
+        `Plugin manifest field "${field}" must be a non-empty string.`
+      );
+    }
+    return value.trim();
   }
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(
-      `Plugin manifest field "${field}" must be a non-empty string.`
-    );
-  }
-  return value.trim();
+  return 'index.js';
 }
 
 export function readPluginManifest(manifestPath: string): IPluginDescriptor {
@@ -100,9 +100,9 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
   const name: string = readRequiredString(parsed, 'name');
   const description: string = readString(parsed, 'description');
   const version: number[] = readVersion(parsed);
-  const main: string = readOptionalString(parsed, 'main', 'index.js');
+  const entra: string = readEntry(parsed);
 
-  const entryPath: string = resolve(rootPath, main);
+  const entryPath: string = resolve(rootPath, entra);
   const relativeEntryPath: string = relative(rootPath, entryPath);
   if (
     relativeEntryPath.length === 0 ||
@@ -111,7 +111,7 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
     isAbsolute(relativeEntryPath)
   ) {
     throw new Error(
-      `Plugin manifest field "main" must resolve to a file inside ${rootPath}.`
+      `Plugin entry path must resolve to a file inside ${rootPath}.`
     );
   }
 
@@ -119,7 +119,7 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
     name,
     version,
     description,
-    main,
+    entra,
     rootPath,
     manifestPath: resolvedManifestPath,
     entryPath

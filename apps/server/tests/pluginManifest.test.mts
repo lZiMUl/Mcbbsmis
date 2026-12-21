@@ -40,7 +40,7 @@ describe('readPluginManifest', (): void => {
       name: 'sample',
       version: [1, 0, 0],
       description: '',
-      main: 'index.js',
+      entra: 'index.js',
       rootPath: pluginRoot,
       manifestPath,
       entryPath: join(pluginRoot, 'index.js')
@@ -54,7 +54,7 @@ describe('readPluginManifest', (): void => {
         name: 'sample',
         version: [1, 2, 3],
         description: 'Sample plugin',
-        main: 'main.js'
+        entra: 'main.js'
       }),
       'utf8'
     );
@@ -63,7 +63,7 @@ describe('readPluginManifest', (): void => {
       name: 'sample',
       version: [1, 2, 3],
       description: 'Sample plugin',
-      main: 'main.js',
+      entra: 'main.js',
       entryPath: join(pluginRoot, 'main.js')
     });
   });
@@ -102,7 +102,7 @@ describe('readPluginManifest', (): void => {
         name: 'sample',
         version: [1, 0, 0],
         description: 'Sample plugin',
-        main: '../outside.js'
+        entra: '../outside.js'
       }),
       'utf8'
     );
