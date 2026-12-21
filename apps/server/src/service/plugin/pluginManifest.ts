@@ -87,7 +87,8 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
     parsed = JSON.parse(content);
   } catch (error: unknown) {
     throw new Error(
-      `Failed to parse plugin manifest: ${resolvedManifestPath}: ${getErrorMessage(error)}`
+      `Failed to parse plugin manifest: ${resolvedManifestPath}: ${getErrorMessage(error)}`,
+      { cause: error }
     );
   }
 

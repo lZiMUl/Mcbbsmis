@@ -151,7 +151,8 @@ export function normalizePluginModule(
     instance = new (pluginClass as unknown as new () => unknown)();
   } catch (error: unknown) {
     throw new Error(
-      `Plugin "${pluginName}" failed to instantiate Plugin class: ${getErrorMessage(error)}`
+      `Plugin "${pluginName}" failed to instantiate Plugin class: ${getErrorMessage(error)}`,
+      { cause: error }
     );
   }
 
