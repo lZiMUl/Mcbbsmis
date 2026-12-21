@@ -67,7 +67,7 @@ describe('PluginLoaderService', (): void => {
       join(pluginsDirectory, 'demo'),
       {
         name: 'demo',
-        version: '1.2.3',
+        version: [1, 2, 3],
         description: 'Demo plugin'
       },
       `
@@ -113,7 +113,7 @@ module.exports = {
     expect(loader.list()).toMatchObject([
       {
         name: 'demo',
-        version: '1.2.3',
+        version: [1, 2, 3],
         description: 'Demo plugin',
         status: EPluginStatus.ENABLED
       }
@@ -172,7 +172,7 @@ module.exports = {
     const demoDirectory: string = join(pluginsDirectory, 'demo');
     writePlugin(
       demoDirectory,
-      { name: 'demo', version: '1.0.0', description: 'Demo plugin' },
+      { name: 'demo', version: [1, 0, 0], description: 'Demo plugin' },
       `module.exports = {
   tools: [{ name: 'demo.first', execute() { return 1; } }]
 };`
@@ -193,14 +193,14 @@ module.exports = {
 
     writePlugin(
       demoDirectory,
-      { name: 'demo', version: '1.0.0', description: 'Demo plugin' },
+      { name: 'demo', version: [1, 0, 0], description: 'Demo plugin' },
       `module.exports = {
   tools: [{ name: 'demo.second', execute() { return 2; } }]
 };`
     );
     writePlugin(
       join(pluginsDirectory, 'broken'),
-      { name: 'broken', version: '1.0.0', description: 'Broken plugin' },
+      { name: 'broken', version: [1, 0, 0], description: 'Broken plugin' },
       `module.exports = {
   onLoad() {
     throw new Error('broken plugin');

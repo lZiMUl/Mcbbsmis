@@ -7,12 +7,12 @@ Each plugin directory contains a `manifest.json`:
 ```json
 {
   "name": "example-plugin",
-  "version": "1.0.0",
-  "description": "Example plugin"
+  "description": "Example plugin",
+  "version": [1, 0, 0]
 }
 ```
 
-`name`, `version`, and `description` are required manifest fields. The entry module defaults to `index.js` in the plugin directory; an optional `main` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
+`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.js` in the plugin directory; an optional `main` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
 
 The entry module can be CommonJS or ESM. It exports an object (or a single function used as `onLoad`):
 

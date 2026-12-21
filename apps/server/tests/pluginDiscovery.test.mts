@@ -34,17 +34,17 @@ describe('discoverPlugins', (): void => {
   it('discovers nested manifests and skips node_modules', (): void => {
     writeManifest(join(pluginsRoot, 'nested', 'first'), {
       name: 'first',
-      version: '1.0.0',
+      version: [1, 0, 0],
       description: 'First plugin'
     });
     writeManifest(join(pluginsRoot, 'second'), {
       name: 'second',
-      version: '1.0.0',
+      version: [1, 0, 0],
       description: 'Second plugin'
     });
     writeManifest(join(pluginsRoot, 'node_modules', 'ignored'), {
       name: 'ignored',
-      version: '1.0.0',
+      version: [1, 0, 0],
       description: 'Ignored plugin'
     });
 
@@ -60,14 +60,14 @@ describe('discoverPlugins', (): void => {
   it('reports duplicate names and invalid manifests', (): void => {
     writeManifest(join(pluginsRoot, 'one'), {
       name: 'duplicate',
-      version: '1.0.0',
+      version: [1, 0, 0],
       description: 'First duplicate'
     });
     const duplicateManifestPath: string = writeManifest(
       join(pluginsRoot, 'two'),
       {
         name: 'duplicate',
-        version: '1.0.0',
+        version: [1, 0, 0],
         description: 'Second duplicate'
       }
     );

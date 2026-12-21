@@ -21,11 +21,15 @@ function sendMessage(
   context.sendMessage(formatMessage(key, ...values));
 }
 
+function formatVersion(version: number[]): string {
+  return version.join('.');
+}
+
 function formatPlugin(plugin: IPluginRecord): string {
   const status: string = plugin.error
     ? `${plugin.status}: ${plugin.error}`
     : plugin.status;
-  return `${plugin.name}@${plugin.version} [${status}]`;
+  return `${plugin.name}@${formatVersion(plugin.version)} [${status}]`;
 }
 
 export async function handlePluginCommand(

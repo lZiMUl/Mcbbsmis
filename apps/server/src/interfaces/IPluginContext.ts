@@ -3,7 +3,7 @@ import type { IPluginToolRegistry } from './IPluginToolRegistry';
 
 export interface IPluginContext {
   name: string;
-  version: string;
+  version: number[];
   rootPath: string;
   logger: IPluginLogger;
   tools: IPluginToolRegistry;

@@ -53,7 +53,7 @@ describe('handlePluginCommand', (): void => {
       join(pluginDirectory, 'manifest.json'),
       JSON.stringify({
         name: 'demo',
-        version: '1.0.0',
+        version: [1, 0, 0],
         description: 'Demo plugin'
       }),
       'utf8'

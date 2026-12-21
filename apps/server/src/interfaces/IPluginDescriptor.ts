@@ -1,7 +1,7 @@
 export interface IPluginDescriptor {
   name: string;
-  version: string;
   description: string;
+  version: number[];
   main: string;
   rootPath: string;
   manifestPath: string;

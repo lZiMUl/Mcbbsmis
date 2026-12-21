@@ -21,6 +21,26 @@ function readRequiredString(
   return value.trim();
 }
 
+function readVersion(manifest: Record<string, unknown>): number[] {
+  const value: unknown = manifest.version;
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(
+      'Plugin manifest field "version" must be a non-empty array of numbers.'
+    );
+  }
+  const values: unknown[] = value;
+  const version: number[] = [];
+  for (const item of values) {
+    if (typeof item !== 'number' || !Number.isFinite(item)) {
+      throw new Error(
+        'Plugin manifest field "version" must be a non-empty array of numbers.'
+      );
+    }
+    version.push(item);
+  }
+  return version;
+}
+
 function readString(manifest: Record<string, unknown>, field: string): string {
   const value: unknown = manifest[field];
   if (typeof value !== 'string') {
@@ -78,8 +98,8 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
   }
 
   const name: string = readRequiredString(parsed, 'name');
-  const version: string = readRequiredString(parsed, 'version');
   const description: string = readString(parsed, 'description');
+  const version: number[] = readVersion(parsed);
   const main: string = readOptionalString(parsed, 'main', 'index.js');
 
   const entryPath: string = resolve(rootPath, main);

@@ -28,7 +28,7 @@ describe('readPluginManifest', (): void => {
       manifestPath,
       JSON.stringify({
         name: 'sample',
-        version: '1.0.0',
+        version: [1, 0, 0],
         description: ''
       }),
       'utf8'
@@ -38,7 +38,7 @@ describe('readPluginManifest', (): void => {
 
     expect(descriptor).toEqual({
       name: 'sample',
-      version: '1.0.0',
+      version: [1, 0, 0],
       description: '',
       main: 'index.js',
       rootPath: pluginRoot,
@@ -52,7 +52,7 @@ describe('readPluginManifest', (): void => {
       manifestPath,
       JSON.stringify({
         name: 'sample',
-        version: '1.2.3',
+        version: [1, 2, 3],
         description: 'Sample plugin',
         main: 'main.js'
       }),
@@ -61,7 +61,7 @@ describe('readPluginManifest', (): void => {
 
     expect(readPluginManifest(manifestPath)).toMatchObject({
       name: 'sample',
-      version: '1.2.3',
+      version: [1, 2, 3],
       description: 'Sample plugin',
       main: 'main.js',
       entryPath: join(pluginRoot, 'main.js')
@@ -74,7 +74,11 @@ describe('readPluginManifest', (): void => {
       'field "name"'
     );
 
-    writeFileSync(manifestPath, JSON.stringify({ name: 'sample' }), 'utf8');
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({ name: 'sample', description: 'Sample plugin' }),
+      'utf8'
+    );
     expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
       'field "version"'
     );
@@ -83,7 +87,20 @@ describe('readPluginManifest', (): void => {
       manifestPath,
       JSON.stringify({
         name: 'sample',
-        version: '1.0.0',
+        description: 'Sample plugin',
+        version: ['1', 0, 0]
+      }),
+      'utf8'
+    );
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'non-empty array of numbers'
+    );
+
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        name: 'sample',
+        version: [1, 0, 0],
         description: 'Sample plugin',
         main: '../outside.js'
       }),
