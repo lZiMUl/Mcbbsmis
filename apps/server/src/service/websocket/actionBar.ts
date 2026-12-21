@@ -1,6 +1,8 @@
 import { ELiveEvent } from '../../enums/ELiveEvent';
+import { EMinecraftColor } from '../../enums/EMinecraftColor';
 import type { ILiveEventMessages } from '../../interfaces/ILiveEventMessages';
 import type { IListenEventOptions } from '../../interfaces/IListenEventOptions';
+import { minecraftColor } from '../../utils/minecraftColor';
 import type TickerService from '../tickerService';
 
 export function buildActionBar(
@@ -14,22 +16,39 @@ export function buildActionBar(
   );
 
   if (status.join && joinUser) {
-    ActionBar.push(`§f${messages.join.replace('%s', `§b[§c${joinUser}§b]§f`)}`);
+    ActionBar.push(
+      `${minecraftColor(EMinecraftColor.WHITE)}${messages.join.replace(
+        '%s',
+        `${minecraftColor(EMinecraftColor.AQUA)}[${minecraftColor(
+          EMinecraftColor.RED
+        )}${joinUser}${minecraftColor(EMinecraftColor.AQUA)}]${minecraftColor(
+          EMinecraftColor.WHITE
+        )}`
+      )}`
+    );
   }
 
   if (status.view) {
     ActionBar.push(
-      `§f${messages.view}§d: §b[§f${
+      `${minecraftColor(EMinecraftColor.WHITE)}${messages.view}${minecraftColor(
+        EMinecraftColor.LIGHT_PURPLE
+      )}: ${minecraftColor(EMinecraftColor.AQUA)}[${minecraftColor(
+        EMinecraftColor.WHITE
+      )}${
         tickerService.getData<number>(ELiveEvent.VIEW_COUNT) || messages.loading
-      }§b]`
+      }${minecraftColor(EMinecraftColor.AQUA)}]`
     );
   }
   if (status.online) {
     ActionBar.push(
-      `§f${messages.online}§d: §b[§f${
+      `${minecraftColor(EMinecraftColor.WHITE)}${messages.online}${minecraftColor(
+        EMinecraftColor.LIGHT_PURPLE
+      )}: ${minecraftColor(EMinecraftColor.AQUA)}[${minecraftColor(
+        EMinecraftColor.WHITE
+      )}${
         tickerService.getData<number>(ELiveEvent.ONLINE_COUNT) ||
         messages.loading
-      }§b]`
+      }${minecraftColor(EMinecraftColor.AQUA)}]`
     );
   }
 

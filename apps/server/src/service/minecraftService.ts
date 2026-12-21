@@ -1,10 +1,18 @@
 import { WebSocket } from 'ws';
 import type BiliSender from 'bili-sender';
 import Config from '../config';
+import { EMinecraftColor } from '../enums/EMinecraftColor';
+import { EMinecraftFormat } from '../enums/EMinecraftFormat';
 import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
 import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
+import {
+  colorizeMinecraftText,
+  MINECRAFT_SECTION_SIGN,
+  minecraftColor,
+  minecraftFormats
+} from '../utils/minecraftColor';
 import { handleChatCommand } from './minecraft/chatCommandHandler';
 import { parseCommand } from './minecraft/commandParser';
 import {
@@ -12,6 +20,11 @@ import {
   createSubscribePacket
 } from './minecraft/packetFactory';
 import PluginRuntimeService from './pluginRuntimeService';
+
+const PREFIX_FORMATS: ReadonlyArray<EMinecraftFormat> = [
+  EMinecraftFormat.BOLD,
+  EMinecraftFormat.ITALIC
+];
 
 class MinecraftService {
   private readonly identifier: string = Config.get('global', 'identifier');
@@ -52,7 +65,7 @@ class MinecraftService {
       return;
     }
     this.sendCommandRaw(
-      `title ${this.player} actionbar ${intercepted.content}`
+      `title ${this.player} actionbar ${colorizeMinecraftText(intercepted.content)}`
     );
   }
 
@@ -64,11 +77,18 @@ class MinecraftService {
     if (intercepted.cancelled) {
       return;
     }
+    const prefix: string = `${minecraftFormats(PREFIX_FORMATS)}${minecraftColor(
+      EMinecraftColor.AQUA
+    )}(${minecraftFormats(PREFIX_FORMATS)}${minecraftColor(
+      EMinecraftColor.DARK_AQUA
+    )}Mcbbsmis${minecraftFormats(PREFIX_FORMATS)}${minecraftColor(
+      EMinecraftColor.AQUA
+    )}) ${minecraftColor(EMinecraftColor.WHITE)}`;
     this.sendCommandRaw(
       `tellraw ${this.player} ${JSON.stringify({
         rawtext: [
-          { text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' },
-          { text: intercepted.content }
+          { text: prefix },
+          { text: colorizeMinecraftText(intercepted.content) }
         ]
       })}`
     );
@@ -89,7 +109,7 @@ class MinecraftService {
     const commandLine: string = `/${content.replace(new RegExp('^/', 'im'), '')}`;
     const packetCommandLine: string =
       this.geyserSupport && this.player.charAt(0) === '.'
-        ? commandLine.replaceAll('§', '&')
+        ? commandLine.replaceAll(MINECRAFT_SECTION_SIGN, '&')
         : commandLine;
     this.socket.send(createCommandPacket(packetCommandLine, Config.APP_UUID));
     if (

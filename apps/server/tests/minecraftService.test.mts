@@ -107,7 +107,7 @@ describe('MinecraftService', (): void => {
     service.sendActionBar('hello');
 
     expect(mocks.createCommandPacket).toHaveBeenCalledWith(
-      '/title Steve actionbar hello',
+      '/title Steve actionbar §fhello',
       'uuid-1'
     );
   });
@@ -118,7 +118,10 @@ describe('MinecraftService', (): void => {
     service.sendMessage('hello');
 
     const expected = `/tellraw Steve ${JSON.stringify({
-      rawtext: [{ text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' }, { text: 'hello' }]
+      rawtext: [
+        { text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f' },
+        { text: '§fhello' }
+      ]
     })}`;
     expect(mocks.createCommandPacket).toHaveBeenCalledWith(expected, 'uuid-1');
   });
@@ -258,7 +261,7 @@ describe('MinecraftService', (): void => {
     expect(mocks.createCommandPacket).toHaveBeenCalledTimes(2);
     expect(mocks.createCommandPacket.mock.calls[0][0]).toContain('redacted');
     expect(mocks.createCommandPacket.mock.calls[1][0]).toBe(
-      '/title Steve actionbar bar'
+      '/title Steve actionbar §fbar'
     );
   });
 

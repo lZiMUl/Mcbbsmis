@@ -1,5 +1,6 @@
 import Config from '../../config';
 import { ELiveEvent } from '../../enums/ELiveEvent';
+import { EMinecraftColor } from '../../enums/EMinecraftColor';
 import type { ILiveEventContext } from '../../interfaces/ILiveEventContext';
 import type { IOnlineCount } from '../../interfaces/IOnlineCount';
 import type { ISendDanmaku } from '../../interfaces/ISendDanmaku';
@@ -11,6 +12,7 @@ import type { TUserLike } from '../../types/TUserLike';
 import type { TUserShare } from '../../types/TUserShare';
 import BaseUnit from '../../utils/base';
 import { LOGGER } from '../../utils/logger';
+import { minecraftColor } from '../../utils/minecraftColor';
 
 export function registerLiveEventHandlers(context: ILiveEventContext): void {
   const {
@@ -43,7 +45,13 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ({ uname }: TUserFollow): void => {
       LOGGER.info(`[${uname}]: ${messages.follow}`);
       getMinecraft()?.sendMessage(
-        `§9Follow §b[§c${uname}§b]§d: §g${messages.follow}`
+        `${minecraftColor(EMinecraftColor.BLUE)}Follow ${minecraftColor(
+          EMinecraftColor.AQUA
+        )}[${minecraftColor(EMinecraftColor.RED)}${uname}${minecraftColor(
+          EMinecraftColor.AQUA
+        )}]${minecraftColor(EMinecraftColor.LIGHT_PURPLE)}: §g${
+          messages.follow
+        }`
       );
     },
     status.follow
@@ -53,7 +61,11 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ({ uname }: TUserShare): void => {
       LOGGER.info(`[${uname}]: ${messages.share}`);
       getMinecraft()?.sendMessage(
-        `§9Share §b[§c${uname}§b]§d: §v${messages.share}`
+        `${minecraftColor(EMinecraftColor.BLUE)}Share ${minecraftColor(
+          EMinecraftColor.AQUA
+        )}[${minecraftColor(EMinecraftColor.RED)}${uname}${minecraftColor(
+          EMinecraftColor.AQUA
+        )}]${minecraftColor(EMinecraftColor.LIGHT_PURPLE)}: §v${messages.share}`
       );
     },
     status.share
@@ -78,7 +90,13 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ({ uname }: TUserLike): void => {
       LOGGER.info(`[${uname}]: ${messages.like}`);
       getMinecraft()?.sendMessage(
-        `§9Like §b[§c${uname}§b]§d: §5${messages.like}`
+        `${minecraftColor(EMinecraftColor.BLUE)}Like ${minecraftColor(
+          EMinecraftColor.AQUA
+        )}[${minecraftColor(EMinecraftColor.RED)}${uname}${minecraftColor(
+          EMinecraftColor.AQUA
+        )}]${minecraftColor(
+          EMinecraftColor.LIGHT_PURPLE
+        )}: ${minecraftColor(EMinecraftColor.DARK_PURPLE)}${messages.like}`
       );
     },
     status.like
@@ -94,12 +112,20 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
       medalName
     }: ISendDanmaku): void => {
       const medal: string = medalStatus
-        ? `§6(${medalName} ${medalLevel}) `
+        ? `${minecraftColor(EMinecraftColor.GOLD)}(${medalName} ${medalLevel}) `
         : '';
-      LOGGER.info(`[${medal.replace('§6', '')}${uname}]: ${danmu}`);
+      LOGGER.info(
+        `[${medal.replace(minecraftColor(EMinecraftColor.GOLD), '')}${uname}]: ${danmu}`
+      );
 
       getMinecraft()?.sendMessage(
-        `§9Danmaku §b[${medal}§c${uname}§b]§d: §b${
+        `${minecraftColor(EMinecraftColor.BLUE)}Danmaku ${minecraftColor(
+          EMinecraftColor.AQUA
+        )}[${medal}${minecraftColor(EMinecraftColor.RED)}${uname}${minecraftColor(
+          EMinecraftColor.AQUA
+        )}]${minecraftColor(
+          EMinecraftColor.LIGHT_PURPLE
+        )}: ${minecraftColor(EMinecraftColor.AQUA)}${
           resourcePack
             ? danmu.replace(/\[([^\]]+)\]/g, (name: string): string =>
                 Config.EMOJIS.getCodeByName(name)
@@ -117,7 +143,17 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         ({ uname, action, giftName, num }: ISendGift): void => {
           LOGGER.info(`[${uname}]: ${action} ${giftName} * ${num}`);
           getMinecraft()?.sendMessage(
-            `§9Gift §b[§c${uname}§b]§d: §6${action} §b${giftName} §6* §a${num}`
+            `${minecraftColor(EMinecraftColor.BLUE)}Gift ${minecraftColor(
+              EMinecraftColor.AQUA
+            )}[${minecraftColor(EMinecraftColor.RED)}${uname}${minecraftColor(
+              EMinecraftColor.AQUA
+            )}]${minecraftColor(
+              EMinecraftColor.LIGHT_PURPLE
+            )}: ${minecraftColor(EMinecraftColor.GOLD)}${action} ${minecraftColor(
+              EMinecraftColor.AQUA
+            )}${giftName} ${minecraftColor(EMinecraftColor.GOLD)}* ${minecraftColor(
+              EMinecraftColor.GREEN
+            )}${num}`
           );
         },
         { uname, action, giftName, num }
