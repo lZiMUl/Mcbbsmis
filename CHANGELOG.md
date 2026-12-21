@@ -1,3 +1,16 @@
+## [1.5.0] - 2026-12-20
+
+feat(app): chat command aliases, Minecraft text colors and plugin runtime upgrades
+
+- Add built-in `$h`/`$s`/`$c`/`$k`/`$p` aliases and custom aliases managed with `$config alias <add|remove|list>` (up to 5, stored in `config/aliases.json`)
+- Resolve aliases in the chat command default branch and dispatch to the matching command handler
+- Add Minecraft text color and format enums plus `minecraftTemplate` with `%c` placeholder templates, defaulting to `§f`
+- Add `$config` blacklist management and `$keyword` commands with plugin keyword events
+- Expose plugin intercept and danmaku capabilities, load plugins from an exported `Plugin` class and use numeric manifest version arrays
+- Move `config/` and `plugins/` to the project root and update deployment and documentation accordingly
+- Refine the root README layout and command documentation
+- Update client package scripts for `config` and `start`
+
 ## [1.4.0] - 2026-12-19
 
 feat(app): pino logging, deployment overhaul and test coverage
