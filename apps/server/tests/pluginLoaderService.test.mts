@@ -38,7 +38,7 @@ function writePlugin(
     JSON.stringify(manifest),
     'utf8'
   );
-  writeFileSync(join(pluginDirectory, 'index.js'), source, 'utf8');
+  writeFileSync(join(pluginDirectory, 'index.ts'), source, 'utf8');
 }
 
 describe('PluginLoaderService', (): void => {
@@ -265,7 +265,7 @@ module.exports = {
         name: 'esm-demo',
         version: [1, 0, 0],
         description: 'ESM plugin',
-        entra: 'index.mjs'
+        entry: 'index.mjs'
       }),
       'utf8'
     );
@@ -304,5 +304,55 @@ export class Plugin {
     });
     await expect(loader.executeTool('esm.echo', 'hi')).resolves.toBe('esm:hi');
     expect(events).toEqual(['load:esm-demo:esm']);
+  });
+
+  it('loads TypeScript plugins that use enums', async (): Promise<void> => {
+    const pluginDirectory: string = join(pluginsDirectory, 'ts-enum');
+    mkdirSync(pluginDirectory, { recursive: true });
+    writeFileSync(
+      join(pluginDirectory, 'manifest.json'),
+      JSON.stringify({
+        name: 'ts-enum',
+        version: [1, 0, 0],
+        description: 'TypeScript enum plugin'
+      }),
+      'utf8'
+    );
+    writeFileSync(
+      join(pluginDirectory, 'index.ts'),
+      `enum EMode {
+  ACTIVE = 'active'
+}
+
+const events = globalThis.__mcbbsmisPluginEvents;
+export default class Plugin {
+  onLoad(context) {
+    events.push('load:' + EMode.ACTIVE);
+    context.tools.register({
+      name: 'enum.mode',
+      execute() {
+        return EMode.ACTIVE;
+      }
+    });
+  }
+}
+`,
+      'utf8'
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      disabled: 0,
+      failed: 0
+    });
+    await expect(loader.executeTool('enum.mode', 'x')).resolves.toBe('active');
+    expect(events).toEqual(['load:active']);
   });
 });

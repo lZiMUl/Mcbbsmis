@@ -40,10 +40,10 @@ describe('readPluginManifest', (): void => {
       name: 'sample',
       version: [1, 0, 0],
       description: '',
-      entra: 'index.js',
+      entry: 'index.ts',
       rootPath: pluginRoot,
       manifestPath,
-      entryPath: join(pluginRoot, 'index.js')
+      entryPath: join(pluginRoot, 'index.ts')
     });
   });
 
@@ -54,7 +54,7 @@ describe('readPluginManifest', (): void => {
         name: 'sample',
         version: [1, 2, 3],
         description: 'Sample plugin',
-        entra: 'main.js'
+        entry: 'main.ts'
       }),
       'utf8'
     );
@@ -63,8 +63,26 @@ describe('readPluginManifest', (): void => {
       name: 'sample',
       version: [1, 2, 3],
       description: 'Sample plugin',
-      entra: 'main.js',
-      entryPath: join(pluginRoot, 'main.js')
+      entry: 'main.ts',
+      entryPath: join(pluginRoot, 'main.ts')
+    });
+  });
+
+  it('ignores the legacy main field', (): void => {
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        name: 'sample',
+        version: [1, 0, 0],
+        description: 'Sample plugin',
+        main: 'legacy.ts'
+      }),
+      'utf8'
+    );
+
+    expect(readPluginManifest(manifestPath)).toMatchObject({
+      entry: 'index.ts',
+      entryPath: join(pluginRoot, 'index.ts')
     });
   });
 
@@ -102,7 +120,7 @@ describe('readPluginManifest', (): void => {
         name: 'sample',
         version: [1, 0, 0],
         description: 'Sample plugin',
-        entra: '../outside.js'
+        entry: '../outside.ts'
       }),
       'utf8'
     );

@@ -50,20 +50,16 @@ function readString(manifest: Record<string, unknown>, field: string): string {
 }
 
 function readEntry(manifest: Record<string, unknown>): string {
-  const fields: string[] = ['entra', 'entry', 'main'];
-  for (const field of fields) {
-    const value: unknown = manifest[field];
-    if (value === void 0) {
-      continue;
-    }
-    if (typeof value !== 'string' || value.trim().length === 0) {
-      throw new Error(
-        `Plugin manifest field "${field}" must be a non-empty string.`
-      );
-    }
-    return value.trim();
+  const value: unknown = manifest.entry;
+  if (value === void 0) {
+    return 'index.ts';
   }
-  return 'index.js';
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(
+      'Plugin manifest field "entry" must be a non-empty string.'
+    );
+  }
+  return value.trim();
 }
 
 export function readPluginManifest(manifestPath: string): IPluginDescriptor {
@@ -101,9 +97,9 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
   const name: string = readRequiredString(parsed, 'name');
   const description: string = readString(parsed, 'description');
   const version: number[] = readVersion(parsed);
-  const entra: string = readEntry(parsed);
+  const entry: string = readEntry(parsed);
 
-  const entryPath: string = resolve(rootPath, entra);
+  const entryPath: string = resolve(rootPath, entry);
   const relativeEntryPath: string = relative(rootPath, entryPath);
   if (
     relativeEntryPath.length === 0 ||
@@ -120,7 +116,7 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
     name,
     version,
     description,
-    entra,
+    entry,
     rootPath,
     manifestPath: resolvedManifestPath,
     entryPath

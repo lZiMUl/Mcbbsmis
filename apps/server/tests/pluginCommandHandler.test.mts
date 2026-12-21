@@ -59,7 +59,7 @@ describe('handlePluginCommand', (): void => {
       'utf8'
     );
     writeFileSync(
-      join(pluginDirectory, 'index.js'),
+      join(pluginDirectory, 'index.ts'),
       `module.exports = {
   Plugin: class Plugin {
     constructor() {

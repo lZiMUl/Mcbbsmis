@@ -18,6 +18,10 @@ logs/*
 **/tsconfig.tsbuildinfo
 *.tsbuildinfo
 
+# plugins (keep README)
+plugins/*/
+!plugins/README.md
+
 # runtime configuration and secrets
 config/
 .env

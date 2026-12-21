@@ -1,8 +1,10 @@
 # Mcbbsmis
 
-Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件转发到 Minecraft，并通过聊天命令发送弹幕、管理配置、关键词和插件。
+A message synchronization and interaction service between Minecraft and BiliBili live rooms: it forwards live room events to Minecraft and lets you send danmaku and manage configuration, keywords and plugins through chat commands.
 
-## 项目状态
+English | [简体中文](README_zh_cn.md)
+
+## Project Status
 
 [![BiliBili](https://img.shields.io/badge/BiliBili-lZiMUl-red?logo=bilibili)](https://space.bilibili.com/291883246)
 [![Npm](https://img.shields.io/npm/v/mcbbsmis.svg?label=Npm&logo=npm)](https://www.npmjs.com/package/mcbbsmis)
@@ -12,35 +14,40 @@ Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件
 [![Github Stars](https://img.shields.io/github/stars/lZiMUl/Mcbbsmis?label=Stars&logo=github)](https://github.com/lZiMUl/Mcbbsmis/stargazers)
 [![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/License)
 
-## 特别鸣谢所有测试人员
+## Special Thanks to All Testers
 
 - [![BiliBili](https://img.shields.io/badge/BiliBili-七年粉少的骥骥-FF8C00?logo=bilibili)](https://space.bilibili.com/346687561)
 - [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
 - [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
 - [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
 
-#### 期待您的加入测试
+### Join us in testing
 
-## 使用教程
+## Requirements
 
-1. 启动 Mcbbsmis 服务。
-   - 第一次启动：`npm run start`
-   - 启动配置面板：`npm run config`
-2. 进入 Minecraft 存档（需开启作弊），打开聊天栏，粘贴连接命令并回车。
-3. 输入 `$send 消息` 发送弹幕。
-4. 打开 BiliBili 并进入你的直播间查看弹幕。
-5. 如遇错误，请在 GitHub 提交问题：[报告问题](https://github.com/lZiMUl/Mcbbsmis/issues)。
-6. 教程完毕。
+- Node.js 26 or newer
+- npm 11 or newer
 
-## 基本命令
+## Getting Started
 
-- `$help`：显示帮助。
-- `$send 消息`：发送弹幕。
-- `$config <danmaku|user|alias> <add|remove|list> [内容]`：管理弹幕黑名单、用户黑名单和命令别名。
-- `$keyword <add|remove|list> [内容]`：管理关键词触发事件。
-- `$plugin <reload|list|disabled <name>|enabled <name>>`：管理插件。
-- 内置别名：`$h`/`$s`/`$c`/`$k`/`$p`；自定义别名通过 `$config alias <add|remove|list>` 管理（最多 5 个）。
+1. Install dependencies with `npm install` and start the Mcbbsmis service.
+   - First launch: `npm run start`
+   - Launch the configuration panel: `npm run config`
+2. Enter a Minecraft world (cheats must be enabled), open chat, paste the connection command and press Enter.
+3. Type `$send <message>` to send a danmaku.
+4. Open BiliBili and enter your live room to view the danmaku.
+5. If you encounter an error, report it on GitHub: [Report an issue](https://github.com/lZiMUl/Mcbbsmis/issues).
+6. You're all set.
 
-## 插件
+## Basic Commands
 
-插件放在项目根目录 `plugins/` 下（支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），入口默认 `index.js`，可通过 `main` 覆盖。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力，详见 [`plugins/README.md`](plugins/README.md)。
+- `$help`: show help.
+- `$send <message>`: send a danmaku.
+- `$config <danmaku|user|alias> <add|remove|list> [value]`: manage the danmaku blacklist, user blacklist and command aliases.
+- `$keyword <add|remove|list> [value]`: manage keyword-triggered events.
+- `$plugin <reload|list|disabled <name>|enabled <name>>`: manage plugins.
+- Built-in aliases: `$h`/`$s`/`$c`/`$k`/`$p`; custom aliases are managed with `$config alias <add|remove|list>` (up to 5).
+
+## Plugins
+
+Plugins live in the project-root `plugins/` directory (nested directories are supported), and the loader recursively discovers each plugin's `manifest.json`. `manifest.json` requires `name` (string), `description` (string) and `version` (number[]); the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript and loaded directly without a build step. They can use the `onLoad`, `onEnable`, `onDisable` and `onUnload` lifecycle hooks and extend capabilities through `context.tools`, `context.intercept`, `context.danmaku` and `context.configs`. See [`plugins/README.md`](plugins/README.md) for details.

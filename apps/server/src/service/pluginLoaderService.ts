@@ -127,6 +127,22 @@ class PluginLoaderService {
       }
     }
 
+    const loadedPluginLabels: string[] = Array.from(this.loadedPlugins.values())
+      .sort((left: ILoadedPlugin, right: ILoadedPlugin): number =>
+        left.descriptor.name.localeCompare(right.descriptor.name)
+      )
+      .map(
+        (loaded: ILoadedPlugin): string =>
+          `${loaded.descriptor.name}@${loaded.descriptor.version.join('.')}`
+      );
+    if (loadedPluginLabels.length > 0) {
+      LOGGER.info(
+        `[plugin] Loaded plugins (${loadedPluginLabels.length}): ${loadedPluginLabels.join(', ')}`
+      );
+    } else {
+      LOGGER.info('[plugin] No plugins loaded');
+    }
+
     return {
       total: discovery.plugins.length + discovery.errors.length,
       loaded,

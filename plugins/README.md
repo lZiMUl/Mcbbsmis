@@ -12,17 +12,19 @@ Each plugin directory contains a `manifest.json`:
 }
 ```
 
-`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.js` in the plugin directory; an optional `entra` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
+`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` in the plugin directory; the optional `entry` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
 
-The entry module can be CommonJS or ESM. It must export a `Plugin` class (a named `Plugin` export, or a default export):
+Plugins are written in TypeScript. Native type stripping handles erasable syntax directly, and plugins that use non-erasable TypeScript syntax such as `enum` are transformed through `jiti`. No build step is required.
 
-```js
-export class Plugin {
-  onLoad(context) {
+The entry module can use ESM or CommonJS syntax. It must export a `Plugin` class (a default export or a named `Plugin` export). The snippets below assume `import type { IPluginContext } from '../../apps/server/src/interfaces/IPluginContext';` (adjust the relative path for nested plugins):
+
+```ts
+export default class Plugin {
+  onLoad(context: IPluginContext): void {
     context.logger.info('loaded');
   }
 
-  onEnable(context) {
+  onEnable(context: IPluginContext): void {
     context.tools.register({
       name: 'example.ping',
       description: 'Return pong',
@@ -30,8 +32,8 @@ export class Plugin {
     });
   }
 
-  onDisable(context) {}
-  onUnload(context) {}
+  onDisable(context: IPluginContext): void {}
+  onUnload(context: IPluginContext): void {}
 }
 ```
 
@@ -39,7 +41,7 @@ The loader creates an instance with `new Plugin()` and invokes the lifecycle hoo
 
 Tools can also be declared as a `tools` array on the plugin instance. Tools are removed automatically when a plugin is disabled, reloaded, or unloaded.
 
-Plugin capabilities:
+## Plugin capabilities
 
 The plugin context exposes three capabilities. Everything registered through `intercept` is scoped to the plugin: it is removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier.
 
@@ -47,9 +49,9 @@ The plugin context exposes three capabilities. Everything registered through `in
 
 `context.intercept` registers handlers that can observe, rewrite, or cancel outbound sends and inbound listens:
 
-```js
-export class Plugin {
-  onEnable(context) {
+```ts
+export default class Plugin {
+  onEnable(context: IPluginContext): void {
     context.intercept.send(event => {
       if (event.target === 'message' && event.content.includes('secret')) {
         return { cancel: true };
@@ -76,9 +78,9 @@ export class Plugin {
 
 `context.danmaku` sends danmaku to the live room and listens to incoming danmaku:
 
-```js
-export class Plugin {
-  onEnable(context) {
+```ts
+export default class Plugin {
+  onEnable(context: IPluginContext): void {
     context.danmaku.on(danmaku => {
       context.logger.info(`${danmaku.uname}: ${danmaku.danmu}`);
     });
@@ -88,15 +90,15 @@ export class Plugin {
 ```
 
 - `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send.
-- `context.danmaku.on(listener)` receives incoming danmaku after listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
+- `context.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
 
 ### Reading and updating configuration
 
 `context.configs` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
 
-```js
-export class Plugin {
-  onLoad(context) {
+```ts
+export default class Plugin {
+  onLoad(context: IPluginContext): void {
     context.configs.danmaku.add('blocked word');
     context.configs.user.add('spammer');
     context.tools.register({

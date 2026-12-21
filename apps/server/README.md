@@ -43,6 +43,6 @@
 
 ## 插件与配置面板
 
-插件放在项目根目录 `plugins/` 下，每个插件使用 `manifest.json`（必填 `name`、`description`、`version`，入口默认 `index.js`，可用 `main` 覆盖）。插件上下文提供 `context.tools`、`context.intercept`、`context.danmaku` 和 `context.configs`，详见项目根目录 `plugins/README.md`。
+插件放在项目根目录 `plugins/` 下，每个插件使用 `manifest.json`（必填 `name`、`description`、`version`，入口默认 `index.ts`，可用 `entry` 覆盖）。插件使用 TypeScript 编写，由 Node 原生类型剥离直接加载。插件上下文提供 `context.tools`、`context.intercept`、`context.danmaku` 和 `context.configs`，详见项目根目录 `plugins/README.md`。
 
 配置面板客户端位于 `apps/client` 工作区，通过服务端配置面板模式提供的 API 读取和修改配置。

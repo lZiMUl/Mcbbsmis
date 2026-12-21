@@ -1,3 +1,4 @@
+import { createJiti } from 'jiti';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
@@ -44,6 +45,26 @@ function isEsmRequireError(error: unknown): boolean {
     ((error as NodeJS.ErrnoException).code === 'ERR_REQUIRE_ESM' ||
       (error as NodeJS.ErrnoException).code === 'ERR_REQUIRE_ASYNC_MODULE')
   );
+}
+
+function isTypeScriptRequireError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error as NodeJS.ErrnoException).code ===
+      'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX'
+  );
+}
+
+async function loadTypeScriptModule(entryPath: string): Promise<unknown> {
+  const jiti: ReturnType<typeof createJiti> = createJiti(
+    pathToFileURL(entryPath).href,
+    {
+      moduleCache: false,
+      fsCache: false
+    }
+  );
+  return await jiti.import(entryPath);
 }
 
 function readHook(
@@ -232,11 +253,15 @@ export async function loadPluginModule(
     loaded = pluginRequire(resolvedEntryPath);
   } catch (error: unknown) {
     if (!isEsmRequireError(error)) {
-      throw error;
+      if (!isTypeScriptRequireError(error)) {
+        throw error;
+      }
+      loaded = await loadTypeScriptModule(descriptor.entryPath);
+    } else {
+      esmReloadCounter += 1;
+      const moduleUrl: string = `${pathToFileURL(descriptor.entryPath).href}?pluginReload=${Date.now()}-${esmReloadCounter}`;
+      loaded = await import(moduleUrl);
     }
-    esmReloadCounter += 1;
-    const moduleUrl: string = `${pathToFileURL(descriptor.entryPath).href}?pluginReload=${Date.now()}-${esmReloadCounter}`;
-    loaded = await import(moduleUrl);
   }
 
   return normalizePluginModule(loaded, descriptor.name);
