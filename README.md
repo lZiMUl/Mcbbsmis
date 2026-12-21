@@ -1,6 +1,8 @@
 # Mcbbsmis
 
-## Minecraft Connect Bind BiliBili Sync Message Interaction Service
+Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件转发到 Minecraft，并通过聊天命令发送弹幕、管理配置、关键词和插件。
+
+## 项目状态
 
 [![BiliBili](https://img.shields.io/badge/BiliBili-lZiMUl-red?logo=bilibili)](https://space.bilibili.com/291883246)
 [![Npm](https://img.shields.io/npm/v/mcbbsmis.svg?label=Npm&logo=npm)](https://www.npmjs.com/package/mcbbsmis)
@@ -19,33 +21,26 @@
 
 #### 期待您的加入测试
 
-### 使用教程
+## 使用教程
 
-- 1.终端输入以下命令来启动 Mcbbsmis 服务。
-  - 1.1 第一次启动
-  ```bash
-  npm run start
-  ```
-  - 1.2 启动配置面板
-  ```bash
-  npm run config
-  ```
-- 4.进入 [Minecraft] 进入存档 <前提: 必须打开作弊功能> 打开聊天栏粘贴连接命令回车。
-- 5.输入发送弹幕命令 [$send 消息]。
-- 6.打开BiliBili并进入您的直播间查看弹幕即可。
-- 7.如有错误，请在Github上提出问题即可 [報告問題傳送門](https://github.com/lZiMUl/Mcbbsmis/issues)。
-- 8.教程完毕。
-  </Br>
+1. 启动 Mcbbsmis 服务。
+   - 第一次启动：`npm run start`
+   - 启动配置面板：`npm run config`
+2. 进入 Minecraft 存档（需开启作弊），打开聊天栏，粘贴连接命令并回车。
+3. 输入 `$send 消息` 发送弹幕。
+4. 打开 BiliBili 并进入你的直播间查看弹幕。
+5. 如遇错误，请在 GitHub 提交问题：[报告问题](https://github.com/lZiMUl/Mcbbsmis/issues)。
+6. 教程完毕。
 
-### 基本命令
+## 基本命令
 
-- 1.帮助助手命令: $help 帮助
-- 2.发送弹幕命令: $send 消息
-- 3.设置配置命令: $config <danmaku|user|alias> <add|remove|list> [内容]
-- 4.关键词命令: $keyword <add|remove|list> [内容]
-- 5.公开插件命令: $plugin <reload|list|disabled <name>|enabled <name>>
-- 6.内置别名: $h/$s/$c/$k/$p，自定义别名: $config alias <add|remove|list>（最多 5 个）
+- `$help`：显示帮助。
+- `$send 消息`：发送弹幕。
+- `$config <danmaku|user|alias> <add|remove|list> [内容]`：管理弹幕黑名单、用户黑名单和命令别名。
+- `$keyword <add|remove|list> [内容]`：管理关键词触发事件。
+- `$plugin <reload|list|disabled <name>|enabled <name>>`：管理插件。
+- 内置别名：`$h`/`$s`/`$c`/`$k`/`$p`；自定义别名通过 `$config alias <add|remove|list>` 管理（最多 5 个）。
 
-### 插件
+## 插件
 
-插件放在项目根目录的 `plugins` 目录（支持嵌套目录），加载器会自动递归查找所有 `manifest.json`。插件 `manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），可通过 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期以及 `context.tools` 注册工具；详见 `plugins/README.md`。
+插件放在项目根目录 `plugins/` 下（支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），入口默认 `index.js`，可通过 `main` 覆盖。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力，详见 [`plugins/README.md`](plugins/README.md)。
