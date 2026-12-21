@@ -43,5 +43,9 @@
 - 2.发送弹幕命令: $send 消息
 - 3.设置配置命令: $config 选项 (暂未重构)
 - 4.关键词语命令: $keyword 关键词 (暂未重构)
-- 5.公开插件命令: $plugin 选项 (暂未重构)
+- 5.公开插件命令: $plugin <reload|list|disabled <name>|enabled <name>>
 - 6.运行Node命令: 新增命令 $node "JavaScript Code" (暂未重构)
+
+### 插件
+
+插件放在 `plugins` 目录（支持嵌套目录），加载器会自动递归查找所有 `package.json`。插件需要提供 `name` 与入口 `main`，可通过 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期以及 `context.tools` 注册工具；详见 `plugins/README.md`。

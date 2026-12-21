@@ -4,9 +4,11 @@ const mocks = vi.hoisted(
   (): {
     translate: ReturnType<typeof vi.fn>;
     getNameByCode: ReturnType<typeof vi.fn>;
+    handlePluginCommand: ReturnType<typeof vi.fn>;
   } => ({
     translate: vi.fn((key: string): string => `translated:${key}`),
-    getNameByCode: vi.fn((code: string): string => `name:${code}`)
+    getNameByCode: vi.fn((code: string): string => `name:${code}`),
+    handlePluginCommand: vi.fn((): Promise<void> => Promise.resolve())
   })
 );
 
@@ -21,6 +23,10 @@ vi.mock('../src/config', () => ({
   }
 }));
 
+vi.mock('../src/service/minecraft/pluginCommandHandler', () => ({
+  handlePluginCommand: mocks.handlePluginCommand
+}));
+
 import type BiliSender from 'bili-sender';
 import type { IChatCommandContext } from '../src/interfaces/IChatCommandContext';
 import type { ICommandResult } from '../src/interfaces/ICommandResult';
@@ -33,6 +39,7 @@ describe('handleChatCommand', (): void => {
 
   beforeEach((): void => {
     sent = [];
+    mocks.handlePluginCommand.mockClear();
     bili = {
       send: vi.fn((content: string): void => {
         sent.push(content);
@@ -104,6 +111,16 @@ describe('handleChatCommand', (): void => {
     expect(context.sendMessage).toHaveBeenNthCalledWith(2, 'translated:#20');
     expect(context.sendMessage).toHaveBeenNthCalledWith(3, 'translated:#20');
     expect(bili.send).not.toHaveBeenCalled();
+  });
+
+  it('forwards plugin commands to the plugin command handler', (): void => {
+    handleChatCommand(
+      { identifier: '!', command: 'plugin', content: 'list' },
+      bili,
+      context
+    );
+
+    expect(mocks.handlePluginCommand).toHaveBeenCalledWith('list', context);
   });
 
   it('tolerates a missing bili sender for send commands', (): void => {

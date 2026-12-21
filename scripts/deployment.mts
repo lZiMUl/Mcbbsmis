@@ -232,6 +232,12 @@ function stageArtifacts(stagingDirectory: string): void {
       skippedRootEntries: []
     },
     {
+      source: 'apps/server/plugins',
+      destination: 'apps/server/plugins',
+      optional: true,
+      skippedRootEntries: []
+    },
+    {
       source: 'apps/client/.next',
       destination: 'apps/client/.next',
       optional: false,

@@ -11,6 +11,7 @@ feat(app): pino logging, deployment overhaul and test coverage
 - Rebuild production deployment template and deployment script
 - Include server declaration files in the production package
 - Fix release, docs and npm publish GitHub Actions workflows
+- Add Minecraft `$plugin` commands, recursive plugin discovery and loading, and a plugin tool service
 
 ## [1.3.7] - 2026-10-27
 

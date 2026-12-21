@@ -12,36 +12,40 @@
 
 ## 特别鸣谢所有测试人员
 
-* [![BiliBili](https://img.shields.io/badge/BiliBili-七年粉少的骥骥-FF8C00?logo=bilibili)](https://space.bilibili.com/346687561)
-* [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
-* [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
-* [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
+- [![BiliBili](https://img.shields.io/badge/BiliBili-七年粉少的骥骥-FF8C00?logo=bilibili)](https://space.bilibili.com/346687561)
+- [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
+- [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
+- [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
 
 #### 期待您的加入测试
 
 ### 使用教程
 
-* 1.终端输入以下命令来启动 Mcbbsmis 服务。
-    * 1.1 第一次启动
+- 1.终端输入以下命令来启动 Mcbbsmis 服务。
+  - 1.1 第一次启动
   ```bash
   npm run start
   ```
-    * 1.2 启动配置面板
+  - 1.2 启动配置面板
   ```bash
   npm run config
   ```
-* 4.进入 [Minecraft] 进入存档 <前提: 必须打开作弊功能> 打开聊天栏粘贴连接命令回车。
-* 5.输入发送弹幕命令 [$send 消息]。
-* 6.打开BiliBili并进入您的直播间查看弹幕即可。
-* 7.如有错误，请在Github上提出问题即可  [報告問題傳送門](https://github.com/lZiMUl/Mcbbsmis/issues)。
-* 8.教程完毕。
+- 4.进入 [Minecraft] 进入存档 <前提: 必须打开作弊功能> 打开聊天栏粘贴连接命令回车。
+- 5.输入发送弹幕命令 [$send 消息]。
+- 6.打开BiliBili并进入您的直播间查看弹幕即可。
+- 7.如有错误，请在Github上提出问题即可 [報告問題傳送門](https://github.com/lZiMUl/Mcbbsmis/issues)。
+- 8.教程完毕。
   </Br>
 
 ### 基本命令
 
-* 1.帮助助手命令: $help 帮助
-* 2.发送弹幕命令: $send 消息
-* 3.设置配置命令: $config 选项 (暂未重构)
-* 4.关键词语命令: $keyword 关键词 (暂未重构)
-* 5.公开插件命令: $plugin 选项 (暂未重构)
-* 6.运行Node命令: 新增命令 $node "JavaScript Code" (暂未重构)
+- 1.帮助助手命令: $help 帮助
+- 2.发送弹幕命令: $send 消息
+- 3.设置配置命令: $config 选项 (暂未重构)
+- 4.关键词语命令: $keyword 关键词 (暂未重构)
+- 5.公开插件命令: $plugin <reload|list|disabled <name>|enabled <name>>
+- 6.运行Node命令: 新增命令 $node "JavaScript Code" (暂未重构)
+
+### 插件
+
+插件放在 `apps/server/plugins`（支持嵌套目录），加载器会自动递归查找所有 `package.json`。插件需要提供 `name` 与入口 `main`，可通过 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期以及 `context.tools` 注册工具；详见 `apps/server/plugins/README.md`。

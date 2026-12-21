@@ -58,5 +58,13 @@
   "#30023": "Save Configuration",
   "#32": "Non-interactive terminal detected; starting with the last used profile",
   "#33": "No interactive terminal is available; configuration prompts cannot be shown",
-  "#34": "Run \"npm run config\" in a real terminal (project root or apps/server)"
+  "#34": "Run \"npm run config\" in a real terminal (project root or apps/server)",
+  "#35": "Plugin command usage: plugin <reload|list|disabled <name>|enabled <name>>",
+  "#36": "Plugins reloaded: total %s, enabled %s, disabled %s, failed %s",
+  "#37": "No plugins found",
+  "#38": "Plugins (%s): %s",
+  "#39": "Plugin disabled: %s",
+  "#40": "Plugin enabled: %s",
+  "#41": "Plugin not found: %s",
+  "#42": "Plugin operation failed: %s"
 }

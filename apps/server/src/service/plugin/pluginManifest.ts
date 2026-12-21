@@ -1,0 +1,108 @@
+import { readFileSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+
+import type { IPluginDescriptor } from '../../interfaces/IPluginDescriptor';
+import { getErrorMessage } from './pluginError';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readRequiredString(
+  manifest: Record<string, unknown>,
+  field: string
+): string {
+  const value: unknown = manifest[field];
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(
+      `Plugin manifest field "${field}" must be a non-empty string.`
+    );
+  }
+  return value.trim();
+}
+
+function readOptionalString(
+  manifest: Record<string, unknown>,
+  field: string,
+  fallback: string
+): string {
+  const value: unknown = manifest[field];
+  if (value === void 0) {
+    return fallback;
+  }
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(
+      `Plugin manifest field "${field}" must be a non-empty string.`
+    );
+  }
+  return value.trim();
+}
+
+export function readPluginManifest(manifestPath: string): IPluginDescriptor {
+  const resolvedManifestPath: string = resolve(manifestPath);
+  const rootPath: string = dirname(resolvedManifestPath);
+
+  let content: string;
+  try {
+    content = readFileSync(resolvedManifestPath, {
+      encoding: 'utf-8',
+      flag: 'r'
+    });
+  } catch (error: unknown) {
+    throw new Error(`Failed to read plugin manifest: ${resolvedManifestPath}`, {
+      cause: error
+    });
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch (error: unknown) {
+    throw new Error(
+      `Failed to parse plugin manifest: ${resolvedManifestPath}: ${getErrorMessage(error)}`
+    );
+  }
+
+  if (!isRecord(parsed)) {
+    throw new Error(
+      `Plugin manifest must be a JSON object: ${resolvedManifestPath}`
+    );
+  }
+
+  const name: string = readRequiredString(parsed, 'name');
+  const version: string = readOptionalString(parsed, 'version', '0.0.0');
+  const main: string = readOptionalString(parsed, 'main', 'index.js');
+
+  let description: string = '';
+  if (parsed.description !== void 0) {
+    if (typeof parsed.description !== 'string') {
+      throw new Error(
+        `Plugin manifest field "description" must be a string: ${resolvedManifestPath}`
+      );
+    }
+    description = parsed.description;
+  }
+
+  const entryPath: string = resolve(rootPath, main);
+  const relativeEntryPath: string = relative(rootPath, entryPath);
+  if (
+    relativeEntryPath.length === 0 ||
+    relativeEntryPath === '..' ||
+    relativeEntryPath.startsWith(`..${sep}`) ||
+    isAbsolute(relativeEntryPath)
+  ) {
+    throw new Error(
+      `Plugin manifest field "main" must resolve to a file inside ${rootPath}.`
+    );
+  }
+
+  return {
+    name,
+    version,
+    description,
+    main,
+    rootPath,
+    manifestPath: resolvedManifestPath,
+    entryPath
+  };
+}

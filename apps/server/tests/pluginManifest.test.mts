@@ -1,0 +1,78 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import type { IPluginDescriptor } from '../src/interfaces/IPluginDescriptor';
+import { readPluginManifest } from '../src/service/plugin/pluginManifest';
+
+describe('readPluginManifest', (): void => {
+  let tempRoot: string;
+  let pluginRoot: string;
+  let manifestPath: string;
+
+  beforeEach((): void => {
+    tempRoot = mkdtempSync(join(tmpdir(), 'mcbbsmis-manifest-'));
+    pluginRoot = join(tempRoot, 'sample');
+    manifestPath = join(pluginRoot, 'package.json');
+    mkdirSync(pluginRoot, { recursive: true });
+  });
+
+  afterEach((): void => {
+    rmSync(tempRoot, { recursive: true, force: true });
+  });
+
+  it('loads defaults for optional manifest fields', (): void => {
+    writeFileSync(manifestPath, JSON.stringify({ name: 'sample' }), 'utf8');
+
+    const descriptor: IPluginDescriptor = readPluginManifest(manifestPath);
+
+    expect(descriptor).toEqual({
+      name: 'sample',
+      version: '0.0.0',
+      description: '',
+      main: 'index.js',
+      rootPath: pluginRoot,
+      manifestPath,
+      entryPath: join(pluginRoot, 'index.js')
+    });
+  });
+
+  it('reads explicit manifest fields', (): void => {
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        name: 'sample',
+        version: '1.2.3',
+        description: 'Sample plugin',
+        main: 'main.js'
+      }),
+      'utf8'
+    );
+
+    expect(readPluginManifest(manifestPath)).toMatchObject({
+      name: 'sample',
+      version: '1.2.3',
+      description: 'Sample plugin',
+      main: 'main.js',
+      entryPath: join(pluginRoot, 'main.js')
+    });
+  });
+
+  it('rejects manifests without a name or with an escaping entry path', (): void => {
+    writeFileSync(manifestPath, JSON.stringify({}), 'utf8');
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'field "name"'
+    );
+
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({ name: 'sample', main: '../outside.js' }),
+      'utf8'
+    );
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'must resolve to a file inside'
+    );
+  });
+});
