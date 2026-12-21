@@ -1,7 +1,7 @@
 {
   "name": "mcbbsmis",
   "description": "Minecraft Connect Bind BiliBili Sync Message Interaction Service",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": {
     "name": "lZiMUl",
     "email": "lZiMUl@lzimul.com",
@@ -63,7 +63,7 @@
     "protobufjs": "^8.8.1",
     "qrcode-terminal": "^0.12.0",
     "semver": "^7.8.6",
-    "tiny-bilibili-ws": "1.1.1",
+    "tiny-bilibili-ws": "1.0.2",
     "toml": "^5.0.1",
     "pino": "^10.4.0",
     "ws": "^8.23.4",
