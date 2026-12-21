@@ -10,8 +10,8 @@ import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
 import {
   colorizeMinecraftText,
   MINECRAFT_SECTION_SIGN,
-  minecraftColor,
-  minecraftFormats
+  minecraftFormats,
+  minecraftTemplate
 } from '../utils/minecraftColor';
 import { handleChatCommand } from './minecraft/chatCommandHandler';
 import { parseCommand } from './minecraft/commandParser';
@@ -25,6 +25,8 @@ const PREFIX_FORMATS: ReadonlyArray<EMinecraftFormat> = [
   EMinecraftFormat.BOLD,
   EMinecraftFormat.ITALIC
 ];
+
+const PREFIX_STYLE: string = minecraftFormats(PREFIX_FORMATS);
 
 class MinecraftService {
   private readonly identifier: string = Config.get('global', 'identifier');
@@ -77,13 +79,13 @@ class MinecraftService {
     if (intercepted.cancelled) {
       return;
     }
-    const prefix: string = `${minecraftFormats(PREFIX_FORMATS)}${minecraftColor(
-      EMinecraftColor.AQUA
-    )}(${minecraftFormats(PREFIX_FORMATS)}${minecraftColor(
-      EMinecraftColor.DARK_AQUA
-    )}Mcbbsmis${minecraftFormats(PREFIX_FORMATS)}${minecraftColor(
-      EMinecraftColor.AQUA
-    )}) ${minecraftColor(EMinecraftColor.WHITE)}`;
+    const prefix: string = minecraftTemplate(
+      `${PREFIX_STYLE}%c(${PREFIX_STYLE}%cMcbbsmis${PREFIX_STYLE}%c) %c`,
+      EMinecraftColor.AQUA,
+      EMinecraftColor.DARK_AQUA,
+      EMinecraftColor.AQUA,
+      EMinecraftColor.WHITE
+    );
     this.sendCommandRaw(
       `tellraw ${this.player} ${JSON.stringify({
         rawtext: [

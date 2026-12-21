@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { EMinecraftColor } from '../src/enums/EMinecraftColor';
 import { EMinecraftFormat } from '../src/enums/EMinecraftFormat';
 import {
+  MINECRAFT_COLOR_PLACEHOLDER,
   MINECRAFT_SECTION_SIGN,
   colorizeMinecraftText,
   hasMinecraftColor,
   minecraftColor,
-  minecraftFormats
+  minecraftFormats,
+  minecraftTemplate
 } from '../src/utils/minecraftColor';
 
 describe('MINECRAFT_SECTION_SIGN', (): void => {
@@ -33,6 +35,58 @@ describe('minecraftFormats', (): void => {
 
   it('returns an empty string when there are no formats', (): void => {
     expect(minecraftFormats([])).toBe('');
+  });
+});
+
+describe('minecraftTemplate', (): void => {
+  it('uses %c as the placeholder constant', (): void => {
+    expect(MINECRAFT_COLOR_PLACEHOLDER).toBe('%c');
+  });
+
+  it('accepts the placeholder constant inside a template', (): void => {
+    expect(
+      minecraftTemplate(
+        `${MINECRAFT_COLOR_PLACEHOLDER}hello`,
+        EMinecraftColor.RED
+      )
+    ).toBe('§chello');
+  });
+
+  it('replaces placeholders in order with colors and embedded values', (): void => {
+    expect(
+      minecraftTemplate(
+        `%cFollow %c[%c${'alice'}%c]%c: §g${'follow'}`,
+        EMinecraftColor.BLUE,
+        EMinecraftColor.AQUA,
+        EMinecraftColor.RED,
+        EMinecraftColor.AQUA,
+        EMinecraftColor.LIGHT_PURPLE
+      )
+    ).toBe('§9Follow §b[§calice§b]§d: §gfollow');
+  });
+
+  it('supports format codes as placeholder values', (): void => {
+    expect(
+      minecraftTemplate(
+        '%c%chello',
+        EMinecraftFormat.BOLD,
+        EMinecraftFormat.ITALIC
+      )
+    ).toBe('§l§ohello');
+  });
+
+  it('returns the template unchanged without placeholders or colors', (): void => {
+    expect(minecraftTemplate('plain')).toBe('plain');
+  });
+
+  it('throws when there are fewer color arguments than placeholders', (): void => {
+    expect((): string => minecraftTemplate('%chello')).toThrow();
+  });
+
+  it('throws when there are more color arguments than placeholders', (): void => {
+    expect((): string =>
+      minecraftTemplate('hello', EMinecraftColor.RED)
+    ).toThrow();
   });
 });
 

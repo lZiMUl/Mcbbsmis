@@ -2,7 +2,7 @@ import { ELiveEvent } from '../../enums/ELiveEvent';
 import { EMinecraftColor } from '../../enums/EMinecraftColor';
 import type { ILiveEventMessages } from '../../interfaces/ILiveEventMessages';
 import type { IListenEventOptions } from '../../interfaces/IListenEventOptions';
-import { minecraftColor } from '../../utils/minecraftColor';
+import { minecraftTemplate } from '../../utils/minecraftColor';
 import type TickerService from '../tickerService';
 
 export function buildActionBar(
@@ -17,38 +17,45 @@ export function buildActionBar(
 
   if (status.join && joinUser) {
     ActionBar.push(
-      `${minecraftColor(EMinecraftColor.WHITE)}${messages.join.replace(
-        '%s',
-        `${minecraftColor(EMinecraftColor.AQUA)}[${minecraftColor(
-          EMinecraftColor.RED
-        )}${joinUser}${minecraftColor(EMinecraftColor.AQUA)}]${minecraftColor(
-          EMinecraftColor.WHITE
-        )}`
-      )}`
+      minecraftTemplate(
+        `%c${messages.join.replace('%s', `%c[%c${joinUser}%c]%c`)}`,
+        EMinecraftColor.WHITE,
+        EMinecraftColor.AQUA,
+        EMinecraftColor.RED,
+        EMinecraftColor.AQUA,
+        EMinecraftColor.WHITE
+      )
     );
   }
 
   if (status.view) {
     ActionBar.push(
-      `${minecraftColor(EMinecraftColor.WHITE)}${messages.view}${minecraftColor(
-        EMinecraftColor.LIGHT_PURPLE
-      )}: ${minecraftColor(EMinecraftColor.AQUA)}[${minecraftColor(
-        EMinecraftColor.WHITE
-      )}${
-        tickerService.getData<number>(ELiveEvent.VIEW_COUNT) || messages.loading
-      }${minecraftColor(EMinecraftColor.AQUA)}]`
+      minecraftTemplate(
+        `%c${messages.view}%c: %c[%c${
+          tickerService.getData<number>(ELiveEvent.VIEW_COUNT) ||
+          messages.loading
+        }%c]`,
+        EMinecraftColor.WHITE,
+        EMinecraftColor.LIGHT_PURPLE,
+        EMinecraftColor.AQUA,
+        EMinecraftColor.WHITE,
+        EMinecraftColor.AQUA
+      )
     );
   }
   if (status.online) {
     ActionBar.push(
-      `${minecraftColor(EMinecraftColor.WHITE)}${messages.online}${minecraftColor(
-        EMinecraftColor.LIGHT_PURPLE
-      )}: ${minecraftColor(EMinecraftColor.AQUA)}[${minecraftColor(
-        EMinecraftColor.WHITE
-      )}${
-        tickerService.getData<number>(ELiveEvent.ONLINE_COUNT) ||
-        messages.loading
-      }${minecraftColor(EMinecraftColor.AQUA)}]`
+      minecraftTemplate(
+        `%c${messages.online}%c: %c[%c${
+          tickerService.getData<number>(ELiveEvent.ONLINE_COUNT) ||
+          messages.loading
+        }%c]`,
+        EMinecraftColor.WHITE,
+        EMinecraftColor.LIGHT_PURPLE,
+        EMinecraftColor.AQUA,
+        EMinecraftColor.WHITE,
+        EMinecraftColor.AQUA
+      )
     );
   }
 

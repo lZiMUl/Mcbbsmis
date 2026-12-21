@@ -3,8 +3,12 @@ import { EMinecraftFormat } from '../enums/EMinecraftFormat';
 
 export const MINECRAFT_SECTION_SIGN: string = '§';
 
+export const MINECRAFT_COLOR_PLACEHOLDER: string = '%c';
+
 const COLOR_CODES: ReadonlySet<string> = new Set<string>(
-  Object.values(EMinecraftColor)
+  Object.values(EMinecraftColor).map((code: string): string =>
+    code.slice(MINECRAFT_SECTION_SIGN.length)
+  )
 );
 
 function isColorCode(code: string): boolean {
@@ -12,21 +16,40 @@ function isColorCode(code: string): boolean {
 }
 
 function isResetCode(code: string): boolean {
-  return code.toLowerCase() === EMinecraftFormat.RESET;
+  return (
+    code.toLowerCase() ===
+    EMinecraftFormat.RESET.slice(MINECRAFT_SECTION_SIGN.length)
+  );
 }
 
 export function minecraftColor(color: EMinecraftColor): string {
-  return `${MINECRAFT_SECTION_SIGN}${color}`;
+  return color;
 }
 
 export function minecraftFormats(
   formats: ReadonlyArray<EMinecraftFormat>
 ): string {
-  return formats
-    .map(
-      (format: EMinecraftFormat): string => `${MINECRAFT_SECTION_SIGN}${format}`
-    )
-    .join('');
+  return formats.join('');
+}
+
+export function minecraftTemplate(
+  template: string,
+  ...colors: ReadonlyArray<EMinecraftColor | EMinecraftFormat>
+): string {
+  const parts: Array<string> = template.split(MINECRAFT_COLOR_PLACEHOLDER);
+  const placeholderCount: number = parts.length - 1;
+
+  if (placeholderCount !== colors.length) {
+    throw new Error(
+      `Minecraft template expects ${placeholderCount} color arguments, received ${colors.length}`
+    );
+  }
+
+  let result: string = parts[0];
+  for (let index: number = 0; index < colors.length; index += 1) {
+    result += `${colors[index]}${parts[index + 1]}`;
+  }
+  return result;
 }
 
 export function hasMinecraftColor(content: string): boolean {
