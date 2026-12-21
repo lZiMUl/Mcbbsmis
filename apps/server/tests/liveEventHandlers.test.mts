@@ -112,7 +112,7 @@ function setup(options: ISetupOptions = {}): void {
   const context = {
     biliBiliService,
     getMinecraft: vi.fn(() =>
-      options.minecraft === false ? undefined : minecraft
+      options.minecraft === false ? void 0 : minecraft
     ),
     tickerService,
     messages,

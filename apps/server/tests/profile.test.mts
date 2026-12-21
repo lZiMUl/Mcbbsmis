@@ -269,7 +269,7 @@ describe('ProfileUtils', (): void => {
       .mockResolvedValueOnce(EMenu.PROFILE)
       .mockResolvedValueOnce(ESelectProfileMenu.CREATE);
     mocks.input.mockResolvedValueOnce('New Profile');
-    mocks.options.mockResolvedValueOnce(undefined);
+    mocks.options.mockResolvedValueOnce(void 0);
 
     ProfileUtils();
 
@@ -372,7 +372,7 @@ describe('ProfileUtils', (): void => {
 
     it('does not save when options generation returns nothing', async (): Promise<void> => {
       mocks.input.mockResolvedValueOnce('CancelledProfile');
-      mocks.options.mockResolvedValueOnce(undefined);
+      mocks.options.mockResolvedValueOnce(void 0);
 
       await CreateProfileUnit();
       await flushMicrotasks();

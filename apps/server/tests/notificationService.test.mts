@@ -41,7 +41,7 @@ describe('NotificationService', (): void => {
   });
 
   it('posts the built payload to the configured path', async (): Promise<void> => {
-    mocks.post.mockResolvedValue(undefined);
+    mocks.post.mockResolvedValue(void 0);
     const service = new NotificationService('https://base', '/notify');
     const info = { roomId: 1, userName: 'alice', userId: 2 };
 

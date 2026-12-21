@@ -89,7 +89,7 @@ describe('LoggerUtils', (): void => {
     expect(loggerModule.LOGGER).toEqual({
       kind: 'logger',
       options: expect.objectContaining({ level: 'silent' }),
-      stream: undefined
+      stream: void 0
     });
   });
 
@@ -167,7 +167,7 @@ describe('LoggerUtils', (): void => {
   it('should use the browser logger when no node builtin module loader is available', async (): Promise<void> => {
     vi.stubEnv('VITEST', '');
     vi.stubEnv('LOG_LEVEL', 'debug');
-    setGetBuiltinModule(undefined);
+    setGetBuiltinModule(void 0);
 
     const loggerModule: typeof import('../src/utils/loggerUtils') =
       await import('../src/utils/loggerUtils');
@@ -186,7 +186,7 @@ describe('LoggerUtils', (): void => {
         browser: { asObject: true },
         level: 'debug'
       }),
-      stream: undefined
+      stream: void 0
     });
   });
 

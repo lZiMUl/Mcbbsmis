@@ -25,7 +25,7 @@ const mocks = vi.hoisted(
     });
 
     return {
-      routerOptions: undefined,
+      routerOptions: void 0,
       routerUses: [],
       routerRoutes: vi.fn((): string => 'router:routes'),
       routerAllowedMethods: vi.fn((): string => 'router:allowed'),

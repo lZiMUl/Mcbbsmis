@@ -154,7 +154,7 @@ describe('handleChatCommand', (): void => {
     expect((): void => {
       handleChatCommand(
         { identifier: '!', command: 'send', content: 'hello' },
-        undefined as unknown as BiliSender,
+        void 0 as unknown as BiliSender,
         context
       );
     }).not.toThrow();
