@@ -100,5 +100,6 @@
   "#73": "别名中不存在：%s",
   "#74": "未知命令：%s",
   "#75": "别名已被占用：%s",
-  "#76": "内置别名：h=help, s=send, c=config, k=keyword, p=plugin"
+  "#76": "内置别名：h=help, s=send, c=config, k=keyword, p=plugin",
+  "#77": "自定义别名数量已达上限：%s"
 }

@@ -3,5 +3,6 @@ export enum EAliasAddResult {
   INVALID = 'invalid',
   RESERVED = 'reserved',
   UNKNOWN_COMMAND = 'unknownCommand',
-  DUPLICATE = 'duplicate'
+  DUPLICATE = 'duplicate',
+  LIMIT_REACHED = 'limitReached'
 }

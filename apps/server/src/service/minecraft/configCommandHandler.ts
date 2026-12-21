@@ -171,15 +171,17 @@ function handleAliasCommand(
           sendMessage(context, '#75', alias);
           break;
         }
+        case EAliasAddResult.LIMIT_REACHED: {
+          sendMessage(context, '#77', AliasService.MAX_ALIASES);
+          break;
+        }
         default: {
           sendMessage(context, '#67');
         }
       }
       break;
     }
-    case 'remove':
-    case 'del':
-    case 'delete': {
+    case 'remove': {
       const alias: string = value.trim();
       if (alias.length === 0) {
         sendMessage(context, '#67');

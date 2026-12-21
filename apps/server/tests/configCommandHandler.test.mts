@@ -127,6 +127,7 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias add send s', context, service, aliasService);
     handleConfigCommand('alias add send', context, service, aliasService);
     handleConfigCommand('alias unknown', context, service, aliasService);
+    handleConfigCommand('alias delete oo', context, service, aliasService);
     handleConfigCommand('alias remove missing', context, service, aliasService);
 
     expect(messages).toEqual([
@@ -136,8 +137,28 @@ describe('handleConfigCommand', (): void => {
       'translated:#75',
       'translated:#67',
       'translated:#67',
+      'translated:#67',
       'translated:#73'
     ]);
+  });
+
+  it('reports when the custom alias limit is reached', (): void => {
+    handleConfigCommand('alias add send a1', context, service, aliasService);
+    handleConfigCommand('alias add send a2', context, service, aliasService);
+    handleConfigCommand('alias add send a3', context, service, aliasService);
+    handleConfigCommand('alias add send a4', context, service, aliasService);
+    handleConfigCommand('alias add send a5', context, service, aliasService);
+    handleConfigCommand('alias add config a6', context, service, aliasService);
+
+    expect(messages).toEqual([
+      'translated:#70',
+      'translated:#70',
+      'translated:#70',
+      'translated:#70',
+      'translated:#70',
+      'translated:#77'
+    ]);
+    expect(aliasService.list()).toHaveLength(5);
   });
 
   it('reports errors raised by the alias service', (): void => {

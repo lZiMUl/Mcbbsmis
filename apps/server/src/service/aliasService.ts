@@ -111,6 +111,8 @@ function saveAliases(filePath: string, state: IAliasState): void {
 }
 
 class AliasService {
+  public static readonly MAX_ALIASES: number = 5;
+
   private static INSTANCE: AliasService | undefined;
 
   private readonly filePath: string;
@@ -156,6 +158,9 @@ class AliasService {
       )
     ) {
       return EAliasAddResult.DUPLICATE;
+    }
+    if (state.aliases.length >= AliasService.MAX_ALIASES) {
+      return EAliasAddResult.LIMIT_REACHED;
     }
     state.aliases.push({
       alias: normalizedAlias,

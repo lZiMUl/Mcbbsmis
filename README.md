@@ -44,7 +44,7 @@
 - 3.设置配置命令: $config <danmaku|user|alias> <add|remove|list> [内容]
 - 4.关键词命令: $keyword <add|remove|list> [内容]
 - 5.公开插件命令: $plugin <reload|list|disabled <name>|enabled <name>>
-- 6.内置别名: $h/$s/$c/$k/$p，自定义别名: $config alias add <命令> <别名>
+- 6.内置别名: $h/$s/$c/$k/$p，自定义别名: $config alias <add|remove|list>（最多 5 个）
 
 ### 插件
 

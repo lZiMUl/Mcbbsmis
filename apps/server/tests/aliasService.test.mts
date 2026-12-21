@@ -78,6 +78,19 @@ describe('AliasService', (): void => {
     expect(service.add('config', 'OO')).toBe(EAliasAddResult.DUPLICATE);
   });
 
+  it('limits custom aliases to five', (): void => {
+    const service = new AliasService(filePath);
+    expect(service.add('send', 'a1')).toBe(EAliasAddResult.ADDED);
+    expect(service.add('send', 'a2')).toBe(EAliasAddResult.ADDED);
+    expect(service.add('send', 'a3')).toBe(EAliasAddResult.ADDED);
+    expect(service.add('send', 'a4')).toBe(EAliasAddResult.ADDED);
+    expect(service.add('send', 'a5')).toBe(EAliasAddResult.ADDED);
+    expect(service.add('config', 'a6')).toBe(EAliasAddResult.LIMIT_REACHED);
+    expect(service.add('send', 'a1')).toBe(EAliasAddResult.DUPLICATE);
+    expect(service.list()).toHaveLength(5);
+    expect(service.resolve('a6')).toBeNull();
+  });
+
   it('removes custom aliases case-insensitively and refuses reserved ones', (): void => {
     const service = new AliasService(filePath);
     service.add('send', 'oo');

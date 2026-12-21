@@ -100,5 +100,6 @@
   "#73": "Not in aliases: %s",
   "#74": "Unknown command: %s",
   "#75": "Alias is reserved: %s",
-  "#76": "Built-in aliases: h=help, s=send, c=config, k=keyword, p=plugin"
+  "#76": "Built-in aliases: h=help, s=send, c=config, k=keyword, p=plugin",
+  "#77": "Custom alias limit reached: %s"
 }
