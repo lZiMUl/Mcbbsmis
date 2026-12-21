@@ -286,7 +286,10 @@ describe('MinecraftService', (): void => {
       {} as never
     );
 
-    expect(mocks.parseCommand).toHaveBeenCalledWith('!help');
+    expect(mocks.parseCommand).toHaveBeenCalledWith(
+      '!help',
+      expect.any(RegExp)
+    );
     expect(mocks.handleChatCommand).toHaveBeenCalledTimes(1);
 
     mocks.handleChatCommand.mockClear();

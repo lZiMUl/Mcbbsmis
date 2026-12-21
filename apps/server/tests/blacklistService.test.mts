@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -19,6 +19,7 @@ describe('BlacklistService', (): void => {
   beforeEach((): void => {
     tempRoot = mkdtempSync(join(tmpdir(), 'mcbbsmis-blacklist-'));
     filePath = join(tempRoot, 'config', 'blacklist.json');
+    mkdirSync(join(tempRoot, 'config'), { recursive: true });
   });
 
   afterEach((): void => {
