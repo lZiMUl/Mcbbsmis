@@ -1,3 +1,5 @@
+import type { IPluginDanmaku } from './IPluginDanmaku';
+import type { IPluginInterceptorRegistry } from './IPluginInterceptorRegistry';
 import type { IPluginLogger } from './IPluginLogger';
 import type { IPluginToolRegistry } from './IPluginToolRegistry';
 
@@ -7,4 +9,6 @@ export interface IPluginContext {
   rootPath: string;
   logger: IPluginLogger;
   tools: IPluginToolRegistry;
+  intercept: IPluginInterceptorRegistry;
+  danmaku: IPluginDanmaku;
 }

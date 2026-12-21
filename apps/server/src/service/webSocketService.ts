@@ -19,6 +19,7 @@ import {
 } from './websocket/liveEventConfig';
 import { registerLiveEventHandlers } from './websocket/liveEventHandlers';
 import { attachMinecraftConnection } from './websocket/minecraftConnection';
+import PluginRuntimeService from './pluginRuntimeService';
 
 class WebsocketService extends WebSocketServer {
   private static INSTANCE: WebsocketService;
@@ -64,6 +65,7 @@ class WebsocketService extends WebSocketServer {
 
   public async core(): Promise<void> {
     try {
+      PluginRuntimeService.getInstance().attachBiliSender(this.bili);
       super.addListener('listening', (): void => {
         LOGGER.info(
           `${Config.LANGUAGE.translate('#18')} => /connect ws://${this.host === '0.0.0.0' ? '127.0.0.1' : this.host}:${this.port}`

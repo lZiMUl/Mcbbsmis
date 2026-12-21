@@ -15,6 +15,7 @@ import { discoverPlugins } from './plugin/pluginDiscovery';
 import { getErrorMessage } from './plugin/pluginError';
 import { loadPluginModule } from './plugin/pluginModuleLoader';
 import { loadPluginState, savePluginState } from './plugin/pluginStateStore';
+import PluginRuntimeService from './pluginRuntimeService';
 import ToolService from './toolService';
 
 function createPluginLogger(pluginName: string): IPluginLogger {
@@ -45,6 +46,7 @@ class PluginLoaderService {
   private readonly pluginsDirPath: string;
   private readonly stateFilePath: string;
   private readonly toolService: ToolService;
+  private readonly runtimeService: PluginRuntimeService;
   private readonly records: Map<string, IPluginRecord> = new Map();
   private readonly loadedPlugins: Map<string, ILoadedPlugin> = new Map();
   private state: IPluginState = { disabled: [] };
@@ -52,11 +54,13 @@ class PluginLoaderService {
   public constructor(
     pluginsDirPath: string = Config.PLUGINS_DIR_PATH,
     stateFilePath: string = Config.PLUGINS_STATE_FILE_PATH,
-    toolService: ToolService = new ToolService()
+    toolService: ToolService = new ToolService(),
+    runtimeService: PluginRuntimeService = PluginRuntimeService.getInstance()
   ) {
     this.pluginsDirPath = pluginsDirPath;
     this.stateFilePath = stateFilePath;
     this.toolService = toolService;
+    this.runtimeService = runtimeService;
   }
 
   public static getInstance(): PluginLoaderService {
@@ -242,6 +246,7 @@ class PluginLoaderService {
       this.loadedPlugins.get(pluginName);
     if (!loaded) {
       this.toolService.unregisterOwner(pluginName);
+      this.runtimeService.unregisterOwner(pluginName);
       return;
     }
 
@@ -249,6 +254,7 @@ class PluginLoaderService {
     await this.invokeLifecycleHook('onDisable', loaded, pluginName);
     await this.invokeLifecycleHook('onUnload', loaded, pluginName);
     this.toolService.unregisterOwner(pluginName);
+    this.runtimeService.unregisterOwner(pluginName);
   }
 
   private async invokeLifecycleHook(
@@ -280,7 +286,9 @@ class PluginLoaderService {
       version: descriptor.version,
       rootPath: descriptor.rootPath,
       logger: createPluginLogger(descriptor.name),
-      tools: this.toolService.createScopedRegistry(descriptor.name)
+      tools: this.toolService.createScopedRegistry(descriptor.name),
+      intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
+      danmaku: this.runtimeService.createDanmakuApi(descriptor.name)
     };
 
     try {
@@ -297,6 +305,7 @@ class PluginLoaderService {
       }
     } catch (error: unknown) {
       this.toolService.unregisterOwner(descriptor.name);
+      this.runtimeService.unregisterOwner(descriptor.name);
       if (pluginModule.onUnload) {
         try {
           await pluginModule.onUnload(context);

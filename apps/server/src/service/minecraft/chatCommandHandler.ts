@@ -3,6 +3,8 @@ import type BiliSender from 'bili-sender';
 import Config from '../../config';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
 import type { ICommandResult } from '../../interfaces/ICommandResult';
+import type { IInterceptedSend } from '../../interfaces/IInterceptedSend';
+import PluginRuntimeService from '../pluginRuntimeService';
 import { handlePluginCommand } from './pluginCommandHandler';
 
 export function handleChatCommand(
@@ -18,13 +20,21 @@ export function handleChatCommand(
       break;
     case 'send':
       {
-        bili?.send(
-          (context.resourcePack
+        const message: string = (
+          context.resourcePack
             ? content?.replace(/[\uEF00-\uEF51]/g, (code: string): string =>
                 Config.EMOJIS.getNameByCode(code)
               )
-            : content) as string
-        );
+            : content
+        ) as string;
+        const intercepted: IInterceptedSend =
+          PluginRuntimeService.getInstance().interceptSend({
+            target: 'danmaku',
+            content: message
+          });
+        if (!intercepted.cancelled) {
+          bili?.send(intercepted.content);
+        }
       }
       break;
 

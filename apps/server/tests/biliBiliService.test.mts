@@ -37,7 +37,9 @@ vi.mock('../src/service/bilibili/interactWordDecoder', () => ({
 }));
 
 import { ELiveEvent } from '../src/enums/ELiveEvent';
+import type { ISendDanmaku } from '../src/interfaces/ISendDanmaku';
 import BiliBiliService from '../src/service/biliBiliService';
+import PluginRuntimeService from '../src/service/pluginRuntimeService';
 
 describe('BiliBiliService', (): void => {
   beforeEach((): void => {
@@ -105,5 +107,49 @@ describe('BiliBiliService', (): void => {
     service.giftDebounce(callback, gift);
 
     expect(mocks.debounce).toHaveBeenCalledWith(callback, gift);
+  });
+
+  it('lets plugins rewrite and cancel emitted events', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (event.event === ELiveEvent.USER_JOIN) {
+        return { data: { uname: 'rewritten' } };
+      }
+      return void 0;
+    });
+    const service = new BiliBiliService({} as never, runtime);
+    const callback = vi.fn();
+    service.addService(ELiveEvent.USER_JOIN, callback, true);
+
+    service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
+    expect(callback).toHaveBeenCalledWith({ uname: 'rewritten' });
+
+    callback.mockClear();
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen((): { cancel: boolean } => ({
+        cancel: true
+      }));
+
+    service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('forwards incoming danmaku to plugin danmaku listeners', (): void => {
+    const runtime = new PluginRuntimeService();
+    const listener = vi.fn();
+    runtime.createDanmakuApi('alpha').on(listener);
+    const service = new BiliBiliService({} as never, runtime);
+    const danmaku: ISendDanmaku = {
+      danmu: 'hello',
+      uname: 'alice',
+      medalStatus: false,
+      medalLevel: 0,
+      medalName: ''
+    };
+
+    service.emit(ELiveEvent.SEND_DANMAKU, danmaku);
+
+    expect(listener).toHaveBeenCalledWith(danmaku);
   });
 });
