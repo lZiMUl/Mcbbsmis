@@ -30,6 +30,10 @@ class Config {
 
   // Path Config
   public static readonly ROOT_PATH: string = resolve('.');
+  public static readonly PROJECT_ROOT_PATH: string = resolve(
+    __dirname,
+    '../../..'
+  );
   public static readonly CONFIG_ROOT_PATH: string = join(
     Config.ROOT_PATH,
     'config'
@@ -47,7 +51,7 @@ class Config {
     'cookies'
   );
   public static readonly PLUGINS_DIR_PATH: string = join(
-    Config.ROOT_PATH,
+    Config.PROJECT_ROOT_PATH,
     'plugins'
   );
   public static readonly PLUGINS_STATE_FILE_PATH: string = join(

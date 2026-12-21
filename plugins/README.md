@@ -1,6 +1,6 @@
 # Mcbbsmis Plugins
 
-Put each plugin in its own directory under `plugins/`. Nested directories are supported, and `node_modules` directories are ignored.
+Put each plugin in its own directory under the project-root `plugins/` directory. Nested directories are supported, and `node_modules` directories are ignored.
 
 Each plugin directory contains a `manifest.json`:
 

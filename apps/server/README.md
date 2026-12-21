@@ -48,4 +48,4 @@
 
 ### 插件
 
-插件放在 `plugins` 目录（支持嵌套目录），加载器会自动递归查找所有 `manifest.json`。插件 `manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），可通过 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期以及 `context.tools` 注册工具；详见 `plugins/README.md`。
+插件放在项目根目录的 `plugins` 目录（支持嵌套目录），加载器会自动递归查找所有 `manifest.json`。插件 `manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），可通过 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期以及 `context.tools` 注册工具；详见项目根目录 `plugins/README.md`。
