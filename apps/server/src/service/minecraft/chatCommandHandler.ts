@@ -3,6 +3,7 @@ import type BiliSender from 'bili-sender';
 import Config from '../../config';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
 import type { ICommandResult } from '../../interfaces/ICommandResult';
+import AliasService from '../aliasService';
 import { handleConfigCommand } from './configCommandHandler';
 import { handleHelpCommand } from './helpCommandHandler';
 import { handleKeywordCommand } from './keywordCommandHandler';
@@ -41,7 +42,21 @@ export function handleChatCommand(
     }
 
     default: {
-      context.sendMessage(Config.LANGUAGE.translate('#20'));
+      const aliasCommand: string | null =
+        AliasService.getInstance().resolve(command);
+      if (aliasCommand === 'help') {
+        handleHelpCommand(context);
+      } else if (aliasCommand === 'send') {
+        handleSendCommand(content, bili, context);
+      } else if (aliasCommand === 'config') {
+        handleConfigCommand(content, context);
+      } else if (aliasCommand === 'keyword') {
+        handleKeywordCommand(content ?? '', context);
+      } else if (aliasCommand === 'plugin') {
+        void handlePluginCommand(content, context);
+      } else {
+        context.sendMessage(Config.LANGUAGE.translate('#20'));
+      }
     }
   }
 }

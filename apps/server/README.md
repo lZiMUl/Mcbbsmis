@@ -36,9 +36,10 @@
 
 - `$help`：显示可用命令。
 - `$send <消息>`：发送弹幕到直播间。
-- `$config <danmaku|user> <add|remove|list> [内容]`：管理弹幕黑名单和用户黑名单。
+- `$config <danmaku|user|alias> <add|remove|list> [内容]`：管理弹幕黑名单、用户黑名单和命令别名。
 - `$keyword <add|remove|list> [内容]`：管理关键词触发事件（关键词匹配弹幕时向插件派发事件）。
 - `$plugin <reload|list|disabled <name>|enabled <name>>`：管理插件。
+- 内置别名：`$h`=`$help`、`$s`=`$send`、`$c`=`$config`、`$k`=`$keyword`、`$p`=`$plugin`；自定义别名通过 `$config alias add <命令> <别名>` 添加（例如 `$config alias add send oo` 后可使用 `$oo 你好`）。
 
 ## 插件与配置面板
 

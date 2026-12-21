@@ -40,5 +40,9 @@ describe('handleHelpCommand', (): void => {
       5,
       '§9Helper §atranslated:#35'
     );
+    expect(context.sendMessage).toHaveBeenNthCalledWith(
+      6,
+      '§9Helper §atranslated:#76'
+    );
   });
 });

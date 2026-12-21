@@ -1,5 +1,8 @@
 import Config from '../../config';
+import { EAliasAddResult } from '../../enums/EAliasAddResult';
+import type { IAliasEntry } from '../../interfaces/IAliasEntry';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
+import AliasService from '../aliasService';
 import BlacklistService from '../blacklistService';
 import { getErrorMessage } from '../plugin/pluginError';
 
@@ -115,10 +118,91 @@ function handleUserCommand(
   }
 }
 
+function handleAliasCommand(
+  action: string,
+  value: string,
+  context: IChatCommandContext,
+  service: AliasService
+): void {
+  switch (action) {
+    case 'list': {
+      const values: IAliasEntry[] = service.list();
+      if (values.length === 0) {
+        sendMessage(context, '#68');
+        break;
+      }
+      sendMessage(
+        context,
+        '#69',
+        values.length,
+        values
+          .map(
+            (item: IAliasEntry): string => `${item.alias} => ${item.command}`
+          )
+          .join(', ')
+      );
+      break;
+    }
+    case 'add': {
+      const parts: string[] = value
+        .trim()
+        .split(/\s+/)
+        .filter((part: string): boolean => part.length > 0);
+      const command: string = parts[0] ?? '';
+      const alias: string = parts[1] ?? '';
+      if (command.length === 0 || alias.length === 0) {
+        sendMessage(context, '#67');
+        break;
+      }
+      switch (service.add(command, alias)) {
+        case EAliasAddResult.ADDED: {
+          sendMessage(context, '#70', alias, command);
+          break;
+        }
+        case EAliasAddResult.DUPLICATE: {
+          sendMessage(context, '#71', alias);
+          break;
+        }
+        case EAliasAddResult.UNKNOWN_COMMAND: {
+          sendMessage(context, '#74', command);
+          break;
+        }
+        case EAliasAddResult.RESERVED: {
+          sendMessage(context, '#75', alias);
+          break;
+        }
+        default: {
+          sendMessage(context, '#67');
+        }
+      }
+      break;
+    }
+    case 'remove':
+    case 'del':
+    case 'delete': {
+      const alias: string = value.trim();
+      if (alias.length === 0) {
+        sendMessage(context, '#67');
+        break;
+      }
+      if (service.remove(alias)) {
+        sendMessage(context, '#72', alias);
+      } else {
+        sendMessage(context, '#73', alias);
+      }
+      break;
+    }
+    default: {
+      sendMessage(context, '#67');
+    }
+  }
+}
+
 export function handleConfigCommand(
   content: string | null,
   context: IChatCommandContext,
-  service: BlacklistService = BlacklistService.getInstance()
+  service: BlacklistService = BlacklistService.getInstance(),
+  aliasService: AliasService = AliasService.getInstance()
 ): void {
   const tokens: string[] = (content ?? '')
     .trim()
@@ -138,6 +222,11 @@ export function handleConfigCommand(
       case 'user':
       case 'users': {
         handleUserCommand(action, value, context, service);
+        break;
+      }
+      case 'alias':
+      case 'aliases': {
+        handleAliasCommand(action, value, context, aliasService);
         break;
       }
       default: {

@@ -67,7 +67,7 @@
   "#40": "Plugin enabled: %s",
   "#41": "Plugin not found: %s",
   "#42": "Plugin operation failed: %s",
-  "#43": "Config command usage: config <danmaku|user> <add|remove|list> [value]",
+  "#43": "Config command usage: config <danmaku|user|alias> <add|remove|list> [value]",
   "#44": "Danmaku blacklist is empty",
   "#45": "Danmaku blacklist (%s): %s",
   "#46": "User blacklist is empty",
@@ -90,5 +90,15 @@
   "#63": "Already in keywords: %s",
   "#64": "Removed keyword: %s",
   "#65": "Not in keywords: %s",
-  "#66": "Keyword operation failed: %s"
+  "#66": "Keyword operation failed: %s",
+  "#67": "Alias command usage: alias <add <command> <alias>|remove <alias>|list>",
+  "#68": "Alias list is empty",
+  "#69": "Aliases (%s): %s",
+  "#70": "Added alias: %s => %s",
+  "#71": "Already in aliases: %s",
+  "#72": "Removed alias: %s",
+  "#73": "Not in aliases: %s",
+  "#74": "Unknown command: %s",
+  "#75": "Alias is reserved: %s",
+  "#76": "Built-in aliases: h=help, s=send, c=config, k=keyword, p=plugin"
 }

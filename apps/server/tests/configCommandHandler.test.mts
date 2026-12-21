@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/config', () => ({
   default: {
+    ALIASES_FILE_PATH: '',
     BLACKLIST_FILE_PATH: '',
     LANGUAGE: {
       translate: vi.fn((key: string): string => `translated:${key}`)
@@ -14,18 +15,21 @@ vi.mock('../src/config', () => ({
 }));
 
 import type { IChatCommandContext } from '../src/interfaces/IChatCommandContext';
+import AliasService from '../src/service/aliasService';
 import BlacklistService from '../src/service/blacklistService';
 import { handleConfigCommand } from '../src/service/minecraft/configCommandHandler';
 
 describe('handleConfigCommand', (): void => {
   let tempRoot: string;
   let service: BlacklistService;
+  let aliasService: AliasService;
   let context: IChatCommandContext;
   let messages: string[];
 
   beforeEach((): void => {
     tempRoot = mkdtempSync(join(tmpdir(), 'mcbbsmis-config-command-'));
     service = new BlacklistService(join(tempRoot, 'blacklist.json'));
+    aliasService = new AliasService(join(tempRoot, 'aliases.json'));
     messages = [];
     context = {
       resourcePack: false,
@@ -95,6 +99,55 @@ describe('handleConfigCommand', (): void => {
     } as unknown as BlacklistService;
 
     handleConfigCommand('danmaku list', context, failing);
+
+    expect(messages).toEqual(['translated:#56']);
+  });
+
+  it('adds, lists, and removes custom aliases', (): void => {
+    handleConfigCommand('alias list', context, service, aliasService);
+    handleConfigCommand('alias add send oo', context, service, aliasService);
+    handleConfigCommand('alias list', context, service, aliasService);
+    handleConfigCommand('alias remove oo', context, service, aliasService);
+    handleConfigCommand('alias list', context, service, aliasService);
+
+    expect(messages).toEqual([
+      'translated:#68',
+      'translated:#70',
+      'translated:#69',
+      'translated:#72',
+      'translated:#68'
+    ]);
+    expect(aliasService.list()).toEqual([]);
+  });
+
+  it('reports invalid, duplicate, unknown, and reserved aliases', (): void => {
+    handleConfigCommand('alias add send oo', context, service, aliasService);
+    handleConfigCommand('alias add send oo', context, service, aliasService);
+    handleConfigCommand('alias add missing oo', context, service, aliasService);
+    handleConfigCommand('alias add send s', context, service, aliasService);
+    handleConfigCommand('alias add send', context, service, aliasService);
+    handleConfigCommand('alias unknown', context, service, aliasService);
+    handleConfigCommand('alias remove missing', context, service, aliasService);
+
+    expect(messages).toEqual([
+      'translated:#70',
+      'translated:#71',
+      'translated:#74',
+      'translated:#75',
+      'translated:#67',
+      'translated:#67',
+      'translated:#73'
+    ]);
+  });
+
+  it('reports errors raised by the alias service', (): void => {
+    const failing = {
+      list: (): never => {
+        throw new Error('disk full');
+      }
+    } as unknown as AliasService;
+
+    handleConfigCommand('alias list', context, service, failing);
 
     expect(messages).toEqual(['translated:#56']);
   });

@@ -14,4 +14,5 @@ export function handleHelpCommand(context: IChatCommandContext): void {
   context.sendMessage(`${prefix}${Config.LANGUAGE.translate('#43')}`);
   context.sendMessage(`${prefix}${Config.LANGUAGE.translate('#59')}`);
   context.sendMessage(`${prefix}${Config.LANGUAGE.translate('#35')}`);
+  context.sendMessage(`${prefix}${Config.LANGUAGE.translate('#76')}`);
 }

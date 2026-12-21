@@ -8,15 +8,25 @@ const mocks = vi.hoisted(
     handleKeywordCommand: ReturnType<typeof vi.fn>;
     handleSendCommand: ReturnType<typeof vi.fn>;
     handleHelpCommand: ReturnType<typeof vi.fn>;
+    resolveAlias: ReturnType<typeof vi.fn>;
   } => ({
     translate: vi.fn((key: string): string => `translated:${key}`),
     handlePluginCommand: vi.fn((): Promise<void> => Promise.resolve()),
     handleConfigCommand: vi.fn(),
     handleKeywordCommand: vi.fn(),
     handleSendCommand: vi.fn(),
-    handleHelpCommand: vi.fn()
+    handleHelpCommand: vi.fn(),
+    resolveAlias: vi.fn((): string | null => null)
   })
 );
+
+vi.mock('../src/service/aliasService', () => ({
+  default: {
+    getInstance: (): { resolve: ReturnType<typeof vi.fn> } => ({
+      resolve: mocks.resolveAlias
+    })
+  }
+}));
 
 vi.mock('../src/config', () => ({
   default: {
@@ -60,6 +70,8 @@ describe('handleChatCommand', (): void => {
     mocks.handleKeywordCommand.mockClear();
     mocks.handleSendCommand.mockClear();
     mocks.handleHelpCommand.mockClear();
+    mocks.resolveAlias.mockReset();
+    mocks.resolveAlias.mockReturnValue(null);
     bili = {
       send: vi.fn()
     } as unknown as BiliSender;
@@ -163,5 +175,74 @@ describe('handleChatCommand', (): void => {
     );
 
     expect(mocks.handlePluginCommand).toHaveBeenCalledWith('list', context);
+  });
+
+  it('forwards built-in aliases to the matching handlers', (): void => {
+    const targets: Record<string, string> = {
+      h: 'help',
+      s: 'send',
+      c: 'config',
+      k: 'keyword',
+      p: 'plugin'
+    };
+    mocks.resolveAlias.mockImplementation(
+      (command: string | null): string | null =>
+        command === null ? null : (targets[command] ?? null)
+    );
+
+    handleChatCommand(
+      { identifier: '!', command: 'h', content: null },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: 's', content: 'hello' },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: 'c', content: 'danmaku list' },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: 'k', content: 'list' },
+      bili,
+      context
+    );
+    handleChatCommand(
+      { identifier: '!', command: 'p', content: 'list' },
+      bili,
+      context
+    );
+
+    expect(mocks.handleHelpCommand).toHaveBeenCalledWith(context);
+    expect(mocks.handleSendCommand).toHaveBeenCalledWith(
+      'hello',
+      bili,
+      context
+    );
+    expect(mocks.handleConfigCommand).toHaveBeenCalledWith(
+      'danmaku list',
+      context
+    );
+    expect(mocks.handleKeywordCommand).toHaveBeenCalledWith('list', context);
+    expect(mocks.handlePluginCommand).toHaveBeenCalledWith('list', context);
+  });
+
+  it('forwards custom aliases to the matching handlers', (): void => {
+    mocks.resolveAlias.mockImplementation(
+      (command: string | null): string | null =>
+        command === 'oo' ? 'send' : null
+    );
+
+    handleChatCommand(
+      { identifier: '!', command: 'oo', content: '你好' },
+      bili,
+      context
+    );
+
+    expect(mocks.resolveAlias).toHaveBeenCalledWith('oo');
+    expect(mocks.handleSendCommand).toHaveBeenCalledWith('你好', bili, context);
   });
 });
