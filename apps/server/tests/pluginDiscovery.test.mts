@@ -12,7 +12,7 @@ function writeManifest(
   manifest: Record<string, unknown>
 ): string {
   mkdirSync(pluginDirectory, { recursive: true });
-  const manifestPath: string = join(pluginDirectory, 'package.json');
+  const manifestPath: string = join(pluginDirectory, 'manifest.json');
   writeFileSync(manifestPath, JSON.stringify(manifest), 'utf8');
   return manifestPath;
 }
@@ -33,13 +33,19 @@ describe('discoverPlugins', (): void => {
 
   it('discovers nested manifests and skips node_modules', (): void => {
     writeManifest(join(pluginsRoot, 'nested', 'first'), {
-      name: 'first'
+      name: 'first',
+      version: '1.0.0',
+      description: 'First plugin'
     });
     writeManifest(join(pluginsRoot, 'second'), {
-      name: 'second'
+      name: 'second',
+      version: '1.0.0',
+      description: 'Second plugin'
     });
     writeManifest(join(pluginsRoot, 'node_modules', 'ignored'), {
-      name: 'ignored'
+      name: 'ignored',
+      version: '1.0.0',
+      description: 'Ignored plugin'
     });
 
     const result: IPluginDiscoveryResult = discoverPlugins(pluginsRoot);
@@ -52,14 +58,22 @@ describe('discoverPlugins', (): void => {
   });
 
   it('reports duplicate names and invalid manifests', (): void => {
-    writeManifest(join(pluginsRoot, 'one'), { name: 'duplicate' });
+    writeManifest(join(pluginsRoot, 'one'), {
+      name: 'duplicate',
+      version: '1.0.0',
+      description: 'First duplicate'
+    });
     const duplicateManifestPath: string = writeManifest(
       join(pluginsRoot, 'two'),
-      { name: 'duplicate' }
+      {
+        name: 'duplicate',
+        version: '1.0.0',
+        description: 'Second duplicate'
+      }
     );
     const brokenDirectory: string = join(pluginsRoot, 'broken');
     mkdirSync(brokenDirectory, { recursive: true });
-    const brokenManifestPath: string = join(brokenDirectory, 'package.json');
+    const brokenManifestPath: string = join(brokenDirectory, 'manifest.json');
     writeFileSync(brokenManifestPath, '{invalid', 'utf8');
 
     const result: IPluginDiscoveryResult = discoverPlugins(pluginsRoot);

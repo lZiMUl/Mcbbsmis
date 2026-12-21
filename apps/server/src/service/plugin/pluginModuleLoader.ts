@@ -27,7 +27,7 @@ function isInsideRoot(rootPath: string, filePath: string): boolean {
 
 function clearRequireCache(pluginRootPath: string): void {
   const pluginRequire: ReturnType<typeof createRequire> = createRequire(
-    resolve(pluginRootPath, 'package.json')
+    resolve(pluginRootPath, 'manifest.json')
   );
   for (const cacheKey of Object.keys(pluginRequire.cache)) {
     if (isInsideRoot(pluginRootPath, cacheKey)) {
@@ -177,14 +177,14 @@ export async function loadPluginModule(
   descriptor: IPluginDescriptor
 ): Promise<IPluginModule> {
   if (!existsSync(descriptor.entryPath)) {
-    throw new Error(`Plugin entry file not found: ${descriptor.entryPath}`);
+    return {};
   }
 
   clearRequireCache(descriptor.rootPath);
   let loaded: unknown;
   try {
     const pluginRequire: ReturnType<typeof createRequire> = createRequire(
-      resolve(descriptor.rootPath, 'package.json')
+      resolve(descriptor.rootPath, 'manifest.json')
     );
     const resolvedEntryPath: string = pluginRequire.resolve(
       descriptor.entryPath

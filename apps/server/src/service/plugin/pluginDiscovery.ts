@@ -27,7 +27,7 @@ function scanDirectory(
   }
 
   const manifestEntry: Dirent | undefined = entries.find(
-    (entry: Dirent): boolean => entry.isFile() && entry.name === 'package.json'
+    (entry: Dirent): boolean => entry.isFile() && entry.name === 'manifest.json'
   );
   if (manifestEntry) {
     const manifestPath: string = join(directoryPath, manifestEntry.name);

@@ -34,7 +34,7 @@ function writePlugin(
 ): void {
   mkdirSync(pluginDirectory, { recursive: true });
   writeFileSync(
-    join(pluginDirectory, 'package.json'),
+    join(pluginDirectory, 'manifest.json'),
     JSON.stringify(manifest),
     'utf8'
   );
@@ -172,7 +172,7 @@ module.exports = {
     const demoDirectory: string = join(pluginsDirectory, 'demo');
     writePlugin(
       demoDirectory,
-      { name: 'demo' },
+      { name: 'demo', version: '1.0.0', description: 'Demo plugin' },
       `module.exports = {
   tools: [{ name: 'demo.first', execute() { return 1; } }]
 };`
@@ -193,14 +193,14 @@ module.exports = {
 
     writePlugin(
       demoDirectory,
-      { name: 'demo' },
+      { name: 'demo', version: '1.0.0', description: 'Demo plugin' },
       `module.exports = {
   tools: [{ name: 'demo.second', execute() { return 2; } }]
 };`
     );
     writePlugin(
       join(pluginsDirectory, 'broken'),
-      { name: 'broken' },
+      { name: 'broken', version: '1.0.0', description: 'Broken plugin' },
       `module.exports = {
   onLoad() {
     throw new Error('broken plugin');

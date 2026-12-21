@@ -2,18 +2,17 @@
 
 Put each plugin in its own directory under `plugins/`. Nested directories are supported, and `node_modules` directories are ignored.
 
-Each plugin directory contains a `package.json`:
+Each plugin directory contains a `manifest.json`:
 
 ```json
 {
   "name": "example-plugin",
   "version": "1.0.0",
-  "description": "Example plugin",
-  "main": "index.js"
+  "description": "Example plugin"
 }
 ```
 
-`name` is required. `version` defaults to `0.0.0`, `main` defaults to `index.js`, and the entry file must stay inside the plugin directory.
+`name`, `version`, and `description` are required manifest fields. The entry module defaults to `index.js` in the plugin directory; an optional `main` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
 
 The entry module can be CommonJS or ESM. It exports an object (or a single function used as `onLoad`):
 

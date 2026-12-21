@@ -21,6 +21,14 @@ function readRequiredString(
   return value.trim();
 }
 
+function readString(manifest: Record<string, unknown>, field: string): string {
+  const value: unknown = manifest[field];
+  if (typeof value !== 'string') {
+    throw new Error(`Plugin manifest field "${field}" must be a string.`);
+  }
+  return value.trim();
+}
+
 function readOptionalString(
   manifest: Record<string, unknown>,
   field: string,
@@ -70,18 +78,9 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
   }
 
   const name: string = readRequiredString(parsed, 'name');
-  const version: string = readOptionalString(parsed, 'version', '0.0.0');
+  const version: string = readRequiredString(parsed, 'version');
+  const description: string = readString(parsed, 'description');
   const main: string = readOptionalString(parsed, 'main', 'index.js');
-
-  let description: string = '';
-  if (parsed.description !== void 0) {
-    if (typeof parsed.description !== 'string') {
-      throw new Error(
-        `Plugin manifest field "description" must be a string: ${resolvedManifestPath}`
-      );
-    }
-    description = parsed.description;
-  }
 
   const entryPath: string = resolve(rootPath, main);
   const relativeEntryPath: string = relative(rootPath, entryPath);

@@ -50,8 +50,12 @@ describe('handlePluginCommand', (): void => {
     const pluginDirectory: string = join(pluginsDirectory, 'demo');
     mkdirSync(pluginDirectory, { recursive: true });
     writeFileSync(
-      join(pluginDirectory, 'package.json'),
-      JSON.stringify({ name: 'demo', version: '1.0.0' }),
+      join(pluginDirectory, 'manifest.json'),
+      JSON.stringify({
+        name: 'demo',
+        version: '1.0.0',
+        description: 'Demo plugin'
+      }),
       'utf8'
     );
     writeFileSync(

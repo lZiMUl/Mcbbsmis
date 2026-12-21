@@ -15,7 +15,7 @@ describe('readPluginManifest', (): void => {
   beforeEach((): void => {
     tempRoot = mkdtempSync(join(tmpdir(), 'mcbbsmis-manifest-'));
     pluginRoot = join(tempRoot, 'sample');
-    manifestPath = join(pluginRoot, 'package.json');
+    manifestPath = join(pluginRoot, 'manifest.json');
     mkdirSync(pluginRoot, { recursive: true });
   });
 
@@ -23,14 +23,22 @@ describe('readPluginManifest', (): void => {
     rmSync(tempRoot, { recursive: true, force: true });
   });
 
-  it('loads defaults for optional manifest fields', (): void => {
-    writeFileSync(manifestPath, JSON.stringify({ name: 'sample' }), 'utf8');
+  it('loads required manifest fields and defaults the entry path', (): void => {
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        name: 'sample',
+        version: '1.0.0',
+        description: ''
+      }),
+      'utf8'
+    );
 
     const descriptor: IPluginDescriptor = readPluginManifest(manifestPath);
 
     expect(descriptor).toEqual({
       name: 'sample',
-      version: '0.0.0',
+      version: '1.0.0',
       description: '',
       main: 'index.js',
       rootPath: pluginRoot,
@@ -60,15 +68,25 @@ describe('readPluginManifest', (): void => {
     });
   });
 
-  it('rejects manifests without a name or with an escaping entry path', (): void => {
+  it('rejects manifests without required fields or with an escaping entry path', (): void => {
     writeFileSync(manifestPath, JSON.stringify({}), 'utf8');
     expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
       'field "name"'
     );
 
+    writeFileSync(manifestPath, JSON.stringify({ name: 'sample' }), 'utf8');
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'field "version"'
+    );
+
     writeFileSync(
       manifestPath,
-      JSON.stringify({ name: 'sample', main: '../outside.js' }),
+      JSON.stringify({
+        name: 'sample',
+        version: '1.0.0',
+        description: 'Sample plugin',
+        main: '../outside.js'
+      }),
       'utf8'
     );
     expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
