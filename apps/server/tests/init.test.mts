@@ -117,7 +117,7 @@ vi.mock('../src/utils/profileManager', () => ({
   }
 }));
 
-vi.mock('../src/index', () => ({
+vi.mock('../src/app', () => ({
   default: mocks.app
 }));
 

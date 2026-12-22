@@ -1,3 +1,13 @@
+## [1.5.3] - 2026-12-22
+
+fix(server): startup circular dependency crash
+
+- Fix `TypeError: Cannot read properties of undefined (reading 'CONFIG_ROOT_PATH')` on startup caused by the circular dependency between `config.ts` and `utils/language.ts`
+- Add shared runtime path constants in `apps/server/src/utils/paths.ts` and use them in `config.ts` and `language.ts`; `language.ts` no longer imports `Config`
+- Extract `App` into `apps/server/src/app.ts` and statically import it from `profile.ts`, removing the `profile.ts → index.ts → config.ts` cycle
+- Add regression tests for language and profile initialization
+- Bump production template versions: `templates/productions/cli` to `1.5.3` and `templates/productions/plugin-sdk` to `1.0.2`
+
 ## [1.5.2] - 2026-12-22
 
 feat(app): plugin SDK, runtime directory migration and colored commands

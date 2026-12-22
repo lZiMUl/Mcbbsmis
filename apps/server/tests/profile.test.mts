@@ -79,7 +79,7 @@ vi.mock('../src/utils/base', () => ({
   }
 }));
 
-vi.mock('../src/index', () => ({
+vi.mock('../src/app', () => ({
   default: mocks.app
 }));
 
