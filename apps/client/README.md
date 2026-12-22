@@ -28,3 +28,10 @@ Run these from the repository root:
 The client sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the server API. The default server API origin is `http://127.0.0.1:5701` (the server's `--configure-panel` web service port).
 
 - `MCBBSMIS_API_ORIGIN`: override the server API origin.
+
+## Logging
+
+When running in the Node.js runtime, the client writes structured logs to `~/.local/state/mcbbsmis/logs/` by default. In the browser the logger only writes to the console.
+
+- `LOG_DIR`: override the client log directory (resolved from the current working directory when relative).
+- `LOG_LEVEL`: override the client log level (default `info`).

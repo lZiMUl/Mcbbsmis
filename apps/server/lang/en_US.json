@@ -78,6 +78,7 @@
   "#75": "Alias is reserved: %s",
   "#76": "Built-in aliases: h=help, s=send, c=config, k=keyword, p=plugin",
   "#77": "Custom alias limit reached: %s",
+  "#78": " (invalid input syntax)",
   "#30000": "Control Panel",
   "#30001": "Global Settings",
   "#30002": "Host",

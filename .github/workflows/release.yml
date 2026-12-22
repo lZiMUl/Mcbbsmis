@@ -99,7 +99,7 @@ jobs:
       - name: Extract changelog for current or latest version
         id: changelog
         run: |
-          VERSION=$(node -p "require('./templates/production/package.json').version")
+          VERSION=$(node -p "require('./templates/productions/cli/package.json').version")
           if grep -q "## \[$VERSION\]" CHANGELOG.md; then
           SELECTED_VERSION="$VERSION"
           else
@@ -120,7 +120,7 @@ jobs:
         run: |
           FILE_NAME="${{ steps.repository.outputs.name }}@${{ steps.version.outputs.version }}.zip"
           echo "file=$FILE_NAME" >> $GITHUB_OUTPUT
-          (cd production && zip -r "../$FILE_NAME" .)
+          (cd productions/cli && zip -r "../../$FILE_NAME" . -x "node_modules/*" -x "*/node_modules/*")
 
       - name: Prepare Resource Pack
         id: resource-pack

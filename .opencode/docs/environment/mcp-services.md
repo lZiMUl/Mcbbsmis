@@ -8,11 +8,11 @@ The project uses three MCP services in OpenCode: `context7`, `gh_grep` and `supe
 
 ## Access
 
-| Service       | Purpose                                            | May be called by               | Data direction                                    |
-| ------------- | -------------------------------------------------- | ------------------------------ | ------------------------------------------------- |
-| `context7`    | Library and framework documentation lookup         | Orchestrator, Explorer, Oracle | Read only; the query leaves the project           |
-| `gh_grep`     | Code search across public GitHub repositories      | Orchestrator, Explorer, Oracle | Read only; the query leaves the project           |
-| `supermemory` | Persistent memory of project facts and user habits | Orchestrator only              | Read and write; saved content leaves the project  |
+| Service       | Purpose                                            | May be called by               | Data direction                                   |
+| ------------- | -------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
+| `context7`    | Library and framework documentation lookup         | Orchestrator, Explorer, Oracle | Read only; the query leaves the project          |
+| `gh_grep`     | Code search across public GitHub repositories      | Orchestrator, Explorer, Oracle | Read only; the query leaves the project          |
+| `supermemory` | Persistent memory of project facts and user habits | Orchestrator only              | Read and write; saved content leaves the project |
 
 - Any other agent that needs a lookup or a remembered fact asks the Orchestrator and receives the result in its assignment or reply.
 - Strict read-only roles (Observer, Councillor) and Council keep to their own tool lists: an MCP tool they do not list is unavailable.
@@ -46,7 +46,7 @@ Skeleton:
     User Habits:
     Constraints:
 
-Example entries: the type and enum extraction rule, the `logs/` location, a preference for replies in Chinese, keeping the existing definition style.
+Example entries: the type and enum extraction rule, the user log directory location (`~/.local/state/mcbbsmis/logs`), a preference for replies in Chinese, keeping the existing definition style.
 
 ### Saving
 

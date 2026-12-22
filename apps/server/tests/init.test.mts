@@ -27,6 +27,7 @@ const mocks = vi.hoisted(
     configRoot: string;
     profilesDir: string;
     cookiesDir: string;
+    pluginsDir: string;
     profilesFile: string;
     profilePath: string;
     translate: ReturnType<typeof vi.fn>;
@@ -44,6 +45,7 @@ const mocks = vi.hoisted(
     configRoot: '',
     profilesDir: '',
     cookiesDir: '',
+    pluginsDir: '',
     profilesFile: '',
     profilePath: '',
     translate: vi.fn((key: string): string => `T(${key})`),
@@ -72,6 +74,9 @@ vi.mock('../src/config', () => ({
     },
     get COOKIES_DIR_PATH(): string {
       return mocks.cookiesDir;
+    },
+    get PLUGINS_DIR_PATH(): string {
+      return mocks.pluginsDir;
     },
     get PROFILES_FILE_PATH(): string {
       return mocks.profilesFile;
@@ -131,6 +136,7 @@ beforeAll((): void => {
   mocks.configRoot = join(tempRoot, 'config');
   mocks.profilesDir = join(mocks.configRoot, 'profiles');
   mocks.cookiesDir = join(mocks.configRoot, 'cookies');
+  mocks.pluginsDir = join(tempRoot, 'plugins');
   mocks.profilesFile = join(mocks.configRoot, 'profiles.json');
   mocks.profilePath = join(mocks.configRoot, 'profile.toml');
 });
@@ -175,6 +181,7 @@ describe('InitUtils', (): void => {
     expect(existsSync(mocks.configRoot)).toBe(true);
     expect(existsSync(mocks.profilesDir)).toBe(true);
     expect(existsSync(mocks.cookiesDir)).toBe(true);
+    expect(existsSync(mocks.pluginsDir)).toBe(true);
 
     const expectedConfig = {
       host: '0.0.0.0',
@@ -230,6 +237,7 @@ describe('InitUtils', (): void => {
     expect(existsSync(mocks.configRoot)).toBe(true);
     expect(existsSync(mocks.profilesDir)).toBe(true);
     expect(existsSync(mocks.cookiesDir)).toBe(true);
+    expect(existsSync(mocks.pluginsDir)).toBe(true);
     expect(mocks.createProfileUnit).toHaveBeenCalledTimes(1);
     expect(mocks.createProfileManager).not.toHaveBeenCalled();
     expect(mocks.app).not.toHaveBeenCalled();

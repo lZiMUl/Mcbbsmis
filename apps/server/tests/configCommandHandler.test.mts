@@ -50,10 +50,10 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('user add', context, service);
 
     expect(messages).toEqual([
-      'translated:#43',
-      'translated:#43',
-      'translated:#43',
-      'translated:#43'
+      '§ctranslated:#43translated:#78',
+      '§ctranslated:#43translated:#78',
+      '§ctranslated:#43translated:#78',
+      '§ctranslated:#43translated:#78'
     ]);
   });
 
@@ -66,12 +66,12 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('danmaku remove bad word', context, service);
 
     expect(messages).toEqual([
-      'translated:#44',
-      'translated:#48',
-      'translated:#49',
-      'translated:#45',
-      'translated:#50',
-      'translated:#51'
+      '§6translated:#44',
+      '§6translated:#48',
+      '§6translated:#49',
+      '§6translated:#45',
+      '§6translated:#50',
+      '§6translated:#51'
     ]);
     expect(service.listDanmaku()).toEqual([]);
   });
@@ -83,10 +83,10 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('user list', context, service);
 
     expect(messages).toEqual([
-      'translated:#52',
-      'translated:#47',
-      'translated:#54',
-      'translated:#46'
+      '§btranslated:#52',
+      '§btranslated:#47',
+      '§btranslated:#54',
+      '§btranslated:#46'
     ]);
     expect(service.listUsers()).toEqual([]);
   });
@@ -100,7 +100,7 @@ describe('handleConfigCommand', (): void => {
 
     handleConfigCommand('danmaku list', context, failing);
 
-    expect(messages).toEqual(['translated:#56']);
+    expect(messages).toEqual(['§ctranslated:#56']);
   });
 
   it('adds, lists, and removes custom aliases', (): void => {
@@ -111,11 +111,11 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias list', context, service, aliasService);
 
     expect(messages).toEqual([
-      'translated:#68',
-      'translated:#70',
-      'translated:#69',
-      'translated:#72',
-      'translated:#68'
+      '§dtranslated:#68',
+      '§dtranslated:#70',
+      '§dtranslated:#69',
+      '§dtranslated:#72',
+      '§dtranslated:#68'
     ]);
     expect(aliasService.list()).toEqual([]);
   });
@@ -131,14 +131,14 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias remove missing', context, service, aliasService);
 
     expect(messages).toEqual([
-      'translated:#70',
-      'translated:#71',
-      'translated:#74',
-      'translated:#75',
-      'translated:#67',
-      'translated:#67',
-      'translated:#67',
-      'translated:#73'
+      '§dtranslated:#70',
+      '§dtranslated:#71',
+      '§dtranslated:#74',
+      '§dtranslated:#75',
+      '§ctranslated:#67translated:#78',
+      '§ctranslated:#67translated:#78',
+      '§ctranslated:#67translated:#78',
+      '§dtranslated:#73'
     ]);
   });
 
@@ -151,12 +151,12 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias add config a6', context, service, aliasService);
 
     expect(messages).toEqual([
-      'translated:#70',
-      'translated:#70',
-      'translated:#70',
-      'translated:#70',
-      'translated:#70',
-      'translated:#77'
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#77'
     ]);
     expect(aliasService.list()).toHaveLength(5);
   });
@@ -170,6 +170,6 @@ describe('handleConfigCommand', (): void => {
 
     handleConfigCommand('alias list', context, service, failing);
 
-    expect(messages).toEqual(['translated:#56']);
+    expect(messages).toEqual(['§ctranslated:#56']);
   });
 });

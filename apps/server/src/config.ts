@@ -1,4 +1,5 @@
 import { name, version } from '../../../package.json';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -34,9 +35,11 @@ class Config {
     __dirname,
     '../../..'
   );
+  public static readonly USER_HOME_PATH: string = homedir();
   public static readonly CONFIG_ROOT_PATH: string = join(
-    Config.PROJECT_ROOT_PATH,
-    'config'
+    Config.USER_HOME_PATH,
+    '.config',
+    'mcbbsmis'
   );
   public static readonly PROFILES_FILE_PATH: string = join(
     Config.CONFIG_ROOT_PATH,
@@ -51,7 +54,10 @@ class Config {
     'cookies'
   );
   public static readonly PLUGINS_DIR_PATH: string = join(
-    Config.PROJECT_ROOT_PATH,
+    Config.USER_HOME_PATH,
+    '.local',
+    'share',
+    'mcbbsmis',
     'plugins'
   );
   public static readonly PLUGINS_STATE_FILE_PATH: string = join(

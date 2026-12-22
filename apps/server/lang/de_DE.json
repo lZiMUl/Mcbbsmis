@@ -78,6 +78,7 @@
   "#75": "Alias ist reserviert: %s",
   "#76": "Integrierte Aliase: h=help, s=send, c=config, k=keyword, p=plugin",
   "#77": "Limit für benutzerdefinierte Aliase erreicht: %s",
+  "#78": " (ungültige Eingabesyntax)",
   "#30000": "Bedienfeld",
   "#30001": "Globale Einstellungen",
   "#30002": "Host",

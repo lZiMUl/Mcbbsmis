@@ -7,7 +7,7 @@ node_modules/
 build/
 lib/
 dist/
-/production/
+/productions/
 # generated documentation output
 /docs/
 /apps/client/docs/
@@ -18,9 +18,6 @@ logs/*
 **/tsconfig.tsbuildinfo
 *.tsbuildinfo
 
-# plugins (keep README)
-plugins/*/
-!plugins/README.md
 
 # runtime configuration and secrets
 apps/server/config/
@@ -30,3 +27,5 @@ config/
 
 # test and tooling caches
 coverage/
+Todo.md
+Todo.*.md

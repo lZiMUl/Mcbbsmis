@@ -1,6 +1,6 @@
 # Mcbbsmis Plugins
 
-Put each plugin in its own directory under the project-root `plugins/` directory. Nested directories are supported, and `node_modules` directories are ignored.
+Put each plugin in its own directory under the user plugin directory `~/.local/share/mcbbsmis/plugins` (Windows: `%USERPROFILE%\.local\share\mcbbsmis\plugins`). Nested directories are supported, and `node_modules` directories are ignored. This `apps/plugin-sdk/example` directory is a complete example of such a plugin directory.
 
 Each plugin directory contains a `manifest.json`:
 
@@ -16,10 +16,13 @@ Each plugin directory contains a `manifest.json`:
 
 Plugins are written in TypeScript. Native type stripping handles erasable syntax directly, and plugins that use non-erasable TypeScript syntax such as `enum` are transformed through `jiti`. No build step is required.
 
-The entry module can use ESM or CommonJS syntax. It must export a `Plugin` class (a default export or a named `Plugin` export). The snippets below assume `import type { IPluginContext } from '../../apps/server/src/interfaces/IPluginContext';` (adjust the relative path for nested plugins):
+The entry module can use ESM or CommonJS syntax. It must export a `Plugin` class (a default export or a named `Plugin` export). Plugins author against the `@lzimul/mcbbsmis-plugin-sdk` SDK, which provides the `Plugin` base class and all plugin contracts:
 
 ```ts
-export default class Plugin {
+import { Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
+import type { IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
+
+export default class ExamplePlugin extends Plugin {
   onLoad(context: IPluginContext): void {
     context.logger.info('loaded');
   }
@@ -37,13 +40,13 @@ export default class Plugin {
 }
 ```
 
-The loader creates an instance with `new Plugin()` and invokes the lifecycle hooks with the instance as `this`. In CommonJS, export the class as `exports.Plugin = class Plugin { ... }` or `module.exports = { Plugin: class Plugin { ... } }`.
+The loader instantiates the exported class without constructor arguments and invokes the lifecycle hooks with the instance as `this`. TypeScript plugins are loaded directly without a build step: use `export default class MyPlugin extends Plugin` or a named `export class Plugin extends Plugin` as shown above. CommonJS plugins remain supported (`exports.Plugin = class Plugin { ... }`).
 
 Tools can also be declared as a `tools` array on the plugin instance. Tools are removed automatically when a plugin is disabled, reloaded, or unloaded.
 
 ## Plugin capabilities
 
-The plugin context exposes three capabilities. Everything registered through `intercept` is scoped to the plugin: it is removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier.
+The plugin context exposes four capability groups: `tools`, `intercept`, `danmaku`, and `configs`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Intercepting sends and listens
 
@@ -115,11 +118,11 @@ export default class Plugin {
 - `context.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
 - `context.configs.danmaku.list()` / `add(content)` / `remove(content)` manage danmaku keywords; `isBlocked(content)` checks whether a danmaku would be filtered.
 - `context.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
-- Changes are persisted to `config/blacklist.json` and take effect immediately.
+- Changes are persisted to `~/.config/mcbbsmis/blacklist.json` and take effect immediately.
 
 Chat commands:
 
 - `$plugin reload`: rescan manifests, unload current plugins, and reload enabled plugins.
 - `$plugin list`: list discovered plugins with their version and status.
-- `$plugin disabled <name>` (or `disable`): disable a plugin and persist the choice in `config/plugins.json`.
+- `$plugin disabled <name>` (or `disable`): disable a plugin and persist the choice in `~/.config/mcbbsmis/plugins.json`.
 - `$plugin enabled <name>` (or `enable`): enable a plugin and load it immediately.

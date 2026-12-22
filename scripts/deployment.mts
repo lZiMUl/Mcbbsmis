@@ -18,14 +18,27 @@ const REPOSITORY_ROOT: string = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '..'
 );
-const TEMPLATE_DIRECTORY: string = join(
+const TEMPLATE_CLI_DIRECTORY: string = join(
   REPOSITORY_ROOT,
   'templates',
-  'production'
+  'productions',
+  'cli'
 );
-const OUTPUT_DIRECTORY: string = resolve(
+const TEMPLATE_PLUGIN_SDK_DIRECTORY: string = join(
   REPOSITORY_ROOT,
-  process.env.DEPLOYMENT_OUTPUT_DIR ?? 'production'
+  'templates',
+  'productions',
+  'plugin-sdk'
+);
+const CLI_OUTPUT_DIRECTORY: string = resolve(
+  REPOSITORY_ROOT,
+  'productions',
+  'cli'
+);
+const PLUGIN_SDK_OUTPUT_DIRECTORY: string = resolve(
+  REPOSITORY_ROOT,
+  'productions',
+  'plugin-sdk'
 );
 
 interface ICopyEntry {
@@ -118,8 +131,8 @@ function copyDirectoryContents(
 }
 
 function stageTemplate(stagingDirectory: string): void {
-  copyDirectoryContents(TEMPLATE_DIRECTORY, stagingDirectory);
-  console.log('Copied templates/production -> staging');
+  copyDirectoryContents(TEMPLATE_CLI_DIRECTORY, stagingDirectory);
+  console.log('Copied templates/productions/cli -> staging');
 }
 
 function createRuntimeManifest(
@@ -255,12 +268,58 @@ function stageArtifacts(stagingDirectory: string): void {
   }
 }
 
-function publishOutput(stagingDirectory: string): void {
-  const outputParent: string = dirname(OUTPUT_DIRECTORY);
-  mkdirSync(outputParent, { recursive: true });
+function stagePluginSdk(stagingDirectory: string): void {
+  const pluginSdkRoot: string = join(REPOSITORY_ROOT, 'apps', 'plugin-sdk');
+  const entries: ICopyEntry[] = [
+    {
+      source: 'apps/plugin-sdk/build',
+      destination: 'build',
+      optional: false,
+      skippedRootEntries: []
+    },
+    {
+      source: 'apps/plugin-sdk/lib',
+      destination: 'lib',
+      optional: false,
+      skippedRootEntries: []
+    },
+    {
+      source: 'apps/plugin-sdk/README.md',
+      destination: 'README.md',
+      optional: false,
+      skippedRootEntries: []
+    },
+    {
+      source: 'LICENSE',
+      destination: 'LICENSE',
+      optional: true,
+      skippedRootEntries: []
+    }
+  ];
 
+  if (!existsSync(pluginSdkRoot)) {
+    throw new Error('Missing required deployment source: apps/plugin-sdk');
+  }
+  if (!existsSync(TEMPLATE_PLUGIN_SDK_DIRECTORY)) {
+    throw new Error(
+      'Missing required deployment template: templates/productions/plugin-sdk'
+    );
+  }
+
+  copyDirectoryContents(TEMPLATE_PLUGIN_SDK_DIRECTORY, stagingDirectory);
+  for (const entry of entries) {
+    copyEntry(stagingDirectory, entry);
+  }
+}
+
+function publishOutput(
+  stagingDirectory: string,
+  outputDirectory: string = CLI_OUTPUT_DIRECTORY
+): void {
+  const outputParent: string = dirname(outputDirectory);
+  mkdirSync(outputParent, { recursive: true });
   const temporaryOutputDirectory: string = mkdtempSync(
-    join(outputParent, `.${basename(OUTPUT_DIRECTORY)}-`)
+    join(outputParent, `.${basename(outputDirectory)}-`)
   );
   rmSync(temporaryOutputDirectory, { recursive: true, force: true });
 
@@ -270,15 +329,28 @@ function publishOutput(stagingDirectory: string): void {
       force: true
     });
 
-    rmSync(OUTPUT_DIRECTORY, { recursive: true, force: true });
-    renameSync(temporaryOutputDirectory, OUTPUT_DIRECTORY);
+    rmSync(outputDirectory, { recursive: true, force: true });
+    renameSync(temporaryOutputDirectory, outputDirectory);
 
     console.log(
-      `Created deployment package: ${relative(REPOSITORY_ROOT, OUTPUT_DIRECTORY)}`
+      `Created deployment package: ${relative(REPOSITORY_ROOT, outputDirectory)}`
     );
   } catch (error: unknown) {
     rmSync(temporaryOutputDirectory, { recursive: true, force: true });
     throw error;
+  }
+}
+
+function publishPluginSdk(): void {
+  const stagingDirectory: string = mkdtempSync(
+    join(tmpdir(), 'mcbbsmis-plugin-sdk-staging-')
+  );
+
+  try {
+    stagePluginSdk(stagingDirectory);
+    publishOutput(stagingDirectory, PLUGIN_SDK_OUTPUT_DIRECTORY);
+  } finally {
+    rmSync(stagingDirectory, { recursive: true, force: true });
   }
 }
 
@@ -305,12 +377,12 @@ function runNpmInstall(workingDirectory: string): void {
 }
 
 function main(): void {
-  if (!basename(OUTPUT_DIRECTORY)) {
+  if (!basename(CLI_OUTPUT_DIRECTORY)) {
     throw new Error(
       'DEPLOYMENT_OUTPUT_DIR must not point to a filesystem root.'
     );
   }
-  if (OUTPUT_DIRECTORY === REPOSITORY_ROOT) {
+  if (CLI_OUTPUT_DIRECTORY === REPOSITORY_ROOT) {
     throw new Error('DEPLOYMENT_OUTPUT_DIR must not be the repository root.');
   }
 
@@ -323,7 +395,8 @@ function main(): void {
     stageArtifacts(stagingDirectory);
     writeRuntimeManifests(stagingDirectory);
     publishOutput(stagingDirectory);
-    runNpmInstall(OUTPUT_DIRECTORY);
+    publishPluginSdk();
+    runNpmInstall(CLI_OUTPUT_DIRECTORY);
   } finally {
     rmSync(stagingDirectory, { recursive: true, force: true });
   }
@@ -331,7 +404,7 @@ function main(): void {
   console.log('Deployment package is ready.');
   console.log('On the target host, install production dependencies and start:');
   console.log(
-    `  cd ${relative(REPOSITORY_ROOT, OUTPUT_DIRECTORY).replace(/\\/g, '/')}`
+    `  cd ${relative(REPOSITORY_ROOT, CLI_OUTPUT_DIRECTORY).replace(/\\/g, '/')}`
   );
   console.log('  npm install --omit=dev');
   console.log('  npm run start');

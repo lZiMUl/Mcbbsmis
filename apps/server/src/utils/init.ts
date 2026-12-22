@@ -16,6 +16,9 @@ function InitUtils(force: boolean = false): void {
   if (!existsSync(Config.COOKIES_DIR_PATH)) {
     mkdirSync(Config.COOKIES_DIR_PATH, { recursive: true });
   }
+  if (!existsSync(Config.PLUGINS_DIR_PATH)) {
+    mkdirSync(Config.PLUGINS_DIR_PATH, { recursive: true });
+  }
 
   if (force) {
     LOGGER.info(Config.LANGUAGE.translate('#2'));
