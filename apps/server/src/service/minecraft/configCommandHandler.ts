@@ -2,16 +2,21 @@ import Config from '../../config';
 import { EAliasAddResult } from '../../enums/EAliasAddResult';
 import type { IAliasEntry } from '../../interfaces/IAliasEntry';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
+import {
+  colorizeCommandMessage,
+  COMMAND_USAGE_SUFFIX_KEY,
+  isCommandUsageMessage
+} from '../../utils/commandMessage';
 import AliasService from '../aliasService';
 import BlacklistService from '../blacklistService';
 import { getErrorMessage } from '../plugin/pluginError';
 
 function formatMessage(key: string, ...values: Array<string | number>): string {
   let message: string = Config.LANGUAGE.translate(key);
-  for (const value of values) {
-    message = message.replace('%s', String(value));
+  if (isCommandUsageMessage(key)) {
+    message = `${message}${Config.LANGUAGE.translate(COMMAND_USAGE_SUFFIX_KEY)}`;
   }
-  return message;
+  return colorizeCommandMessage(key, message, values);
 }
 
 function sendMessage(

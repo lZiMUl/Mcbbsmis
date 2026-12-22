@@ -78,6 +78,7 @@
   "#75": "L'alias est réservé : %s",
   "#76": "Alias intégrés : h=help, s=send, c=config, k=keyword, p=plugin",
   "#77": "Limite d'alias personnalisés atteinte : %s",
+  "#78": " (syntaxe de saisie invalide)",
   "#30000": "Panneau de contrôle",
   "#30001": "Paramètres globaux",
   "#30002": "Hôte",

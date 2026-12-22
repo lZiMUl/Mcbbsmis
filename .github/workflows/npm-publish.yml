@@ -39,7 +39,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mcbbsmis-production
-          path: production
+          path: productions
           if-no-files-found: error
           retention-days: 7
 
@@ -48,5 +48,5 @@ jobs:
 
       - name: Publish package
         run: |
-          cd production
+          cd productions/cli
           npm publish

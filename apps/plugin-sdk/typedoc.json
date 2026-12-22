@@ -1,0 +1,7 @@
+{
+  "entryPoints": ["./src/**/*.ts"],
+  "out": "./docs",
+  "readme": "./README.md",
+  "name": "Mcbbsmis Plugin",
+  "tsconfig": "./tsconfig.json"
+}

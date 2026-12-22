@@ -1,0 +1,22 @@
+{
+  "name": "@lzimul/mcbbsmis-plugin-sdk",
+  "description": "Shared plugin contracts and base class for Mcbbsmis plugins",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "main": "./build/index.js",
+  "scripts": {
+    "lint": "eslint .",
+    "lint-fix": "eslint . --fix",
+    "test": "vitest run",
+    "build": "tsc -p ./tsconfig.json",
+    "typecheck": "tsc -p ./tsconfig.json --noEmit --composite false --incremental false",
+    "typedoc": "typedoc --options ./typedoc.json"
+  },
+  "dependencies": {
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@lzimul/mcbbsmis-typescript-config": "0.1.0"
+  },
+  "private": true
+}

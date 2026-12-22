@@ -35,7 +35,8 @@ const translations: Record<string, string> = {
   '#39': 'disabled:%s',
   '#40': 'enabled:%s',
   '#41': 'missing:%s',
-  '#42': 'failed:%s'
+  '#42': 'failed:%s',
+  '#78': ' (suffix)'
 };
 
 describe('handlePluginCommand', (): void => {
@@ -104,10 +105,10 @@ describe('handlePluginCommand', (): void => {
     await handlePluginCommand('enabled demo', context, loader);
 
     expect(sentMessages).toEqual([
-      'reloaded:1,1,0,0',
-      'plugins:1:demo@1.0.0 [enabled]',
-      'disabled:demo',
-      'enabled:demo'
+      '§2reloaded:§b1§2,§b1§2,§b0§2,§b0§2',
+      '§3plugins:§e1§3:§edemo@1.0.0 [enabled]§3',
+      '§5disabled:§bdemo§5',
+      '§fenabled:§edemo§f'
     ]);
   });
 
@@ -120,12 +121,12 @@ describe('handlePluginCommand', (): void => {
     await handlePluginCommand(null, context, loader);
 
     expect(sentMessages).toEqual([
-      'disabled:demo',
-      'enabled:demo',
-      'usage',
-      'missing:unknown',
-      'usage',
-      'usage'
+      '§5disabled:§bdemo§5',
+      '§fenabled:§edemo§f',
+      '§cusage (suffix)',
+      '§cmissing:§eunknown§c',
+      '§cusage (suffix)',
+      '§cusage (suffix)'
     ]);
   });
 
@@ -139,6 +140,6 @@ describe('handlePluginCommand', (): void => {
 
     await handlePluginCommand('list', context, emptyLoader);
 
-    expect(sentMessages).toEqual(['empty']);
+    expect(sentMessages).toEqual(['§3empty']);
   });
 });

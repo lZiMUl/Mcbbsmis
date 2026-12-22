@@ -1,3 +1,14 @@
+## [1.5.2] - 2026-12-22
+
+feat(app): plugin SDK, runtime directory migration and colored commands
+
+- Move runtime data to `~/.config/mcbbsmis` (config), `~/.local/share/mcbbsmis/plugins` (plugins) and `~/.local/state/mcbbsmis/logs` (logs)
+- Add publishable `@lzimul/mcbbsmis-plugin-sdk` package with SDK workspace, example and production template
+- Add `templates/productions/cli` and `templates/productions/plugin-sdk` production templates and update deployment and release workflows
+- Colorize `$config`, `$keyword` and `$plugin` responses with distinct colors per subcommand, highlighting prompt text and dynamic returned values; keep usage errors red with an invalid-input-syntax suffix
+- Exclude `node_modules` from the release zip
+- Optimize `apps/**/README.md` documentation
+
 ## [1.5.1] - 2026-12-20
 
 fix(server): downgrade tiny-bilibili-ws

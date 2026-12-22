@@ -47,11 +47,11 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('remove', context, service);
 
     expect(messages).toEqual([
-      'translated:#59',
-      'translated:#59',
-      'translated:#59',
-      'translated:#59',
-      'translated:#59'
+      '§ctranslated:#59translated:#78',
+      '§ctranslated:#59translated:#78',
+      '§ctranslated:#59translated:#78',
+      '§ctranslated:#59translated:#78',
+      '§ctranslated:#59translated:#78'
     ]);
   });
 
@@ -62,10 +62,10 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('list', context, service);
 
     expect(messages).toEqual([
-      'translated:#60',
-      'translated:#62',
-      'translated:#62',
-      'translated:#61'
+      '§9translated:#60',
+      '§atranslated:#62',
+      '§atranslated:#62',
+      '§9translated:#61'
     ]);
     expect(service.list()).toEqual([
       { keyword: 'hello', action: 'say hi' },
@@ -77,7 +77,7 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('add Hello greet', context, service);
     handleKeywordCommand('add hello other', context, service);
 
-    expect(messages).toEqual(['translated:#62', 'translated:#63']);
+    expect(messages).toEqual(['§atranslated:#62', '§atranslated:#63']);
   });
 
   it('removes keywords with aliases and reports missing ones', (): void => {
@@ -88,11 +88,11 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('delete world', context, service);
 
     expect(messages).toEqual([
-      'translated:#62',
-      'translated:#64',
-      'translated:#65',
-      'translated:#62',
-      'translated:#64'
+      '§atranslated:#62',
+      '§etranslated:#64',
+      '§etranslated:#65',
+      '§atranslated:#62',
+      '§etranslated:#64'
     ]);
   });
 
@@ -105,6 +105,6 @@ describe('handleKeywordCommand', (): void => {
 
     handleKeywordCommand('list', context, failing);
 
-    expect(messages).toEqual(['translated:#66']);
+    expect(messages).toEqual(['§ctranslated:#66']);
   });
 });
