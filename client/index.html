@@ -35,6 +35,12 @@
 <ul>
 <li><code>MCBBSMIS_API_ORIGIN</code>: override the server API origin.</li>
 </ul>
+<h2 id="logging" class="tsd-anchor-link">Logging<a href="#logging" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>When running in the Node.js runtime, the client writes structured logs to <code>~/.local/state/mcbbsmis/logs/</code> by default. In the browser the logger only writes to the console.</p>
+<ul>
+<li><code>LOG_DIR</code>: override the client log directory (resolved from the current working directory when relative).</li>
+<li><code>LOG_LEVEL</code>: override the client log level (default <code>info</code>).</li>
+</ul>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">
@@ -54,7 +60,8 @@
 <ul>
 <li><a href="#project-structure"><span>Project <wbr/>Structure</span></a></li>
 <li><a href="#scripts"><span>Scripts</span></a></li>
-<li><a href="#api-proxy"><span>API <wbr/>Proxy</span></a></li></ul></div></details></div>
+<li><a href="#api-proxy"><span>API <wbr/>Proxy</span></a></li>
+<li><a href="#logging"><span>Logging</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">Mcbbsmis Client</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

@@ -23,10 +23,11 @@
 <li><code>proto/</code>: BiliBili interaction event protobuf definitions.</li>
 <li><code>tests/</code>: Vitest tests.</li>
 </ul>
-<p>Runtime data lives in the project root:</p>
+<p>Runtime data lives under the user home directory:</p>
 <ul>
-<li><code>config/</code>: profile configuration, cookies, <code>plugins.json</code>, <code>blacklist.json</code>, and other runtime settings.</li>
-<li><code>plugins/</code>: plugin directory; see <code>plugins/README.md</code>.</li>
+<li><code>~/.config/mcbbsmis/</code>: profile configuration, cookies, <code>plugins.json</code>, <code>blacklist.json</code>, and other runtime settings.</li>
+<li><code>~/.local/share/mcbbsmis/plugins/</code>: runtime plugin directory; see <code>apps/plugin-sdk/example/README.md</code> for the plugin authoring reference.</li>
+<li><code>~/.local/state/mcbbsmis/logs/</code>: server log files (<code>LOG_DIR</code> overrides this location).</li>
 </ul>
 <h2 id="scripts" class="tsd-anchor-link">Scripts<a href="#scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Run these from the repository root:</p>
@@ -46,7 +47,7 @@
 <h2 id="environment-variables" class="tsd-anchor-link">Environment Variables<a href="#environment-variables" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><code>MCBBSMIS_CLIENT_URL</code>: override the configuration panel URL opened automatically in <code>--configure-panel</code> mode (default <code>http://127.0.0.1:3000</code>).</li>
-<li><code>LOG_DIR</code>: override the server log directory.</li>
+<li><code>LOG_DIR</code>: override the server log directory (default <code>~/.local/state/mcbbsmis/logs</code>).</li>
 <li><code>LOG_LEVEL</code>: override the server log level (default <code>info</code>).</li>
 </ul>
 <h2 id="chat-commands" class="tsd-anchor-link">Chat Commands<a href="#chat-commands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
@@ -59,7 +60,7 @@
 <li>Built-in aliases: <code>$h</code> = <code>$help</code>, <code>$s</code> = <code>$send</code>, <code>$c</code> = <code>$config</code>, <code>$k</code> = <code>$keyword</code>, <code>$p</code> = <code>$plugin</code>. Custom aliases are managed with <code>$config alias &lt;add|remove|list&gt;</code> (up to 5); for example, <code>$config alias add send oo</code> allows <code>$oo hello</code>.</li>
 </ul>
 <h2 id="plugins-and-configuration-panel" class="tsd-anchor-link">Plugins and Configuration Panel<a href="#plugins-and-configuration-panel" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Plugins live under the project-root <code>plugins/</code> directory. Each plugin has a <code>manifest.json</code> with required <code>name</code>, <code>description</code>, and <code>version</code>; the entry defaults to <code>index.ts</code> and can be overridden with <code>entry</code>. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as <code>enum</code> are transformed with <code>jiti</code>. The plugin context provides <code>context.tools</code>, <code>context.intercept</code>, <code>context.danmaku</code>, and <code>context.configs</code>; incoming danmaku delivered to <code>context.danmaku.on</code> has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after <code>$plugin reload</code>. See <code>plugins/README.md</code> for details.</p>
+<p>Plugins live under the user plugin directory <code>~/.local/share/mcbbsmis/plugins</code>. The plugin SDK contracts are published by the workspace package <code>@lzimul/mcbbsmis-plugin-sdk</code> (<code>apps/plugin-sdk</code>). Each plugin has a <code>manifest.json</code> with required <code>name</code>, <code>description</code>, and <code>version</code>; the entry defaults to <code>index.ts</code> and can be overridden with <code>entry</code>. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as <code>enum</code> are transformed with <code>jiti</code>. The plugin context provides <code>context.tools</code>, <code>context.intercept</code>, <code>context.danmaku</code>, and <code>context.configs</code>; incoming danmaku delivered to <code>context.danmaku.on</code> has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after <code>$plugin reload</code>. See <code>apps/plugin-sdk/example/README.md</code> for details.</p>
 <p>Configuration panel mode (<code>--configure-panel</code>) serves the HTTP API used to read and update configuration.</p>
 </div></div>
 <div class="col-sidebar">
