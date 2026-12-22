@@ -105,10 +105,10 @@ describe('handlePluginCommand', (): void => {
     await handlePluginCommand('enabled demo', context, loader);
 
     expect(sentMessages).toEqual([
-      '§areloaded:1,1,0,0',
-      '§bplugins:1:demo@1.0.0 [enabled]',
-      '§adisabled:demo',
-      '§aenabled:demo'
+      '§2reloaded:1,1,0,0',
+      '§3plugins:1:demo@1.0.0 [enabled]',
+      '§5disabled:demo',
+      '§fenabled:demo'
     ]);
   });
 
@@ -121,10 +121,10 @@ describe('handlePluginCommand', (): void => {
     await handlePluginCommand(null, context, loader);
 
     expect(sentMessages).toEqual([
-      '§adisabled:demo',
-      '§aenabled:demo',
+      '§5disabled:demo',
+      '§fenabled:demo',
       '§cusage (suffix)',
-      '§6missing:unknown',
+      '§cmissing:unknown',
       '§cusage (suffix)',
       '§cusage (suffix)'
     ]);
@@ -140,6 +140,6 @@ describe('handlePluginCommand', (): void => {
 
     await handlePluginCommand('list', context, emptyLoader);
 
-    expect(sentMessages).toEqual(['§6empty']);
+    expect(sentMessages).toEqual(['§3empty']);
   });
 });

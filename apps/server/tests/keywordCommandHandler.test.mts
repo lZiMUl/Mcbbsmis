@@ -62,10 +62,10 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('list', context, service);
 
     expect(messages).toEqual([
-      '§6translated:#60',
+      '§9translated:#60',
       '§atranslated:#62',
       '§atranslated:#62',
-      '§btranslated:#61'
+      '§9translated:#61'
     ]);
     expect(service.list()).toEqual([
       { keyword: 'hello', action: 'say hi' },
@@ -77,7 +77,7 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('add Hello greet', context, service);
     handleKeywordCommand('add hello other', context, service);
 
-    expect(messages).toEqual(['§atranslated:#62', '§6translated:#63']);
+    expect(messages).toEqual(['§atranslated:#62', '§atranslated:#63']);
   });
 
   it('removes keywords with aliases and reports missing ones', (): void => {
@@ -89,10 +89,10 @@ describe('handleKeywordCommand', (): void => {
 
     expect(messages).toEqual([
       '§atranslated:#62',
-      '§atranslated:#64',
-      '§6translated:#65',
+      '§etranslated:#64',
+      '§etranslated:#65',
       '§atranslated:#62',
-      '§atranslated:#64'
+      '§etranslated:#64'
     ]);
   });
 

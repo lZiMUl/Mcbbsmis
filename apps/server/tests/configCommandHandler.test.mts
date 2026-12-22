@@ -67,10 +67,10 @@ describe('handleConfigCommand', (): void => {
 
     expect(messages).toEqual([
       '§6translated:#44',
-      '§atranslated:#48',
+      '§6translated:#48',
       '§6translated:#49',
-      '§btranslated:#45',
-      '§atranslated:#50',
+      '§6translated:#45',
+      '§6translated:#50',
       '§6translated:#51'
     ]);
     expect(service.listDanmaku()).toEqual([]);
@@ -83,10 +83,10 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('user list', context, service);
 
     expect(messages).toEqual([
-      '§atranslated:#52',
+      '§btranslated:#52',
       '§btranslated:#47',
-      '§atranslated:#54',
-      '§6translated:#46'
+      '§btranslated:#54',
+      '§btranslated:#46'
     ]);
     expect(service.listUsers()).toEqual([]);
   });
@@ -111,11 +111,11 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias list', context, service, aliasService);
 
     expect(messages).toEqual([
-      '§6translated:#68',
-      '§atranslated:#70',
-      '§btranslated:#69',
-      '§atranslated:#72',
-      '§6translated:#68'
+      '§dtranslated:#68',
+      '§dtranslated:#70',
+      '§dtranslated:#69',
+      '§dtranslated:#72',
+      '§dtranslated:#68'
     ]);
     expect(aliasService.list()).toEqual([]);
   });
@@ -131,14 +131,14 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias remove missing', context, service, aliasService);
 
     expect(messages).toEqual([
-      '§atranslated:#70',
-      '§6translated:#71',
-      '§6translated:#74',
-      '§6translated:#75',
+      '§dtranslated:#70',
+      '§dtranslated:#71',
+      '§dtranslated:#74',
+      '§dtranslated:#75',
       '§ctranslated:#67translated:#78',
       '§ctranslated:#67translated:#78',
       '§ctranslated:#67translated:#78',
-      '§6translated:#73'
+      '§dtranslated:#73'
     ]);
   });
 
@@ -151,12 +151,12 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias add config a6', context, service, aliasService);
 
     expect(messages).toEqual([
-      '§atranslated:#70',
-      '§atranslated:#70',
-      '§atranslated:#70',
-      '§atranslated:#70',
-      '§atranslated:#70',
-      '§6translated:#77'
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#70',
+      '§dtranslated:#77'
     ]);
     expect(aliasService.list()).toHaveLength(5);
   });
