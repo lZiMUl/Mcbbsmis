@@ -11,13 +11,10 @@ import { getErrorMessage } from '../plugin/pluginError';
 
 function formatMessage(key: string, ...values: Array<string | number>): string {
   let message: string = Config.LANGUAGE.translate(key);
-  for (const value of values) {
-    message = message.replace('%s', String(value));
-  }
   if (isCommandUsageMessage(key)) {
     message = `${message}${Config.LANGUAGE.translate(COMMAND_USAGE_SUFFIX_KEY)}`;
   }
-  return colorizeCommandMessage(key, message);
+  return colorizeCommandMessage(key, message, values);
 }
 
 function sendMessage(

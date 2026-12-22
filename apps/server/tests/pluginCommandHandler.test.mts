@@ -105,10 +105,10 @@ describe('handlePluginCommand', (): void => {
     await handlePluginCommand('enabled demo', context, loader);
 
     expect(sentMessages).toEqual([
-      '§2reloaded:1,1,0,0',
-      '§3plugins:1:demo@1.0.0 [enabled]',
-      '§5disabled:demo',
-      '§fenabled:demo'
+      '§2reloaded:§b1§2,§b1§2,§b0§2,§b0§2',
+      '§3plugins:§e1§3:§edemo@1.0.0 [enabled]§3',
+      '§5disabled:§bdemo§5',
+      '§fenabled:§edemo§f'
     ]);
   });
 
@@ -121,10 +121,10 @@ describe('handlePluginCommand', (): void => {
     await handlePluginCommand(null, context, loader);
 
     expect(sentMessages).toEqual([
-      '§5disabled:demo',
-      '§fenabled:demo',
+      '§5disabled:§bdemo§5',
+      '§fenabled:§edemo§f',
       '§cusage (suffix)',
-      '§cmissing:unknown',
+      '§cmissing:§eunknown§c',
       '§cusage (suffix)',
       '§cusage (suffix)'
     ]);
