@@ -8,7 +8,7 @@ import type { IOptionsGenerator } from '../interfaces/IOptionsGenerator';
 import type { IProfile } from '../interfaces/IProfile';
 import type { TChoice } from '../types/TChoice';
 import type { TLogSeparator } from '../types/TLogSeparator';
-import App from '../index';
+import App from '../app';
 import OptionsUtils from './options';
 import ProfileManager from './profileManager';
 
