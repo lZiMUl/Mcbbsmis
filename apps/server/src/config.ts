@@ -1,5 +1,4 @@
 import { name, version } from '../../../package.json';
-import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -11,6 +10,11 @@ import type { INetworkUrl } from './interfaces/INetworkUrl';
 import BaseUtils from './utils/base';
 import InitUtils from './utils/init';
 import LanguageUtils from './utils/language';
+import {
+  CONFIG_ROOT_PATH as SHARED_CONFIG_ROOT_PATH,
+  PROFILES_DIR_PATH as SHARED_PROFILES_DIR_PATH,
+  USER_HOME_PATH as SHARED_USER_HOME_PATH
+} from './utils/paths';
 import ProfileManagerUtils from './utils/profileManager';
 import EmojiUtils from './utils/emoji';
 import { LOGGER } from './utils/logger';
@@ -35,20 +39,13 @@ class Config {
     __dirname,
     '../../..'
   );
-  public static readonly USER_HOME_PATH: string = homedir();
-  public static readonly CONFIG_ROOT_PATH: string = join(
-    Config.USER_HOME_PATH,
-    '.config',
-    'mcbbsmis'
-  );
+  public static readonly USER_HOME_PATH: string = SHARED_USER_HOME_PATH;
+  public static readonly CONFIG_ROOT_PATH: string = SHARED_CONFIG_ROOT_PATH;
   public static readonly PROFILES_FILE_PATH: string = join(
     Config.CONFIG_ROOT_PATH,
     'profiles.json'
   );
-  public static readonly PROFILES_DIR_PATH: string = join(
-    Config.CONFIG_ROOT_PATH,
-    'profiles'
-  );
+  public static readonly PROFILES_DIR_PATH: string = SHARED_PROFILES_DIR_PATH;
   public static readonly COOKIES_DIR_PATH: string = join(
     Config.CONFIG_ROOT_PATH,
     'cookies'

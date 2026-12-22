@@ -9,19 +9,29 @@ import { ELanguage } from '../enums/ELanguage';
 import type { IGlobalConfig } from '../interfaces/IGlobalConfig';
 import InitUtils from './init';
 import ProfileManager from './profileManager';
-import Config from '../config';
+import {
+  CONFIG_ROOT_PATH as SHARED_CONFIG_ROOT_PATH,
+  PROFILES_DIR_PATH as SHARED_PROFILES_DIR_PATH
+} from './paths';
 import { LOGGER } from './logger';
 
 class LanguageConfig {
-  public static readonly CONFIG_ROOT_PATH: string = Config.CONFIG_ROOT_PATH;
-  public static readonly PROFILES_DIR_PATH: string = Config.PROFILES_DIR_PATH;
+  public static readonly CONFIG_ROOT_PATH: string = SHARED_CONFIG_ROOT_PATH;
+  public static readonly PROFILES_DIR_PATH: string = SHARED_PROFILES_DIR_PATH;
   public static readonly ProfileManager: ProfileManager = ProfileManager.create(
     LanguageConfig.PROFILES_DIR_PATH
   );
-  static CONFIG_FILE_PATH: string =
-    LanguageConfig.ProfileManager.getFilePathById(
+  static CONFIG_FILE_PATH: string = LanguageConfig.resolveProfilePath();
+
+  private static resolveProfilePath(): string {
+    return LanguageConfig.ProfileManager.getFilePathById(
       LanguageConfig.ProfileManager.getLastUsed
     );
+  }
+
+  public static refreshProfilePath(): void {
+    LanguageConfig.CONFIG_FILE_PATH = LanguageConfig.resolveProfilePath();
+  }
 
   public static get<
     T extends keyof IGlobalConfig,
@@ -64,7 +74,7 @@ class LanguageUtils {
   }
 
   public reload(): void {
-    LanguageConfig.CONFIG_FILE_PATH = Config.getProfilePath;
+    LanguageConfig.refreshProfilePath();
     const resources: Resource = this.loadResources();
     for (const language of Object.values(ELanguage)) {
       this.i18n.removeResourceBundle(language, 'translation');
