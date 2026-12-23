@@ -1,17 +1,17 @@
 import type { IPluginTool } from './interfaces/IPluginTool';
-import type { TPluginHook } from './types/TPluginHook';
+import type { IPluginContext } from './interfaces/IPluginContext';
 
 /**
- * Base class for Mcbbsmis plugins.
+ * Contract for Mcbbsmis plugins.
  *
- * Plugins extend this class and implement the lifecycle hooks they need.
+ * Plugins implement this interface and implement the lifecycle hooks they need.
  * The host instantiates the exported class and invokes the hooks with an
  * {@link IPluginContext}.
  */
-export class Plugin {
-  declare public tools?: IPluginTool[];
-  declare public onLoad?: TPluginHook;
-  declare public onEnable?: TPluginHook;
-  declare public onDisable?: TPluginHook;
-  declare public onUnload?: TPluginHook;
+export interface Plugin {
+  tools?: IPluginTool[];
+  onLoad?(context: IPluginContext): void | Promise<void>;
+  onEnable?(context: IPluginContext): void | Promise<void>;
+  onDisable?(context: IPluginContext): void | Promise<void>;
+  onUnload?(context: IPluginContext): void | Promise<void>;
 }

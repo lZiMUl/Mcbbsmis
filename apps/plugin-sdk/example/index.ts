@@ -1,9 +1,9 @@
-import { Plugin } from '@lzimul/mcbbsmis-plugin-sdk'
 import type {
     IListenInterceptEvent,
     IPluginContext,
     ISendDanmaku,
-    ISendInterceptEvent
+    ISendInterceptEvent,
+    Plugin
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
 type TDisposer = () => void;
@@ -24,7 +24,7 @@ const DANMAKU_REPLY_RULES: TDanmakuReplyRule[] = [
  * Demonstrates the plugin lifecycle, tool registration, send/listen
  * interception and keyword replies to incoming danmaku.
  */
-export default class MyPlugin extends Plugin {
+export default class MyPlugin implements Plugin {
     private disposeSend: TDisposer | undefined = void 0;
     private disposeListen: TDisposer | undefined = void 0;
     private disposeDanmaku: TDisposer | undefined = void 0;

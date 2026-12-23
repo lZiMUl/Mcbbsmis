@@ -1,6 +1,6 @@
 {
     "name": "@lzimul/mcbbsmis-plugin-sdk",
-    "description": "Shared plugin contracts and base class for Mcbbsmis plugins",
+    "description": "Shared plugin contracts for Mcbbsmis plugins",
     "version": "1.0.2",
     "author": {
         "name": "lZiMUl",
