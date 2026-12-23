@@ -1,6 +1,6 @@
 # Mcbbsmis Plugin SDK
 
-Shared plugin contracts and base class for Mcbbsmis plugins (`@lzimul/mcbbsmis-plugin-sdk`).
+Shared plugin contracts for Mcbbsmis plugins (`@lzimul/mcbbsmis-plugin-sdk`).
 
 ## Installation
 
@@ -11,10 +11,9 @@ npm install @lzimul/mcbbsmis-plugin-sdk
 ## Usage
 
 ```ts
-import { Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
-import type { IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
+import type { IPluginContext, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 
-export default class MyPlugin extends Plugin {
+export default class MyPlugin implements Plugin {
   onLoad(context: IPluginContext): void {
     context.logger.info(`[${context.name}] loaded`);
   }
@@ -23,7 +22,7 @@ export default class MyPlugin extends Plugin {
 
 ## Exports
 
-The package exports the `Plugin` base class together with every plugin-facing interface, type alias and enum (`IPluginContext`, `IPluginTool`, `ISendDanmaku`, `ELanguage`, and so on). See `example/README.md` for the full plugin authoring guide and `apps/server/README.md` for how plugins are loaded.
+The package exports the `Plugin` interface together with every plugin-facing interface, type alias and enum (`IPluginContext`, `IPluginTool`, `ISendDanmaku`, `ELanguage`, and so on). See `example/README.md` for the full plugin authoring guide and `apps/server/README.md` for how plugins are loaded.
 
 ## Workspace scripts
 

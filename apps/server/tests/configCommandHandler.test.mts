@@ -50,10 +50,10 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('user add', context, service);
 
     expect(messages).toEqual([
-      '§ctranslated:#43translated:#78',
-      '§ctranslated:#43translated:#78',
-      '§ctranslated:#43translated:#78',
-      '§ctranslated:#43translated:#78'
+      '§9Config §ctranslated:#43translated:#78',
+      '§9Config §ctranslated:#43translated:#78',
+      '§9Config §ctranslated:#43translated:#78',
+      '§9Config §ctranslated:#43translated:#78'
     ]);
   });
 
@@ -66,12 +66,12 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('danmaku remove bad word', context, service);
 
     expect(messages).toEqual([
-      '§6translated:#44',
-      '§6translated:#48',
-      '§6translated:#49',
-      '§6translated:#45',
-      '§6translated:#50',
-      '§6translated:#51'
+      '§9Config §6translated:#44',
+      '§9Config §6translated:#48',
+      '§9Config §6translated:#49',
+      '§9Config §6translated:#45',
+      '§9Config §6translated:#50',
+      '§9Config §6translated:#51'
     ]);
     expect(service.listDanmaku()).toEqual([]);
   });
@@ -83,10 +83,10 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('user list', context, service);
 
     expect(messages).toEqual([
-      '§btranslated:#52',
-      '§btranslated:#47',
-      '§btranslated:#54',
-      '§btranslated:#46'
+      '§9Config §btranslated:#52',
+      '§9Config §btranslated:#47',
+      '§9Config §btranslated:#54',
+      '§9Config §btranslated:#46'
     ]);
     expect(service.listUsers()).toEqual([]);
   });
@@ -100,7 +100,7 @@ describe('handleConfigCommand', (): void => {
 
     handleConfigCommand('danmaku list', context, failing);
 
-    expect(messages).toEqual(['§ctranslated:#56']);
+    expect(messages).toEqual(['§9Config §ctranslated:#56']);
   });
 
   it('adds, lists, and removes custom aliases', (): void => {
@@ -111,11 +111,11 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias list', context, service, aliasService);
 
     expect(messages).toEqual([
-      '§dtranslated:#68',
-      '§dtranslated:#70',
-      '§dtranslated:#69',
-      '§dtranslated:#72',
-      '§dtranslated:#68'
+      '§9Alias §dtranslated:#68',
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#69',
+      '§9Alias §dtranslated:#72',
+      '§9Alias §dtranslated:#68'
     ]);
     expect(aliasService.list()).toEqual([]);
   });
@@ -131,14 +131,14 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias remove missing', context, service, aliasService);
 
     expect(messages).toEqual([
-      '§dtranslated:#70',
-      '§dtranslated:#71',
-      '§dtranslated:#74',
-      '§dtranslated:#75',
-      '§ctranslated:#67translated:#78',
-      '§ctranslated:#67translated:#78',
-      '§ctranslated:#67translated:#78',
-      '§dtranslated:#73'
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#71',
+      '§9Alias §dtranslated:#74',
+      '§9Alias §dtranslated:#75',
+      '§9Alias §ctranslated:#67translated:#78',
+      '§9Alias §ctranslated:#67translated:#78',
+      '§9Alias §ctranslated:#67translated:#78',
+      '§9Alias §dtranslated:#73'
     ]);
   });
 
@@ -151,12 +151,12 @@ describe('handleConfigCommand', (): void => {
     handleConfigCommand('alias add config a6', context, service, aliasService);
 
     expect(messages).toEqual([
-      '§dtranslated:#70',
-      '§dtranslated:#70',
-      '§dtranslated:#70',
-      '§dtranslated:#70',
-      '§dtranslated:#70',
-      '§dtranslated:#77'
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#70',
+      '§9Alias §dtranslated:#77'
     ]);
     expect(aliasService.list()).toHaveLength(5);
   });
@@ -170,6 +170,6 @@ describe('handleConfigCommand', (): void => {
 
     handleConfigCommand('alias list', context, service, failing);
 
-    expect(messages).toEqual(['§ctranslated:#56']);
+    expect(messages).toEqual(['§9Alias §ctranslated:#56']);
   });
 });

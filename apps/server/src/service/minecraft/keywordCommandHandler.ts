@@ -4,17 +4,23 @@ import type { IKeywordTrigger } from '../../interfaces/IKeywordTrigger';
 import {
   colorizeCommandMessage,
   COMMAND_USAGE_SUFFIX_KEY,
-  isCommandUsageMessage
+  isCommandUsageMessage,
+  withCommandLabel
 } from '../../utils/commandMessage';
 import KeywordService from '../keywordService';
 import { getErrorMessage } from '../plugin/pluginError';
+
+const KEYWORD_LABEL: string = 'Keyword';
 
 function formatMessage(key: string, ...values: Array<string | number>): string {
   let message: string = Config.LANGUAGE.translate(key);
   if (isCommandUsageMessage(key)) {
     message = `${message}${Config.LANGUAGE.translate(COMMAND_USAGE_SUFFIX_KEY)}`;
   }
-  return colorizeCommandMessage(key, message, values);
+  return withCommandLabel(
+    KEYWORD_LABEL,
+    colorizeCommandMessage(key, message, values)
+  );
 }
 
 function sendMessage(

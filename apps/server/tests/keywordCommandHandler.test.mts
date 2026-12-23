@@ -47,11 +47,11 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('remove', context, service);
 
     expect(messages).toEqual([
-      '§ctranslated:#59translated:#78',
-      '§ctranslated:#59translated:#78',
-      '§ctranslated:#59translated:#78',
-      '§ctranslated:#59translated:#78',
-      '§ctranslated:#59translated:#78'
+      '§9Keyword §ctranslated:#59translated:#78',
+      '§9Keyword §ctranslated:#59translated:#78',
+      '§9Keyword §ctranslated:#59translated:#78',
+      '§9Keyword §ctranslated:#59translated:#78',
+      '§9Keyword §ctranslated:#59translated:#78'
     ]);
   });
 
@@ -62,10 +62,10 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('list', context, service);
 
     expect(messages).toEqual([
-      '§9translated:#60',
-      '§atranslated:#62',
-      '§atranslated:#62',
-      '§9translated:#61'
+      '§9Keyword §9translated:#60',
+      '§9Keyword §atranslated:#62',
+      '§9Keyword §atranslated:#62',
+      '§9Keyword §9translated:#61'
     ]);
     expect(service.list()).toEqual([
       { keyword: 'hello', action: 'say hi' },
@@ -77,7 +77,10 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('add Hello greet', context, service);
     handleKeywordCommand('add hello other', context, service);
 
-    expect(messages).toEqual(['§atranslated:#62', '§atranslated:#63']);
+    expect(messages).toEqual([
+      '§9Keyword §atranslated:#62',
+      '§9Keyword §atranslated:#63'
+    ]);
   });
 
   it('removes keywords with aliases and reports missing ones', (): void => {
@@ -88,11 +91,11 @@ describe('handleKeywordCommand', (): void => {
     handleKeywordCommand('delete world', context, service);
 
     expect(messages).toEqual([
-      '§atranslated:#62',
-      '§etranslated:#64',
-      '§etranslated:#65',
-      '§atranslated:#62',
-      '§etranslated:#64'
+      '§9Keyword §atranslated:#62',
+      '§9Keyword §etranslated:#64',
+      '§9Keyword §etranslated:#65',
+      '§9Keyword §atranslated:#62',
+      '§9Keyword §etranslated:#64'
     ]);
   });
 
@@ -105,6 +108,6 @@ describe('handleKeywordCommand', (): void => {
 
     handleKeywordCommand('list', context, failing);
 
-    expect(messages).toEqual(['§ctranslated:#66']);
+    expect(messages).toEqual(['§9Keyword §ctranslated:#66']);
   });
 });
