@@ -22,11 +22,11 @@ The entry module can use ESM or CommonJS syntax. It must export a `Plugin` class
 import type { IPluginContext, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 
 export default class ExamplePlugin implements Plugin {
-  onLoad(context: IPluginContext): void {
+  public onLoad(context: IPluginContext): void {
     context.logger.info('loaded');
   }
 
-  onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginContext): void {
     context.tools.register({
       name: 'example.ping',
       description: 'Return pong',
@@ -34,8 +34,8 @@ export default class ExamplePlugin implements Plugin {
     });
   }
 
-  onDisable(context: IPluginContext): void {}
-  onUnload(context: IPluginContext): void {}
+  public onDisable(context: IPluginContext): void {}
+  public onUnload(context: IPluginContext): void {}
 }
 ```
 
@@ -53,7 +53,7 @@ The plugin context exposes four capability groups: `tools`, `intercept`, `danmak
 
 ```ts
 export default class Plugin {
-  onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginContext): void {
     context.intercept.send(event => {
       if (event.target === 'message' && event.content.includes('secret')) {
         return { cancel: true };
@@ -82,7 +82,7 @@ export default class Plugin {
 
 ```ts
 export default class Plugin {
-  onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginContext): void {
     context.danmaku.on(danmaku => {
       context.logger.info(`${danmaku.uname}: ${danmaku.danmu}`);
     });
@@ -100,7 +100,7 @@ export default class Plugin {
 
 ```ts
 export default class Plugin {
-  onLoad(context: IPluginContext): void {
+  public onLoad(context: IPluginContext): void {
     context.configs.danmaku.add('blocked word');
     context.configs.user.add('spammer');
     context.tools.register({
