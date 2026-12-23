@@ -1,5 +1,5 @@
 import { EMinecraftColor } from '../enums/EMinecraftColor';
-import { minecraftColor } from './minecraftColor';
+import { minecraftColor, minecraftTemplate } from './minecraftColor';
 
 export const COMMAND_USAGE_SUFFIX_KEY: string = '#78';
 
@@ -123,6 +123,11 @@ function resolveBaseColor(key: string): EMinecraftColor {
 
 function resolveContentColor(key: string): EMinecraftColor {
   return SUBCOMMAND_CONTENT_COLORS.get(key) ?? EMinecraftColor.YELLOW;
+}
+
+export function withCommandLabel(label: string, message: string): string {
+  const prefix: string = minecraftTemplate(`%c${label} `, EMinecraftColor.BLUE);
+  return `${prefix}${message}`;
 }
 
 export function isCommandUsageMessage(key: string): boolean {

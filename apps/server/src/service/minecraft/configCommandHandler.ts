@@ -5,26 +5,35 @@ import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
 import {
   colorizeCommandMessage,
   COMMAND_USAGE_SUFFIX_KEY,
-  isCommandUsageMessage
+  isCommandUsageMessage,
+  withCommandLabel
 } from '../../utils/commandMessage';
 import AliasService from '../aliasService';
 import BlacklistService from '../blacklistService';
 import { getErrorMessage } from '../plugin/pluginError';
 
-function formatMessage(key: string, ...values: Array<string | number>): string {
+const CONFIG_LABEL: string = 'Config';
+const ALIAS_LABEL: string = 'Alias';
+
+function formatMessage(
+  label: string,
+  key: string,
+  ...values: Array<string | number>
+): string {
   let message: string = Config.LANGUAGE.translate(key);
   if (isCommandUsageMessage(key)) {
     message = `${message}${Config.LANGUAGE.translate(COMMAND_USAGE_SUFFIX_KEY)}`;
   }
-  return colorizeCommandMessage(key, message, values);
+  return withCommandLabel(label, colorizeCommandMessage(key, message, values));
 }
 
 function sendMessage(
   context: IChatCommandContext,
+  label: string,
   key: string,
   ...values: Array<string | number>
 ): void {
-  context.sendMessage(formatMessage(key, ...values));
+  context.sendMessage(formatMessage(label, key, ...values));
 }
 
 function handleDanmakuCommand(
@@ -37,21 +46,27 @@ function handleDanmakuCommand(
     case 'list': {
       const values: string[] = service.listDanmaku();
       if (values.length === 0) {
-        sendMessage(context, '#44');
+        sendMessage(context, CONFIG_LABEL, '#44');
         break;
       }
-      sendMessage(context, '#45', values.length, values.join(', '));
+      sendMessage(
+        context,
+        CONFIG_LABEL,
+        '#45',
+        values.length,
+        values.join(', ')
+      );
       break;
     }
     case 'add': {
       if (value.length === 0) {
-        sendMessage(context, '#43');
+        sendMessage(context, CONFIG_LABEL, '#43');
         break;
       }
       if (service.addDanmaku(value)) {
-        sendMessage(context, '#48', value);
+        sendMessage(context, CONFIG_LABEL, '#48', value);
       } else {
-        sendMessage(context, '#49', value);
+        sendMessage(context, CONFIG_LABEL, '#49', value);
       }
       break;
     }
@@ -59,18 +74,18 @@ function handleDanmakuCommand(
     case 'del':
     case 'delete': {
       if (value.length === 0) {
-        sendMessage(context, '#43');
+        sendMessage(context, CONFIG_LABEL, '#43');
         break;
       }
       if (service.removeDanmaku(value)) {
-        sendMessage(context, '#50', value);
+        sendMessage(context, CONFIG_LABEL, '#50', value);
       } else {
-        sendMessage(context, '#51', value);
+        sendMessage(context, CONFIG_LABEL, '#51', value);
       }
       break;
     }
     default: {
-      sendMessage(context, '#43');
+      sendMessage(context, CONFIG_LABEL, '#43');
     }
   }
 }
@@ -85,21 +100,27 @@ function handleUserCommand(
     case 'list': {
       const values: string[] = service.listUsers();
       if (values.length === 0) {
-        sendMessage(context, '#46');
+        sendMessage(context, CONFIG_LABEL, '#46');
         break;
       }
-      sendMessage(context, '#47', values.length, values.join(', '));
+      sendMessage(
+        context,
+        CONFIG_LABEL,
+        '#47',
+        values.length,
+        values.join(', ')
+      );
       break;
     }
     case 'add': {
       if (value.length === 0) {
-        sendMessage(context, '#43');
+        sendMessage(context, CONFIG_LABEL, '#43');
         break;
       }
       if (service.addUser(value)) {
-        sendMessage(context, '#52', value);
+        sendMessage(context, CONFIG_LABEL, '#52', value);
       } else {
-        sendMessage(context, '#53', value);
+        sendMessage(context, CONFIG_LABEL, '#53', value);
       }
       break;
     }
@@ -107,18 +128,18 @@ function handleUserCommand(
     case 'del':
     case 'delete': {
       if (value.length === 0) {
-        sendMessage(context, '#43');
+        sendMessage(context, CONFIG_LABEL, '#43');
         break;
       }
       if (service.removeUser(value)) {
-        sendMessage(context, '#54', value);
+        sendMessage(context, CONFIG_LABEL, '#54', value);
       } else {
-        sendMessage(context, '#55', value);
+        sendMessage(context, CONFIG_LABEL, '#55', value);
       }
       break;
     }
     default: {
-      sendMessage(context, '#43');
+      sendMessage(context, CONFIG_LABEL, '#43');
     }
   }
 }
@@ -133,11 +154,12 @@ function handleAliasCommand(
     case 'list': {
       const values: IAliasEntry[] = service.list();
       if (values.length === 0) {
-        sendMessage(context, '#68');
+        sendMessage(context, ALIAS_LABEL, '#68');
         break;
       }
       sendMessage(
         context,
+        ALIAS_LABEL,
         '#69',
         values.length,
         values
@@ -156,32 +178,32 @@ function handleAliasCommand(
       const command: string = parts[0] ?? '';
       const alias: string = parts[1] ?? '';
       if (command.length === 0 || alias.length === 0) {
-        sendMessage(context, '#67');
+        sendMessage(context, ALIAS_LABEL, '#67');
         break;
       }
       switch (service.add(command, alias)) {
         case EAliasAddResult.ADDED: {
-          sendMessage(context, '#70', alias, command);
+          sendMessage(context, ALIAS_LABEL, '#70', alias, command);
           break;
         }
         case EAliasAddResult.DUPLICATE: {
-          sendMessage(context, '#71', alias);
+          sendMessage(context, ALIAS_LABEL, '#71', alias);
           break;
         }
         case EAliasAddResult.UNKNOWN_COMMAND: {
-          sendMessage(context, '#74', command);
+          sendMessage(context, ALIAS_LABEL, '#74', command);
           break;
         }
         case EAliasAddResult.RESERVED: {
-          sendMessage(context, '#75', alias);
+          sendMessage(context, ALIAS_LABEL, '#75', alias);
           break;
         }
         case EAliasAddResult.LIMIT_REACHED: {
-          sendMessage(context, '#77', AliasService.MAX_ALIASES);
+          sendMessage(context, ALIAS_LABEL, '#77', AliasService.MAX_ALIASES);
           break;
         }
         default: {
-          sendMessage(context, '#67');
+          sendMessage(context, ALIAS_LABEL, '#67');
         }
       }
       break;
@@ -189,20 +211,24 @@ function handleAliasCommand(
     case 'remove': {
       const alias: string = value.trim();
       if (alias.length === 0) {
-        sendMessage(context, '#67');
+        sendMessage(context, ALIAS_LABEL, '#67');
         break;
       }
       if (service.remove(alias)) {
-        sendMessage(context, '#72', alias);
+        sendMessage(context, ALIAS_LABEL, '#72', alias);
       } else {
-        sendMessage(context, '#73', alias);
+        sendMessage(context, ALIAS_LABEL, '#73', alias);
       }
       break;
     }
     default: {
-      sendMessage(context, '#67');
+      sendMessage(context, ALIAS_LABEL, '#67');
     }
   }
+}
+
+function isAliasCategory(category: string): boolean {
+  return category === 'alias' || category === 'aliases';
 }
 
 export function handleConfigCommand(
@@ -237,10 +263,13 @@ export function handleConfigCommand(
         break;
       }
       default: {
-        sendMessage(context, '#43');
+        sendMessage(context, CONFIG_LABEL, '#43');
       }
     }
   } catch (error: unknown) {
-    sendMessage(context, '#56', getErrorMessage(error));
+    const label: string = isAliasCategory(category)
+      ? ALIAS_LABEL
+      : CONFIG_LABEL;
+    sendMessage(context, label, '#56', getErrorMessage(error));
   }
 }
