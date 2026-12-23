@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { ELanguage, Plugin } from '../src/index';
+import { ELanguage } from '../src/index';
+import type { Plugin } from '../src/index';
 
-class TestPlugin extends Plugin {
+class TestPlugin implements Plugin {
   public onLoad(): void {
     return;
   }
@@ -14,9 +15,9 @@ describe('Plugin SDK', (): void => {
     expect(ELanguage.ZH_CN).toBe('zh_CN');
   });
 
-  it('should provide an extendable Plugin base class', (): void => {
+  it('should provide a Plugin interface contract', (): void => {
     const instance: TestPlugin = new TestPlugin();
-    expect(instance).toBeInstanceOf(Plugin);
+    expect(instance).toBeInstanceOf(TestPlugin);
     expect(typeof instance.onLoad).toBe('function');
   });
 });

@@ -1,3 +1,11 @@
+## [1.5.4] - 2026-12-22
+
+feat(app): plugin contract interface and command reply labels
+
+- Change the plugin SDK contract from an exported `Plugin` class to an `export interface Plugin`; plugins now use `import type { Plugin }` with `implements Plugin`
+- Add blue labels to `$config` (including user and danmaku blacklists), `$config alias`, `$plugin` and `$keyword` replies: `Config`, `Alias`, `Plugin` and `Keyword`
+- Bump production template versions: `templates/productions/cli` to `1.5.4` and `templates/productions/plugin-sdk` to `1.0.3`
+
 ## [1.5.3] - 2026-12-22
 
 fix(server): startup circular dependency crash

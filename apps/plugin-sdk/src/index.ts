@@ -1,4 +1,4 @@
-export * from './Plugin';
+export type * from './Plugin';
 export * from './enums/ELanguage';
 export * from './interfaces/IConfigurationTemplate';
 export * from './interfaces/ICrossPlatformOptions';

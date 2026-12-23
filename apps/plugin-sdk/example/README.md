@@ -16,18 +16,17 @@ Each plugin directory contains a `manifest.json`:
 
 Plugins are written in TypeScript. Native type stripping handles erasable syntax directly, and plugins that use non-erasable TypeScript syntax such as `enum` are transformed through `jiti`. No build step is required.
 
-The entry module can use ESM or CommonJS syntax. It must export a `Plugin` class (a default export or a named `Plugin` export). Plugins author against the `@lzimul/mcbbsmis-plugin-sdk` SDK, which provides the `Plugin` base class and all plugin contracts:
+The entry module can use ESM or CommonJS syntax. It must export a `Plugin` class (a default export or a named `Plugin` export). Plugins author against the `@lzimul/mcbbsmis-plugin-sdk` SDK, which provides the `Plugin` interface and all plugin contracts:
 
 ```ts
-import { Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
-import type { IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
+import type { IPluginContext, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 
-export default class ExamplePlugin extends Plugin {
-  onLoad(context: IPluginContext): void {
+export default class ExamplePlugin implements Plugin {
+  public onLoad(context: IPluginContext): void {
     context.logger.info('loaded');
   }
 
-  onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginContext): void {
     context.tools.register({
       name: 'example.ping',
       description: 'Return pong',
@@ -35,12 +34,12 @@ export default class ExamplePlugin extends Plugin {
     });
   }
 
-  onDisable(context: IPluginContext): void {}
-  onUnload(context: IPluginContext): void {}
+  public onDisable(context: IPluginContext): void {}
+  public onUnload(context: IPluginContext): void {}
 }
 ```
 
-The loader instantiates the exported class without constructor arguments and invokes the lifecycle hooks with the instance as `this`. TypeScript plugins are loaded directly without a build step: use `export default class MyPlugin extends Plugin` or a named `export class Plugin extends Plugin` as shown above. CommonJS plugins remain supported (`exports.Plugin = class Plugin { ... }`).
+The loader instantiates the exported class without constructor arguments and invokes the lifecycle hooks with the instance as `this`. TypeScript plugins are loaded directly without a build step: use `export default class MyPlugin implements Plugin` or a named `Plugin` export of a class implementing the `Plugin` interface as shown above. CommonJS plugins remain supported (`exports.Plugin = class Plugin { ... }`).
 
 Tools can also be declared as a `tools` array on the plugin instance. Tools are removed automatically when a plugin is disabled, reloaded, or unloaded.
 
@@ -54,7 +53,7 @@ The plugin context exposes four capability groups: `tools`, `intercept`, `danmak
 
 ```ts
 export default class Plugin {
-  onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginContext): void {
     context.intercept.send(event => {
       if (event.target === 'message' && event.content.includes('secret')) {
         return { cancel: true };
@@ -83,7 +82,7 @@ export default class Plugin {
 
 ```ts
 export default class Plugin {
-  onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginContext): void {
     context.danmaku.on(danmaku => {
       context.logger.info(`${danmaku.uname}: ${danmaku.danmu}`);
     });
@@ -101,7 +100,7 @@ export default class Plugin {
 
 ```ts
 export default class Plugin {
-  onLoad(context: IPluginContext): void {
+  public onLoad(context: IPluginContext): void {
     context.configs.danmaku.add('blocked word');
     context.configs.user.add('spammer');
     context.tools.register({
