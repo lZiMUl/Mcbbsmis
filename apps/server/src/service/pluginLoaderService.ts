@@ -1,13 +1,13 @@
 import Config from '../config';
 import { EPluginStatus } from '../enums/EPluginStatus';
 import type { ILoadedPlugin } from '../interfaces/ILoadedPlugin';
-import type { IPluginContext } from '../interfaces/IPluginContext';
 import type { IPluginDescriptor } from '../interfaces/IPluginDescriptor';
 import type { IPluginDiscoveryResult } from '../interfaces/IPluginDiscoveryResult';
 import type { IPluginLogger } from '../interfaces/IPluginLogger';
 import type { IPluginModule } from '../interfaces/IPluginModule';
 import type { IPluginRecord } from '../interfaces/IPluginRecord';
 import type { IPluginReloadResult } from '../interfaces/IPluginReloadResult';
+import type { IPluginRuntimeContext } from '../interfaces/IPluginRuntimeContext';
 import type { IPluginState } from '../interfaces/IPluginState';
 import type { TPluginHook } from '../types/TPluginHook';
 import { LOGGER } from '../utils/logger';
@@ -17,6 +17,7 @@ import { discoverPlugins } from './plugin/pluginDiscovery';
 import { getErrorMessage } from './plugin/pluginError';
 import { loadPluginModule } from './plugin/pluginModuleLoader';
 import { loadPluginState, savePluginState } from './plugin/pluginStateStore';
+import PluginCommandService from './pluginCommandService';
 import PluginRuntimeService from './pluginRuntimeService';
 import ToolService from './toolService';
 
@@ -50,6 +51,7 @@ class PluginLoaderService {
   private readonly toolService: ToolService;
   private readonly runtimeService: PluginRuntimeService;
   private readonly blacklistService: BlacklistService;
+  private readonly commandService: PluginCommandService;
   private readonly records: Map<string, IPluginRecord> = new Map();
   private readonly loadedPlugins: Map<string, ILoadedPlugin> = new Map();
   private state: IPluginState = { disabled: [] };
@@ -59,13 +61,15 @@ class PluginLoaderService {
     stateFilePath: string = Config.PLUGINS_STATE_FILE_PATH,
     toolService: ToolService = new ToolService(),
     runtimeService: PluginRuntimeService = PluginRuntimeService.getInstance(),
-    blacklistService: BlacklistService = BlacklistService.getInstance()
+    blacklistService: BlacklistService = BlacklistService.getInstance(),
+    commandService: PluginCommandService = PluginCommandService.getInstance()
   ) {
     this.pluginsDirPath = pluginsDirPath;
     this.stateFilePath = stateFilePath;
     this.toolService = toolService;
     this.runtimeService = runtimeService;
     this.blacklistService = blacklistService;
+    this.commandService = commandService;
   }
 
   public static getInstance(): PluginLoaderService {
@@ -231,6 +235,10 @@ class PluginLoaderService {
     return this.toolService;
   }
 
+  public getCommandService(): PluginCommandService {
+    return this.commandService;
+  }
+
   public executeTool(name: string, input: unknown): Promise<unknown> {
     return this.toolService.execute(name, input);
   }
@@ -268,6 +276,7 @@ class PluginLoaderService {
     if (!loaded) {
       this.toolService.unregisterOwner(pluginName);
       this.runtimeService.unregisterOwner(pluginName);
+      this.commandService.unregisterOwner(pluginName);
       return;
     }
 
@@ -276,6 +285,7 @@ class PluginLoaderService {
     await this.invokeLifecycleHook('onUnload', loaded, pluginName);
     this.toolService.unregisterOwner(pluginName);
     this.runtimeService.unregisterOwner(pluginName);
+    this.commandService.unregisterOwner(pluginName);
   }
 
   private async invokeLifecycleHook(
@@ -302,7 +312,7 @@ class PluginLoaderService {
     }
 
     const pluginModule: IPluginModule = await loadPluginModule(descriptor);
-    const context: IPluginContext = {
+    const context: IPluginRuntimeContext = {
       name: descriptor.name,
       version: descriptor.version,
       rootPath: descriptor.rootPath,
@@ -310,7 +320,11 @@ class PluginLoaderService {
       tools: this.toolService.createScopedRegistry(descriptor.name),
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
       danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
-      configs: createPluginConfigsApi(this.blacklistService)
+      configs: createPluginConfigsApi(this.blacklistService),
+      command: this.commandService.createScopedRegistry(descriptor.name, {
+        description: descriptor.description,
+        version: descriptor.version
+      })
     };
 
     try {
@@ -328,6 +342,7 @@ class PluginLoaderService {
     } catch (error: unknown) {
       this.toolService.unregisterOwner(descriptor.name);
       this.runtimeService.unregisterOwner(descriptor.name);
+      this.commandService.unregisterOwner(descriptor.name);
       if (pluginModule.onUnload) {
         try {
           await pluginModule.onUnload(context);

@@ -284,7 +284,7 @@ function stagePluginSdk(stagingDirectory: string): void {
       skippedRootEntries: []
     },
     {
-      source: 'apps/plugin-sdk/README.md',
+      source: 'templates/productions/plugin-sdk/README.md',
       destination: 'README.md',
       optional: false,
       skippedRootEntries: []

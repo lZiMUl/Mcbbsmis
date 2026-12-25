@@ -12,7 +12,7 @@ English | [简体中文](README_zh_cn.md)
 [![Github Issues](https://img.shields.io/github/issues/lZiMUl/Mcbbsmis?label=Issues&logo=github)](https://github.com/lZiMUl/Mcbbsmis/issues)
 [![Github Forks](https://img.shields.io/github/forks/lZiMUl/Mcbbsmis?label=Forks&logo=github)](https://github.com/lZiMUl/Mcbbsmis/network/members)
 [![Github Stars](https://img.shields.io/github/stars/lZiMUl/Mcbbsmis?label=Stars&logo=github)](https://github.com/lZiMUl/Mcbbsmis/stargazers)
-[![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/License)
+[![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/LICENSE)
 
 ## Special Thanks to All Testers
 
@@ -20,8 +20,6 @@ English | [简体中文](README_zh_cn.md)
 - [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
 - [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
 - [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
-
-### Join us in testing
 
 ## Requirements
 
@@ -32,22 +30,64 @@ English | [简体中文](README_zh_cn.md)
 
 1. Install and start Mcbbsmis with one of the following methods:
    - Global install: run `npm install -g mcbbsmis`, then use `mcbbsmis` to start the service or `mcbbsmis config` to start the configuration panel.
-   - From source: run `npm install`, then use `npm run start` to start the service or `npm run config` to start the configuration panel.
+   - From source: run `npm install`, then use `npm run start` to start the service or `npm run config` to start the configuration panel (server API and Next.js client).
 2. Enter a Minecraft world (cheats must be enabled), open chat, paste the connection command and press Enter.
 3. Type `$send <message>` to send a danmaku.
 4. Open BiliBili and enter your live room to view the danmaku.
 5. If you encounter an error, report it on GitHub: [Report an issue](https://github.com/lZiMUl/Mcbbsmis/issues).
-6. You're all set.
+
+## Workspace Layout
+
+This repository is an npm workspaces monorepo driven by Turborepo:
+
+- `apps/server`: server runtime for Minecraft/BiliBili synchronization, chat commands, the configuration panel API, and plugin loading/runtime.
+- `apps/client`: Next.js configuration panel (React + TypeScript).
+- `apps/plugin-sdk`: plugin SDK (`@lzimul/mcbbsmis-plugin-sdk`) and a complete plugin example in `apps/plugin-sdk/example`.
+- `packages/typescript-config`: shared TypeScript configuration.
+
+Run workspace-wide scripts from the repository root: `npm run dev`, `npm run config`, `npm run build`, `npm run start`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run typedoc` and `npm run deployment`. Workspace-specific scripts are documented in each workspace README.
+
+## Documentation
+
+- [Server](apps/server/README.md)
+- [Configuration panel client](apps/client/README.md)
+- [Plugin SDK](apps/plugin-sdk/README.md)
+- [Plugin authoring guide and example](apps/plugin-sdk/example/README.md)
 
 ## Basic Commands
 
-- `$help`: show help.
+- `$help`: show available commands.
 - `$send <message>`: send a danmaku.
 - `$config <danmaku|user|alias> <add|remove|list> [value]`: manage the danmaku blacklist, user blacklist and command aliases.
 - `$keyword <add|remove|list> [value]`: manage keyword-triggered events.
 - `$plugin <reload|list|disabled <name>|enabled <name>>`: manage plugins.
-- Built-in aliases: `$h`/`$s`/`$c`/`$k`/`$p`; custom aliases are managed with `$config alias <add|remove|list>` (up to 5).
+- Built-in aliases: `$h` = `$help`, `$s` = `$send`, `$c` = `$config`, `$k` = `$keyword`, `$p` = `$plugin`. Custom aliases are managed with `$config alias <add|remove|list>` (up to 5).
+
+In-game `$help` uses a unified `$command <usage> - description` format for built-in commands, for example:
+
+```text
+$help - show available commands
+$send <message> - send a danmaku
+$config <danmaku | user | alias> <add | remove | list> [value] - Config command
+$keyword <add | remove | list> [value] - Keyword command
+$plugin <reload | list | disabled <name> | enabled <name>> - Plugin command
+Built-in aliases: $h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin
+```
+
+Custom plugin commands are listed after the built-ins without bold as `$name - (plugin@version) [description]`.
 
 ## Plugins
 
-Plugins live in the user plugin directory `~/.local/share/mcbbsmis/plugins` (Windows: `%USERPROFILE%\.local\share\mcbbsmis\plugins`; nested directories are supported), and the loader recursively discovers each plugin's `manifest.json`. `manifest.json` requires `name` (string), `description` (string) and `version` (number[]); the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript and loaded directly without a build step; plugins that use non-erasable TypeScript syntax such as `enum` are transformed with `jiti`. Plugin authoring uses the `@lzimul/mcbbsmis-plugin-sdk` SDK, which provides the `Plugin` base class and plugin contracts; a complete example lives in [`apps/plugin-sdk/example`](apps/plugin-sdk/example). Plugins can use the `onLoad`, `onEnable`, `onDisable` and `onUnload` lifecycle hooks and extend capabilities through `context.tools`, `context.intercept`, `context.danmaku` and `context.configs`. Incoming danmaku delivered to `context.danmaku.on` has already passed the configured danmaku and user blacklists, and loaded plugins are logged at startup and after `$plugin reload`. See [`apps/plugin-sdk/example/README.md`](apps/plugin-sdk/example/README.md) for details.
+Plugins live in the user plugin directory `~/.local/share/mcbbsmis/plugins` (Windows: `%USERPROFILE%\.local\share\mcbbsmis\plugins`; nested directories are supported), and the loader recursively discovers each plugin's `manifest.json`. `manifest.json` requires `name` (string), `description` (string) and `version` (non-empty number array); the entry defaults to `index.ts` and can be overridden with `entry`. Plugins are written in TypeScript and loaded directly without a build step; plugins that use non-erasable TypeScript syntax such as `enum` are transformed with `jiti`.
+
+Plugin authoring uses the `@lzimul/mcbbsmis-plugin-sdk` SDK: `Plugin` is a runtime base class and `IPlugin` is the plugin contract interface. A complete example lives in [`apps/plugin-sdk/example`](apps/plugin-sdk/example). Plugins can use the `onLoad`, `onEnable`, `onDisable` and `onUnload` lifecycle hooks and extend capabilities through `context.tools`, `context.intercept`, `context.danmaku` and `context.configs`. Plugin commands are declared with `new Command('name')...register(context)` and `unregister(context)`; reserved command names (`help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p`) are rejected, which marks only that plugin as failed without terminating the server. Incoming danmaku delivered to `context.danmaku.on` has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after `$plugin reload`. See [`apps/plugin-sdk/example/README.md`](apps/plugin-sdk/example/README.md) for details.
+
+## Configuration and Data
+
+Runtime data lives under the user home directory:
+
+- `~/.config/mcbbsmis/`: profile configuration (`profiles.json`, `profiles/`), cookies, `plugins.json`, `blacklist.json`, `keywords.json` and `aliases.json`.
+- `~/.local/share/mcbbsmis/plugins/`: runtime plugin directory.
+- `~/.local/state/mcbbsmis/logs/`: server and client log files.
+
+`LOG_DIR`, `LOG_LEVEL`, `MCBBSMIS_CLIENT_URL` and `MCBBSMIS_API_ORIGIN` override logging, client URL and configuration panel API settings. See the [server](apps/server/README.md) and [client](apps/client/README.md) READMEs for details.

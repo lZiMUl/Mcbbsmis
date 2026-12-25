@@ -1,7 +1,8 @@
+import { Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 import type {
     IListenInterceptEvent,
-    IPluginContext,
-    Plugin
+    IPlugin,
+    IPluginContext
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
 type TDisposer = () => void;
@@ -19,7 +20,7 @@ type TUname = string | undefined
  * Demonstrates the plugin lifecycle with a simple live-room welcome: when a
  * viewer joins the Bilibili live room, send a welcome danmaku.
  */
-export default class MyPlugin implements Plugin {
+export default class MyPlugin extends Plugin implements IPlugin {
     private disposeListen: TdisposeListen = void 0;
 
     public onLoad(context: IPluginContext): void {

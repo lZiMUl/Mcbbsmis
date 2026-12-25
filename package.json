@@ -21,7 +21,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "typedoc": "turbo run typedoc",
-    "deployment": "node scripts/deployment.mts"
+    "deployment": "node scripts/deployment.mts",
+    "clean": "node scripts/clean.mts"
   },
   "devDependencies": {
     "@eslint/css": "^2.0.1",
