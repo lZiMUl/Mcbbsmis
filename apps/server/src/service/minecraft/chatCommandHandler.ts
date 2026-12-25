@@ -4,6 +4,7 @@ import Config from '../../config';
 import type { IChatCommandContext } from '../../interfaces/IChatCommandContext';
 import type { ICommandResult } from '../../interfaces/ICommandResult';
 import AliasService from '../aliasService';
+import PluginCommandService from '../pluginCommandService';
 import { handleConfigCommand } from './configCommandHandler';
 import { handleHelpCommand } from './helpCommandHandler';
 import { handleKeywordCommand } from './keywordCommandHandler';
@@ -13,8 +14,11 @@ import { handleSendCommand } from './sendCommandHandler';
 export function handleChatCommand(
   { command, content }: ICommandResult,
   bili: BiliSender,
-  context: IChatCommandContext
+  context: IChatCommandContext,
+  commandService?: PluginCommandService
 ): void {
+  const commands: PluginCommandService =
+    commandService ?? PluginCommandService.getInstance();
   switch (command) {
     case 'help': {
       handleHelpCommand(context);
@@ -54,6 +58,10 @@ export function handleChatCommand(
         handleKeywordCommand(content ?? '', context);
       } else if (aliasCommand === 'plugin') {
         void handlePluginCommand(content, context);
+      } else if (command !== null && commands.has(command)) {
+        void commands.execute(command, content, (message: string): void => {
+          context.sendMessage(message);
+        });
       } else {
         context.sendMessage(Config.LANGUAGE.translate('#20'));
       }

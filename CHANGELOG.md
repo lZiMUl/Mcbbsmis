@@ -1,3 +1,14 @@
+## [1.5.5] - 2026-12-24
+
+feat(app): plugin base class, reserved commands and unified help output
+
+- Export `Plugin` as a runtime base class again and move the plugin contract to the `IPlugin` interface; update the SDK tests, plugin examples and documentation
+- Remove the obsolete raw `context.command` registry from the public `IPluginContext`; plugin commands use `new Command(...).register(context)` and the runtime registry stays server-internal
+- Reject reserved plugin command names (`help`, `send`, `config`, `keyword`, `plugin`) and aliases (`h`, `s`, `c`, `k`, `p`) with a specific error; only that plugin fails to load with `ERROR` status while the server keeps running and other plugins still load
+- Unify `$help` built-in lines to `$command <usage> - description` with `$` prefixes and `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` aliases; render custom plugin commands non-bold as `$name - (plugin@version) [description]`
+- Optimize and update root, server, client, plugin SDK and example README documentation
+- Bump production template versions: `templates/productions/cli` to `1.5.5` and `templates/productions/plugin-sdk` to `1.0.4`
+
 ## [1.5.4] - 2026-12-22
 
 feat(app): plugin contract interface and command reply labels

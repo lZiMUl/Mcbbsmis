@@ -58,7 +58,9 @@ vi.mock('../src/service/minecraft/helpCommandHandler', () => ({
 
 import type BiliSender from 'bili-sender';
 import type { IChatCommandContext } from '../src/interfaces/IChatCommandContext';
+import type { IPluginCommandInvocation } from '../src/interfaces/IPluginCommandInvocation';
 import { handleChatCommand } from '../src/service/minecraft/chatCommandHandler';
+import PluginCommandService from '../src/service/pluginCommandService';
 
 describe('handleChatCommand', (): void => {
   let bili: BiliSender;
@@ -244,5 +246,40 @@ describe('handleChatCommand', (): void => {
 
     expect(mocks.resolveAlias).toHaveBeenCalledWith('oo');
     expect(mocks.handleSendCommand).toHaveBeenCalledWith('你好', bili, context);
+  });
+
+  it('dispatches registered plugin commands and keeps unknown commands invalid', async (): Promise<void> => {
+    const commandService: PluginCommandService = new PluginCommandService();
+    const received: IPluginCommandInvocation[] = [];
+    commandService
+      .register('demo', 'hello')
+      .option('-v, --version', 'Show version', false)
+      .subcommand('world', 'World')
+      .execute((invocation: IPluginCommandInvocation): void => {
+        received.push(invocation);
+        invocation.sendMessage('plugin reply');
+      });
+
+    handleChatCommand(
+      { identifier: '!', command: 'hello', content: 'world -v' },
+      bili,
+      context,
+      commandService
+    );
+    await Promise.resolve();
+
+    expect(received).toHaveLength(1);
+    expect(received[0]?.name).toBe('hello');
+    expect(received[0]?.options).toEqual({ v: true });
+    expect(received[0]?.subcommands).toEqual({ cmd: 'world', args: [] });
+    expect(context.sendMessage).toHaveBeenCalledWith('plugin reply');
+
+    handleChatCommand(
+      { identifier: '!', command: 'unknown', content: null },
+      bili,
+      context,
+      commandService
+    );
+    expect(context.sendMessage).toHaveBeenCalledWith('translated:#20');
   });
 });
