@@ -24,7 +24,10 @@ import { EPluginStatus } from '../src/enums/EPluginStatus';
 import type { IPluginRecord } from '../src/interfaces/IPluginRecord';
 import type { IPluginReloadResult } from '../src/interfaces/IPluginReloadResult';
 import type { IPluginToolInfo } from '../src/interfaces/IPluginToolInfo';
+import BlacklistService from '../src/service/blacklistService';
+import PluginCommandService from '../src/service/pluginCommandService';
 import PluginLoaderService from '../src/service/pluginLoaderService';
+import PluginRuntimeService from '../src/service/pluginRuntimeService';
 import ToolService from '../src/service/toolService';
 
 function writePlugin(
@@ -354,5 +357,153 @@ export default class Plugin {
     });
     await expect(loader.executeTool('enum.mode', 'x')).resolves.toBe('active');
     expect(events).toEqual(['load:active']);
+  });
+
+  it('registers plugin commands, cleans them on disable, and cleans up after load failure', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'cmd-demo'),
+      { name: 'cmd-demo', version: [1, 0, 0], description: 'Command plugin' },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onEnable(context) {
+      events.push('enable:command');
+      context.command.register('hello');
+      context.command.register('custom').description('Custom').version([2, 3, 4]);
+    }
+  }
+};
+`
+    );
+    const commandService: PluginCommandService = new PluginCommandService();
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService(),
+      new PluginRuntimeService(),
+      new BlacklistService(join(tempRoot, 'blacklist.json')),
+      commandService
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      failed: 0
+    });
+    expect(commandService.has('hello')).toBe(true);
+    expect(commandService.list()).toEqual([
+      {
+        name: 'custom',
+        description: 'Custom',
+        version: [2, 3, 4],
+        plugin: 'cmd-demo'
+      },
+      {
+        name: 'hello',
+        description: 'Command plugin',
+        version: [1, 0, 0],
+        plugin: 'cmd-demo'
+      }
+    ]);
+    expect(events).toEqual(['enable:command']);
+
+    await loader.disable('cmd-demo');
+    expect(commandService.has('hello')).toBe(false);
+    expect(commandService.has('custom')).toBe(false);
+    expect(commandService.list()).toEqual([]);
+
+    writePlugin(
+      join(pluginsDirectory, 'cmd-broken'),
+      { name: 'cmd-broken', version: [1, 0, 0], description: 'Broken' },
+      `
+module.exports = {
+  Plugin: class Plugin {
+    onEnable(context) {
+      context.command.register('ghost').description('Ghost');
+      throw new Error('enable failed');
+    }
+  }
+};
+`
+    );
+    const failedReload: IPluginReloadResult = await loader.reload();
+    expect(failedReload).toMatchObject({
+      total: 2,
+      loaded: 0,
+      failed: 1
+    });
+    expect(failedReload.errors[0]).toContain('enable failed');
+    expect(commandService.has('ghost')).toBe(false);
+    expect(commandService.list()).toEqual([]);
+  });
+
+  it('rejects reserved command names without aborting the reload', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'reserved-cmd'),
+      { name: 'reserved-cmd', version: [1, 0, 0], description: 'Reserved' },
+      `
+module.exports = {
+  Plugin: class Plugin {
+    onEnable(context) {
+      context.command.register('help');
+    }
+  }
+};
+`
+    );
+    writePlugin(
+      join(pluginsDirectory, 'valid-cmd'),
+      { name: 'valid-cmd', version: [1, 0, 0], description: 'Valid' },
+      `
+module.exports = {
+  Plugin: class Plugin {
+    onEnable(context) {
+      context.command.register('validcmd').description('Valid');
+    }
+  }
+};
+`
+    );
+    const commandService: PluginCommandService = new PluginCommandService();
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService(),
+      new PluginRuntimeService(),
+      new BlacklistService(join(tempRoot, 'blacklist.json')),
+      commandService
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+    expect(reloadResult).toMatchObject({
+      total: 2,
+      loaded: 1,
+      failed: 1
+    });
+    const reservedRecord: IPluginRecord | undefined = loader
+      .list()
+      .find((plugin: IPluginRecord): boolean => plugin.name === 'reserved-cmd');
+    expect(reservedRecord?.status).toBe(EPluginStatus.ERROR);
+    expect(reservedRecord?.error).toContain('reserved');
+    expect(reservedRecord?.error).toContain('help');
+    expect(
+      reloadResult.errors.some(
+        (error: string): boolean =>
+          error.includes('reserved-cmd') &&
+          error.includes('reserved') &&
+          error.includes('help')
+      )
+    ).toBe(true);
+    expect(commandService.has('help')).toBe(false);
+    expect(commandService.list()).toEqual([
+      {
+        name: 'validcmd',
+        description: 'Valid',
+        version: [1, 0, 0],
+        plugin: 'valid-cmd'
+      }
+    ]);
   });
 });

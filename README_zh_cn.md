@@ -12,7 +12,7 @@ Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件
 [![Github Issues](https://img.shields.io/github/issues/lZiMUl/Mcbbsmis?label=Issues&logo=github)](https://github.com/lZiMUl/Mcbbsmis/issues)
 [![Github Forks](https://img.shields.io/github/forks/lZiMUl/Mcbbsmis?label=Forks&logo=github)](https://github.com/lZiMUl/Mcbbsmis/network/members)
 [![Github Stars](https://img.shields.io/github/stars/lZiMUl/Mcbbsmis?label=Stars&logo=github)](https://github.com/lZiMUl/Mcbbsmis/stargazers)
-[![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/License)
+[![Github License](https://img.shields.io/github/license/lZiMUl/Mcbbsmis?label=License&logo=github)](https://github.com/lZiMUl/Mcbbsmis/blob/main/LICENSE)
 
 ## 特别鸣谢所有测试人员
 
@@ -20,8 +20,6 @@ Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件
 - [![BiliBili](https://img.shields.io/badge/BiliBili-教科书式帕琪-FF8C00?logo=bilibili)](https://space.bilibili.com/30937919)
 - [![BiliBili](https://img.shields.io/badge/BiliBili-F小冷-FF8C00?logo=bilibili)](https://space.bilibili.com/327286261)
 - [![BiliBili](https://img.shields.io/badge/BiliBili---艾尔文---FF8C00?logo=bilibili)](https://space.bilibili.com/1236000825)
-
-### 期待您的加入测试
 
 ## 环境要求
 
@@ -32,22 +30,64 @@ Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件
 
 1. 选择以下任一方式安装并启动 Mcbbsmis：
    - 全局安装：执行 `npm install -g mcbbsmis`，然后使用 `mcbbsmis` 启动服务，或使用 `mcbbsmis config` 启动配置面板。
-   - 源码运行：执行 `npm install`，然后使用 `npm run start` 启动服务，或使用 `npm run config` 启动配置面板。
+   - 源码运行：执行 `npm install`，然后使用 `npm run start` 启动服务，或使用 `npm run config` 启动配置面板（服务端 API 与 Next.js 客户端）。
 2. 进入 Minecraft 存档（需开启作弊），打开聊天栏，粘贴连接命令并回车。
-3. 输入 `$send 消息` 发送弹幕。
+3. 输入 `$send <消息>` 发送弹幕。
 4. 打开 BiliBili 并进入你的直播间查看弹幕。
 5. 如遇错误，请在 GitHub 提交问题：[报告问题](https://github.com/lZiMUl/Mcbbsmis/issues)。
-6. 教程完毕。
+
+## 工作区结构
+
+本仓库是使用 npm workspaces 与 Turborepo 管理的 monorepo：
+
+- `apps/server`：服务端运行时，负责 Minecraft 与 BiliBili 消息同步、聊天命令、配置面板 API 以及插件加载与运行。
+- `apps/client`：Next.js 配置面板（React + TypeScript）。
+- `apps/plugin-sdk`：插件 SDK（`@lzimul/mcbbsmis-plugin-sdk`），完整插件示例位于 `apps/plugin-sdk/example`。
+- `packages/typescript-config`：共享 TypeScript 配置。
+
+可在仓库根目录运行工作区级脚本：`npm run dev`、`npm run config`、`npm run build`、`npm run start`、`npm run lint`、`npm run typecheck`、`npm run test`、`npm run typedoc`、`npm run deployment`。各工作区的专用脚本见对应 README。
+
+## 文档
+
+- [服务端](apps/server/README.md)
+- [配置面板客户端](apps/client/README.md)
+- [插件 SDK](apps/plugin-sdk/README.md)
+- [插件开发指南与示例](apps/plugin-sdk/example/README.md)
 
 ## 基本命令
 
-- `$help`：显示帮助。
-- `$send 消息`：发送弹幕。
+- `$help`：显示可用命令。
+- `$send <消息>`：发送弹幕。
 - `$config <danmaku|user|alias> <add|remove|list> [内容]`：管理弹幕黑名单、用户黑名单和命令别名。
 - `$keyword <add|remove|list> [内容]`：管理关键词触发事件。
 - `$plugin <reload|list|disabled <name>|enabled <name>>`：管理插件。
-- 内置别名：`$h`/`$s`/`$c`/`$k`/`$p`；自定义别名通过 `$config alias <add|remove|list>` 管理（最多 5 个）。
+- 内置别名：`$h` = `$help`、`$s` = `$send`、`$c` = `$config`、`$k` = `$keyword`、`$p` = `$plugin`；自定义别名通过 `$config alias <add|remove|list>` 管理（最多 5 个）。
+
+游戏内 `$help` 的内置命令使用统一的 `$命令 <用法> - 描述` 格式，例如：
+
+```text
+$help - 显示帮助
+$send <内容> - 发送弹幕
+$config <danmaku | user | alias> <add | remove | list> [内容] - 配置命令
+$keyword <add | remove | list> [内容] - 关键词命令
+$plugin <reload | list | disabled <name> | enabled <name>> - 插件命令
+内置别名：$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin
+```
+
+插件注册的自定义命令排列在内置命令之后，以非粗体显示为 `$命令 - (插件@版本) [描述]`。
 
 ## 插件
 
-插件放在用户插件目录 `~/.local/share/mcbbsmis/plugins` 下（Windows：`%USERPROFILE%\.local\share\mcbbsmis\plugins`；支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（number[]），入口默认 `index.ts`，可通过 `entry` 覆盖。插件使用 TypeScript 编写，无需构建步骤即可直接加载；使用 `enum` 等不可擦除 TypeScript 语法的插件会通过 `jiti` 转换。插件开发使用 `@lzimul/mcbbsmis-plugin-sdk` SDK（提供 `Plugin` 基类与插件类型契约），完整示例见 [`apps/plugin-sdk/example`](apps/plugin-sdk/example)。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力。`context.danmaku.on` 收到的弹幕已通过配置的弹幕黑名单和用户黑名单，服务启动时和 `$plugin reload` 后都会记录已加载的插件，详见 [`apps/plugin-sdk/example/README.md`](apps/plugin-sdk/example/README.md)。
+插件放在用户插件目录 `~/.local/share/mcbbsmis/plugins` 下（Windows：`%USERPROFILE%\.local\share\mcbbsmis\plugins`；支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（非空 number 数组），入口默认 `index.ts`，可通过 `entry` 覆盖。插件使用 TypeScript 编写，无需构建步骤即可直接加载；使用 `enum` 等不可擦除 TypeScript 语法的插件会通过 `jiti` 转换。
+
+插件开发使用 `@lzimul/mcbbsmis-plugin-sdk` SDK：`Plugin` 是运行时基类，`IPlugin` 是插件契约接口。完整示例见 [`apps/plugin-sdk/example`](apps/plugin-sdk/example)。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力。插件命令通过 `new Command('name')...register(context)` 注册、`unregister(context)` 注销；保留命令名（`help`、`send`、`config`、`keyword`、`plugin` 以及别名 `h`、`s`、`c`、`k`、`p`）会被拒绝，仅该插件加载失败，不会终止服务。`context.danmaku.on` 收到的弹幕已通过配置的弹幕黑名单和用户黑名单；服务启动时和 `$plugin reload` 后都会记录已加载的插件。详见 [`apps/plugin-sdk/example/README.md`](apps/plugin-sdk/example/README.md)。
+
+## 配置与数据
+
+运行时数据位于用户主目录下：
+
+- `~/.config/mcbbsmis/`：配置档案（`profiles.json`、`profiles/`）、cookies、`plugins.json`、`blacklist.json`、`keywords.json` 和 `aliases.json`。
+- `~/.local/share/mcbbsmis/plugins/`：运行时插件目录。
+- `~/.local/state/mcbbsmis/logs/`：服务端与客户端日志文件。
+
+`LOG_DIR`、`LOG_LEVEL`、`MCBBSMIS_CLIENT_URL`、`MCBBSMIS_API_ORIGIN` 可覆盖日志、客户端 URL 和配置面板 API 相关设置，详见[服务端](apps/server/README.md)与[客户端](apps/client/README.md) README。
