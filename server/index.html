@@ -12,21 +12,22 @@
 <p><code>apps/server</code> is the Mcbbsmis server workspace. It synchronizes messages between Minecraft and BiliBili live rooms, serves the configuration panel API, handles Minecraft chat commands, and runs the plugin runtime.</p>
 <h2 id="project-structure" class="tsd-anchor-link">Project Structure<a href="#project-structure" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
-<li><code>src/index.ts</code>: server entry point; parses CLI options and starts either the WebSocket service or the configuration panel web service.</li>
+<li><code>src/index.ts</code> and <code>src/app.ts</code>: entry points; parse CLI options and start either the WebSocket service or the configuration panel web service.</li>
 <li><code>src/service/</code>: core services for Minecraft, BiliBili, WebSocket, configuration panel, plugin loading, and blacklists.</li>
 <li><code>src/service/minecraft/</code>: Minecraft chat command parsing and handlers (<code>help</code>, <code>send</code>, <code>config</code>, <code>keyword</code>, <code>plugin</code>).</li>
 <li><code>src/service/plugin/</code>: plugin discovery, manifest parsing, module loading, state persistence, and the plugin configuration API.</li>
 <li><code>src/router/api/</code>: HTTP API routes used by the configuration panel.</li>
 <li><code>src/tools/</code>, <code>src/utils/</code>: shared helpers for tools, logging, configuration, authentication, and initialization.</li>
 <li><code>src/interfaces/</code>, <code>src/types/</code>, <code>src/enums/</code>: interfaces, types, and enums.</li>
-<li><code>lang/</code>: server localization files.</li>
+<li><code>lang/</code>: server localization files (<code>de_DE</code>, <code>en_US</code>, <code>fr_FR</code>, <code>ja_JP</code>, <code>ru_RU</code>, <code>zh_CN</code>, <code>zh_TW</code>).</li>
 <li><code>proto/</code>: BiliBili interaction event protobuf definitions.</li>
 <li><code>tests/</code>: Vitest tests.</li>
 </ul>
+<h2 id="runtime-data" class="tsd-anchor-link">Runtime Data<a href="#runtime-data" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Runtime data lives under the user home directory:</p>
 <ul>
-<li><code>~/.config/mcbbsmis/</code>: profile configuration, cookies, <code>plugins.json</code>, <code>blacklist.json</code>, and other runtime settings.</li>
-<li><code>~/.local/share/mcbbsmis/plugins/</code>: runtime plugin directory; see <code>apps/plugin-sdk/example/README.md</code> for the plugin authoring reference.</li>
+<li><code>~/.config/mcbbsmis/</code>: profile configuration (<code>profiles.json</code>, <code>profiles/</code>), cookies, <code>plugins.json</code>, <code>blacklist.json</code>, <code>keywords.json</code> and <code>aliases.json</code>.</li>
+<li><code>~/.local/share/mcbbsmis/plugins/</code>: runtime plugin directory; see <a href="media/README.md"><code>apps/plugin-sdk/example/README.md</code></a> for the plugin authoring reference.</li>
 <li><code>~/.local/state/mcbbsmis/logs/</code>: server log files (<code>LOG_DIR</code> overrides this location).</li>
 </ul>
 <h2 id="scripts" class="tsd-anchor-link">Scripts<a href="#scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
@@ -42,7 +43,7 @@
 <li><code>npm run lint --workspace apps/server</code>: run ESLint.</li>
 <li><code>npm run lint-fix --workspace apps/server</code>: run ESLint with automatic fixes.</li>
 <li><code>npm run typedoc --workspace apps/server</code>: generate TypeDoc documentation.</li>
-<li><code>npm run install:china --workspace apps/server</code> / <code>npm run update:china --workspace apps/server</code>: install or update workspace dependencies through the npmmirror registry.</li>
+<li><code>npm run install:china --workspace apps/server</code> / <code>npm run update:china --workspace apps/server</code>: install or update dependencies through the npmmirror registry.</li>
 </ul>
 <h2 id="environment-variables" class="tsd-anchor-link">Environment Variables<a href="#environment-variables" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
@@ -52,16 +53,18 @@
 </ul>
 <h2 id="chat-commands" class="tsd-anchor-link">Chat Commands<a href="#chat-commands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
-<li><code>$help</code>: show available commands.</li>
+<li><code>$help</code>: show available commands. Built-in lines use the unified <code>$command &lt;usage&gt; - description</code> format (<code>$help - ...</code>, <code>$send &lt;message&gt; - ...</code>, <code>$config ... - Config command</code>, <code>$keyword ... - Keyword command</code>, <code>$plugin ... - Plugin command</code>), and the aliases line lists <code>$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin</code> with localized labels.</li>
 <li><code>$send &lt;message&gt;</code>: send a danmaku to the live room.</li>
 <li><code>$config &lt;danmaku|user|alias&gt; &lt;add|remove|list&gt; [value]</code>: manage the danmaku blacklist, user blacklist, and command aliases.</li>
 <li><code>$keyword &lt;add|remove|list&gt; [value]</code>: manage keyword-triggered events (keyword matches dispatch events to plugins).</li>
 <li><code>$plugin &lt;reload|list|disabled &lt;name&gt;|enabled &lt;name&gt;&gt;</code>: manage plugins.</li>
 <li>Built-in aliases: <code>$h</code> = <code>$help</code>, <code>$s</code> = <code>$send</code>, <code>$c</code> = <code>$config</code>, <code>$k</code> = <code>$keyword</code>, <code>$p</code> = <code>$plugin</code>. Custom aliases are managed with <code>$config alias &lt;add|remove|list&gt;</code> (up to 5); for example, <code>$config alias add send oo</code> allows <code>$oo hello</code>.</li>
+<li>Custom plugin commands appear after the built-in lines, rendered non-bold as <code>$name - (plugin@version) [description]</code>.</li>
 </ul>
 <h2 id="plugins-and-configuration-panel" class="tsd-anchor-link">Plugins and Configuration Panel<a href="#plugins-and-configuration-panel" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Plugins live under the user plugin directory <code>~/.local/share/mcbbsmis/plugins</code>. The plugin SDK contracts are published by the workspace package <code>@lzimul/mcbbsmis-plugin-sdk</code> (<code>apps/plugin-sdk</code>). Each plugin has a <code>manifest.json</code> with required <code>name</code>, <code>description</code>, and <code>version</code>; the entry defaults to <code>index.ts</code> and can be overridden with <code>entry</code>. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as <code>enum</code> are transformed with <code>jiti</code>. The plugin context provides <code>context.tools</code>, <code>context.intercept</code>, <code>context.danmaku</code>, and <code>context.configs</code>; incoming danmaku delivered to <code>context.danmaku.on</code> has already passed the configured danmaku and user blacklists. Loaded plugins are logged at startup and after <code>$plugin reload</code>. See <code>apps/plugin-sdk/example/README.md</code> for details.</p>
-<p>Configuration panel mode (<code>--configure-panel</code>) serves the HTTP API used to read and update configuration.</p>
+<p>Plugins live under the user plugin directory <code>~/.local/share/mcbbsmis/plugins</code>. The plugin SDK is published by the workspace package <code>@lzimul/mcbbsmis-plugin-sdk</code> (<code>apps/plugin-sdk</code>), which exports the <code>Plugin</code> runtime base class, the <code>IPlugin</code> interface and <code>Command</code> together with the plugin contracts. Each plugin has a <code>manifest.json</code> with required <code>name</code>, <code>description</code>, and <code>version</code> (non-empty number array); the entry defaults to <code>index.ts</code> and can be overridden with <code>entry</code>. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as <code>enum</code> are transformed with <code>jiti</code>. The loader accepts a default export or a named <code>Plugin</code> export of a class extending the SDK <code>Plugin</code> base class (or implementing <code>IPlugin</code> directly).</p>
+<p>Plugins use <code>onLoad</code>, <code>onEnable</code>, <code>onDisable</code> and <code>onUnload</code> hooks; the plugin context provides <code>context.tools</code>, <code>context.intercept</code>, <code>context.danmaku</code>, and <code>context.configs</code> (the raw command registry is server-internal). Incoming danmaku delivered to <code>context.danmaku.on</code> has already passed the configured danmaku and user blacklists. Plugin commands are declared with <code>new Command('name').description(...).version([...]).option(...).execute(...)</code> and registered with <code>cmd.register(context)</code> (removed with <code>cmd.unregister(context)</code>). Reserved command names — <code>help</code>, <code>send</code>, <code>config</code>, <code>keyword</code>, <code>plugin</code> and aliases <code>h</code>, <code>s</code>, <code>c</code>, <code>k</code>, <code>p</code> — are rejected at registration with a specific error; the loader records that plugin with <code>ERROR</code> status and logs the reason without terminating the process, and other plugins still load. Loaded plugins are logged at startup and after <code>$plugin reload</code>. See <a href="media/README.md"><code>apps/plugin-sdk/example/README.md</code></a> for details.</p>
+<p>Configuration panel mode (<code>--configure-panel</code>) serves the HTTP API at the configured global host and <code>port + 1</code> (the default profile port is <code>5700</code>, so the API listens on <code>5701</code>). The Next.js client proxies <code>/api/*</code> to <code>http://127.0.0.1:5701</code> by default.</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">
@@ -80,6 +83,7 @@
 <div class="tsd-accordion-details"><a href="#mcbbsmis-server"><span>Mcbbsmis <wbr/>Server</span></a>
 <ul>
 <li><a href="#project-structure"><span>Project <wbr/>Structure</span></a></li>
+<li><a href="#runtime-data"><span>Runtime <wbr/>Data</span></a></li>
 <li><a href="#scripts"><span>Scripts</span></a></li>
 <li><a href="#environment-variables"><span>Environment <wbr/>Variables</span></a></li>
 <li><a href="#chat-commands"><span>Chat <wbr/>Commands</span></a></li>

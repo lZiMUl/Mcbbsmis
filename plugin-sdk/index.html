@@ -8,25 +8,9 @@
 <div class="col-content">
 <div class="tsd-page-title">
 <h1>Mcbbsmis Plugin</h1></div>
-<div class="tsd-panel tsd-typography"><h1 id="mcbbsmis-plugin-sdk" class="tsd-anchor-link">Mcbbsmis Plugin SDK<a href="#mcbbsmis-plugin-sdk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p>Shared plugin contracts for Mcbbsmis plugins (<code>@lzimul/mcbbsmis-plugin-sdk</code>).</p>
-<h2 id="installation" class="tsd-anchor-link">Installation<a href="#installation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<pre><code class="bash"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">install</span><span class="hl-1"> </span><span class="hl-2">@lzimul/mcbbsmis-plugin-sdk</span>
-</code><button type="button">Copy</button></pre>
-
-<h2 id="usage" class="tsd-anchor-link">Usage<a href="#usage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<pre><code class="ts"><span class="hl-3">import</span><span class="hl-1"> </span><span class="hl-3">type</span><span class="hl-1"> { </span><span class="hl-4">IPluginContext</span><span class="hl-1">, </span><span class="hl-4">Plugin</span><span class="hl-1"> } </span><span class="hl-3">from</span><span class="hl-1"> </span><span class="hl-2">&#39;@lzimul/mcbbsmis-plugin-sdk&#39;</span><span class="hl-1">;</span><br/><br/><span class="hl-3">export</span><span class="hl-1"> </span><span class="hl-3">default</span><span class="hl-1"> </span><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-6">MyPlugin</span><span class="hl-1"> </span><span class="hl-5">implements</span><span class="hl-1"> </span><span class="hl-6">Plugin</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-0">onLoad</span><span class="hl-1">(</span><span class="hl-4">context</span><span class="hl-1">: </span><span class="hl-6">IPluginContext</span><span class="hl-1">): </span><span class="hl-6">void</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-4">context</span><span class="hl-1">.</span><span class="hl-4">logger</span><span class="hl-1">.</span><span class="hl-0">info</span><span class="hl-1">(</span><span class="hl-2">`[</span><span class="hl-5">${</span><span class="hl-4">context</span><span class="hl-7">.</span><span class="hl-4">name</span><span class="hl-5">}</span><span class="hl-2">] loaded`</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span>
-</code><button type="button">Copy</button></pre>
-
-<h2 id="exports" class="tsd-anchor-link">Exports<a href="#exports" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>The package exports the <code>Plugin</code> interface together with every plugin-facing interface, type alias and enum (<code>IPluginContext</code>, <code>IPluginTool</code>, <code>ISendDanmaku</code>, <code>ELanguage</code>, and so on). See <code>example/README.md</code> for the full plugin authoring guide and <code>apps/server/README.md</code> for how plugins are loaded.</p>
-<h2 id="workspace-scripts" class="tsd-anchor-link">Workspace scripts<a href="#workspace-scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<ul>
-<li><code>npm run build --workspace @lzimul/mcbbsmis-plugin-sdk</code>: compile to <code>build/</code> and emit declarations to <code>lib/</code>.</li>
-<li><code>npm run test --workspace @lzimul/mcbbsmis-plugin-sdk</code>: run Vitest tests.</li>
-<li><code>npm run typecheck --workspace @lzimul/mcbbsmis-plugin-sdk</code>: run the TypeScript type checker.</li>
-<li><code>npm run typedoc --workspace @lzimul/mcbbsmis-plugin-sdk</code>: generate TypeDoc documentation.</li>
-</ul>
+<div class="tsd-panel tsd-typography"><h1 id="mcbbsmis-plugin-sdk-workspace" class="tsd-anchor-link">Mcbbsmis Plugin SDK Workspace<a href="#mcbbsmis-plugin-sdk-workspace" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<p><code>apps/plugin-sdk</code> is the workspace for the shared Mcbbsmis plugin SDK package (<code>@lzimul/mcbbsmis-plugin-sdk</code>). It contains the plugin contracts and runtime base class used by Mcbbsmis plugins, along with SDK tests and the example plugin.</p>
+<p>The package documentation lives in <a href="media/README.md"><code>templates/productions/plugin-sdk/README.md</code></a>, and plugin authoring guidance lives in <a href="media/README-1.md"><code>example/README.md</code></a>.</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">
@@ -42,12 +26,7 @@
 <div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
 <details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
 <h3>On This Page</h3></summary>
-<div class="tsd-accordion-details"><a href="#mcbbsmis-plugin-sdk"><span>Mcbbsmis <wbr/>Plugin <wbr/>SDK</span></a>
-<ul>
-<li><a href="#installation"><span>Installation</span></a></li>
-<li><a href="#usage"><span>Usage</span></a></li>
-<li><a href="#exports"><span>Exports</span></a></li>
-<li><a href="#workspace-scripts"><span>Workspace scripts</span></a></li></ul></div></details></div>
+<div class="tsd-accordion-details"><a href="#mcbbsmis-plugin-sdk-workspace"><span>Mcbbsmis <wbr/>Plugin <wbr/>SDK <wbr/>Workspace</span></a></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">Mcbbsmis Plugin</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">

@@ -23,15 +23,16 @@
 <p>Run these from the repository root:</p>
 <ul>
 <li><code>npm run dev --workspace apps/client</code>: start the Next.js development server.</li>
-<li><code>npm run config --workspace apps/client</code>: start the production server (<code>next start</code>).</li>
 <li><code>npm run build --workspace apps/client</code>: create a production build.</li>
+<li><code>npm run config --workspace apps/client</code>: start the production server (<code>next start</code>, after <code>build</code>).</li>
 <li><code>npm run test --workspace apps/client</code>: run Vitest tests.</li>
 <li><code>npm run typecheck --workspace apps/client</code>: run the TypeScript type checker.</li>
 <li><code>npm run lint --workspace apps/client</code>: run ESLint.</li>
 <li><code>npm run typedoc --workspace apps/client</code>: generate TypeDoc documentation.</li>
 </ul>
+<p>The root <code>npm run config</code> starts the configuration panel together with the server in <code>--configure-panel</code> mode.</p>
 <h2 id="api-proxy" class="tsd-anchor-link">API Proxy<a href="#api-proxy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>The client sends requests to <code>/api/*</code> on its own origin, and <code>next.config.ts</code> rewrites them to the server API. The default server API origin is <code>http://127.0.0.1:5701</code> (the server's <code>--configure-panel</code> web service port).</p>
+<p>The client sends requests to <code>/api/*</code> on its own origin, and <code>next.config.ts</code> rewrites them to the server API. The default server API origin is <code>http://127.0.0.1:5701</code> (the server's <code>--configure-panel</code> web service listens on the configured profile port + 1, default <code>5700 + 1</code>).</p>
 <ul>
 <li><code>MCBBSMIS_API_ORIGIN</code>: override the server API origin.</li>
 </ul>

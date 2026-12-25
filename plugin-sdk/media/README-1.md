@@ -1,0 +1,175 @@
+# Mcbbsmis Plugins
+
+Put each plugin in its own directory under the user plugin directory `~/.local/share/mcbbsmis/plugins` (Windows: `%USERPROFILE%\.local\share\mcbbsmis\plugins`). Nested directories are supported, and `node_modules` directories are ignored. This `apps/plugin-sdk/example` directory is a complete example of such a plugin directory.
+
+Each plugin directory contains a `manifest.json`:
+
+```json
+{
+  "name": "example-plugin",
+  "description": "Example plugin demonstrating tools, send/listen interception and danmaku",
+  "version": [1, 0, 0],
+  "entry": "index.ts"
+}
+```
+
+`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` in the plugin directory; the optional `entry` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
+
+Plugins are written in TypeScript. Native type stripping handles erasable syntax directly, and plugins that use non-erasable TypeScript syntax such as `enum` are transformed through `jiti`. No build step is required.
+
+The entry module can use ESM or CommonJS syntax. It must export a plugin class (a default export or a named `Plugin` export). Plugins author against the `@lzimul/mcbbsmis-plugin-sdk` SDK, where `Plugin` is a runtime base class and `IPlugin` is the plugin contract interface:
+
+```ts
+import { Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
+import type { IPlugin, IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
+
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  public onLoad(context: IPluginContext): void {
+    context.logger.info('loaded');
+  }
+
+  public onEnable(context: IPluginContext): void {
+    context.tools.register({
+      name: 'example.ping',
+      description: 'Return pong',
+      execute: () => 'pong'
+    });
+  }
+
+  public onDisable(context: IPluginContext): void {}
+  public onUnload(context: IPluginContext): void {}
+}
+```
+
+The loader instantiates the exported class without constructor arguments and invokes the lifecycle hooks with the instance as `this`. TypeScript plugins are loaded directly without a build step: use `export default class MyPlugin extends Plugin implements IPlugin` or a named `Plugin` export of a class extending the `Plugin` base class (or implementing `IPlugin` directly) as shown above. CommonJS plugins remain supported (`exports.Plugin = class ExamplePlugin extends Plugin { ... }`, or a class implementing `IPlugin` directly).
+
+Tools can also be declared as a `tools` array on the plugin instance. Tools are removed automatically when a plugin is disabled, reloaded, or unloaded.
+
+## Plugin capabilities
+
+The plugin context exposes four capability groups: `tools`, `intercept`, `danmaku`, and `configs`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+
+### Declaring commands
+
+Commands are declared with `new Command(name)` and registered with `register(context)`; they are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
+
+```ts
+import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
+import type {
+  IPlugin,
+  IPluginCommandInvocation,
+  IPluginContext
+} from '@lzimul/mcbbsmis-plugin-sdk';
+
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  private command: Command | null = null;
+
+  public onEnable(context: IPluginContext): void {
+    const cmd: Command = new Command('hello');
+    cmd
+      .description('Hello test command')
+      .version([1, 0, 0])
+      .option('-v, --version', 'Show command version', false)
+      .option('-n, --name', 'Name to greet', '')
+      .subcommand('world', 'Say hello to the world')
+      .execute((invocation: IPluginCommandInvocation): void => {
+        invocation.sendMessage(
+          `hello ${invocation.subcommands.args.join(' ')}`
+        );
+      });
+    cmd.register(context);
+    this.command = cmd;
+  }
+
+  public onDisable(context: IPluginContext): void {
+    this.command?.unregister(context);
+    this.command = null;
+  }
+}
+```
+
+- `option(flags, description, defaultValue?)` declares options; parsed values are available in `invocation.options`.
+- `subcommand(name, description)` declares subcommands; parsed values are available in `invocation.subcommands`.
+- `execute(handler)` sets the command handler, which receives an `IPluginCommandInvocation` with `sendMessage`, `options` and `subcommands`.
+- Calling `register(context)` replays the saved configuration onto the context's command builder; `unregister(context)` removes the command only from a context where it was registered.
+
+Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <content> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.
+
+### Intercepting sends and listens
+
+`context.intercept` registers handlers that can observe, rewrite, or cancel outbound sends and inbound listens:
+
+```ts
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  public onEnable(context: IPluginContext): void {
+    context.intercept.send(event => {
+      if (event.target === 'message' && event.content.includes('secret')) {
+        return { cancel: true };
+      }
+      if (event.target === 'command' && event.content === 'say hi') {
+        return { content: 'say hello' };
+      }
+    });
+
+    context.intercept.listen(event => {
+      if (event.source === 'bilibili' && event.event === 'SEND_DANMAKU') {
+        return { cancel: true };
+      }
+    });
+  }
+}
+```
+
+- `context.intercept.send(handler)` receives `{ target, content }`, where `target` is one of `message`, `command`, `actionBar` (Minecraft) or `danmaku` (Bilibili). The handler may return `{ cancel: true }` to stop the send, `{ content }` to replace the content, or nothing to leave it unchanged.
+- `context.intercept.listen(handler)` receives `{ source, event, data }`, where `source` is `minecraft`, `bilibili`, or `keyword`. For Minecraft, `event` is `chat` and `data` is `{ message, sender, type }`; for Bilibili, `event` is an `ELiveEvent` name and `data` is the event payload; for keywords, `event` is the configured keyword action name and `data` is `{ keyword, action, danmaku }`. Keyword events fire only after a danmaku passes the blacklist and Bilibili listen interception, and only when the danmaku matches a configured keyword. The handler may return `{ cancel: true }` to stop the event, `{ data }` to replace the payload, or nothing to leave it unchanged.
+- Handlers run in registration order. A handler that throws is logged and skipped.
+
+### Sending and listening to danmaku
+
+`context.danmaku` sends danmaku to the live room and listens to incoming danmaku:
+
+```ts
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  public onEnable(context: IPluginContext): void {
+    context.danmaku.on(danmaku => {
+      context.logger.info(`${danmaku.uname}: ${danmaku.danmu}`);
+    });
+    void context.danmaku.send('hello from plugin');
+  }
+}
+```
+
+- `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send.
+- `context.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
+
+### Reading and updating configuration
+
+`context.configs` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
+
+```ts
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  public onLoad(context: IPluginContext): void {
+    context.configs.danmaku.add('blocked word');
+    context.configs.user.add('spammer');
+    context.tools.register({
+      name: 'demo.room',
+      description: 'Read the configured room id',
+      execute() {
+        return context.configs.get('bilibili', 'roomid');
+      }
+    });
+  }
+}
+```
+
+- `context.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
+- `context.configs.danmaku.list()` / `add(content)` / `remove(content)` manage danmaku keywords; `isBlocked(content)` checks whether a danmaku would be filtered.
+- `context.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
+- Changes are persisted to `~/.config/mcbbsmis/blacklist.json` and take effect immediately.
+
+Chat commands:
+
+- `$plugin reload`: rescan manifests, unload current plugins, and reload enabled plugins.
+- `$plugin list`: list discovered plugins with their version and status.
+- `$plugin disabled <name>` (or `disable`): disable a plugin and persist the choice in `~/.config/mcbbsmis/plugins.json`.
+- `$plugin enabled <name>` (or `enable`): enable a plugin and load it immediately.
