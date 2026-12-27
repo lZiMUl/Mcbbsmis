@@ -2,7 +2,7 @@ import type { ICommandOptionConfig } from './interfaces/ICommandOptionConfig';
 import type { ICommandSubcommandConfig } from './interfaces/ICommandSubcommandConfig';
 import type { IPluginCommand } from './interfaces/IPluginCommand';
 import type { IPluginCommandRegistry } from './interfaces/IPluginCommandRegistry';
-import type { IPluginContext } from './interfaces/IPluginContext';
+import type { IPluginRuntimeContext } from './interfaces/IPluginRuntimeContext';
 import type { TPluginCommandHandler } from './types/TPluginCommandHandler';
 import type { TPluginCommandOptionValue } from './types/TPluginCommandOptionValue';
 
@@ -21,8 +21,10 @@ export class Command {
   private readonly options: ICommandOptionConfig[] = [];
   private readonly subcommands: ICommandSubcommandConfig[] = [];
   private handler: TPluginCommandHandler | null = null;
-  private readonly registrations: WeakMap<IPluginContext, IPluginCommand> =
-    new WeakMap();
+  private readonly registrations: WeakMap<
+    IPluginRuntimeContext,
+    IPluginCommand
+  > = new WeakMap();
 
   public constructor(name: string) {
     this.name = name;
@@ -61,12 +63,19 @@ export class Command {
     return this;
   }
 
-  private static getRegistry(context: IPluginContext): IPluginCommandRegistry {
-    const registry: unknown = Reflect.get(context, 'command');
-    return registry as IPluginCommandRegistry;
+  private static getRegistry(
+    context: IPluginRuntimeContext
+  ): IPluginCommandRegistry {
+    const registry: IPluginCommandRegistry | undefined = context.command;
+    if (!registry) {
+      throw new Error(
+        'Command requires a plugin runtime context with a command registry.'
+      );
+    }
+    return registry;
   }
 
-  public register(context: IPluginContext): IPluginCommand {
+  public register(context: IPluginRuntimeContext): IPluginCommand {
     const registry: IPluginCommandRegistry = Command.getRegistry(context);
     const builder: IPluginCommand = registry.register(this.name);
     try {
@@ -89,7 +98,7 @@ export class Command {
     return builder;
   }
 
-  public unregister(context: IPluginContext): boolean {
+  public unregister(context: IPluginRuntimeContext): boolean {
     if (!this.registrations.has(context)) {
       return false;
     }

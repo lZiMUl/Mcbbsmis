@@ -1,3 +1,5 @@
-import type { IPluginContext } from '../interfaces/IPluginContext';
+import type { IPluginRuntimeContext } from '../interfaces/IPluginRuntimeContext';
 
-export type TPluginHook = (context: IPluginContext) => void | Promise<void>;
+export type TPluginHook = (
+  context: IPluginRuntimeContext
+) => void | Promise<void>;

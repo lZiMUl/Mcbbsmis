@@ -47,24 +47,24 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes four capability groups: `tools`, `intercept`, `danmaku`, and `configs`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes four capability groups: `tools`, `intercept`, `danmaku`, and `configs`. The runtime context passed to lifecycle hooks also exposes `context.command`, the scoped command registry used by `Command.register` and `Command.unregister`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
-Commands are declared with `new Command(name)` and registered with `register(context)`; they are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
+Commands are declared with `new Command(name)` and registered with `register(context)` using the `IPluginRuntimeContext` passed to lifecycle hooks; they are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
 
 ```ts
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 import type {
   IPlugin,
   IPluginCommandInvocation,
-  IPluginContext
+  IPluginRuntimeContext
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
 export default class ExamplePlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
 
-  public onEnable(context: IPluginContext): void {
+  public onEnable(context: IPluginRuntimeContext): void {
     const cmd: Command = new Command('hello');
     cmd
       .description('Hello test command')
@@ -81,7 +81,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
     this.command = cmd;
   }
 
-  public onDisable(context: IPluginContext): void {
+  public onDisable(context: IPluginRuntimeContext): void {
     this.command?.unregister(context);
     this.command = null;
   }
@@ -91,7 +91,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 - `option(flags, description, defaultValue?)` declares options; parsed values are available in `invocation.options`.
 - `subcommand(name, description)` declares subcommands; parsed values are available in `invocation.subcommands`.
 - `execute(handler)` sets the command handler, which receives an `IPluginCommandInvocation` with `sendMessage`, `options` and `subcommands`.
-- Calling `register(context)` replays the saved configuration onto the context's command builder; `unregister(context)` removes the command only from a context where it was registered.
+- Calling `register(context)` replays the saved configuration onto the runtime context's `context.command` registry; `unregister(context)` removes the command only from a context where it was registered.
 
 Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <content> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.
 

@@ -24,6 +24,7 @@ export * from './interfaces/IPluginDanmakuConfig';
 export * from './interfaces/IPluginInterceptorRegistry';
 export * from './interfaces/IPluginLogger';
 export * from './interfaces/IPluginModule';
+export * from './interfaces/IPluginRuntimeContext';
 export * from './interfaces/IPluginTool';
 export * from './interfaces/IPluginToolInfo';
 export * from './interfaces/IPluginToolRegistry';
