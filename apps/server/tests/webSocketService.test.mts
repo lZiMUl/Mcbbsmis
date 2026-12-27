@@ -48,9 +48,11 @@ const mocks = vi.hoisted(() => {
   }
 
   const tick = vi.fn();
+  const stop = vi.fn();
 
   class MockTickerService {
     public readonly tick = tick;
+    public readonly stop = stop;
     public readonly getData = vi.fn();
     public readonly setData = vi.fn();
   }
@@ -128,6 +130,7 @@ const mocks = vi.hoisted(() => {
     notifications,
     MockNotificationService,
     tick,
+    stop,
     MockTickerService,
     registerLiveEventHandlers,
     attachMinecraftConnection,
@@ -386,9 +389,8 @@ describe('WebsocketService', (): void => {
     expect(observed.createOptions).toBe(1);
   });
 
-  it('schedules the action bar ticker every 0.45 seconds', (): void => {
-    expect(observed.tick).toHaveLength(1);
-    expect(observed.tick[0][1]).toBe(0.45);
+  it('does not schedule the action bar ticker at startup', (): void => {
+    expect(observed.tick).toHaveLength(0);
   });
 
   it('registers the live event handlers with the resolved context', (): void => {
@@ -449,7 +451,8 @@ describe('WebsocketService', (): void => {
     const minecraft = installMinecraft();
     mocks.buildActionBar.mockReturnValueOnce(['one', 'two']);
 
-    const tickCallback = observed.tick[0][0] as () => void;
+    const tickCalls = mocks.tick.mock.calls;
+    const tickCallback = tickCalls[tickCalls.length - 1][0] as () => void;
     tickCallback();
 
     expect(mocks.buildActionBar).toHaveBeenCalled();
@@ -460,7 +463,8 @@ describe('WebsocketService', (): void => {
     const minecraft = installMinecraft();
     mocks.buildActionBar.mockReturnValueOnce([]);
 
-    const tickCallback = observed.tick[0][0] as () => void;
+    const tickCalls = mocks.tick.mock.calls;
+    const tickCallback = tickCalls[tickCalls.length - 1][0] as () => void;
     tickCallback();
 
     expect(minecraft.sendActionBar).not.toHaveBeenCalled();
@@ -546,5 +550,92 @@ describe('WebsocketService', (): void => {
     expect(second.close).not.toHaveBeenCalled();
     expect(mocks.warn).not.toHaveBeenCalled();
     activeSocket = second;
+  });
+
+  it('starts the action bar ticker on connection with 0.45 seconds', (): void => {
+    closeActive();
+    mocks.tick.mockClear();
+    mocks.stop.mockClear();
+    const socket: ISocketStub = createSocket();
+    connectionListener()(socket, createRequest('127.0.0.1'));
+
+    expect(mocks.tick).toHaveBeenCalledTimes(1);
+    expect(mocks.tick.mock.calls[0][1]).toBe(0.45);
+
+    const calls = mocks.attachMinecraftConnection.mock.calls;
+    const setMinecraft = calls[calls.length - 1][3] as (
+      minecraft: unknown
+    ) => void;
+    setMinecraft({ sendActionBar: vi.fn() });
+    activeSocket = socket;
+  });
+
+  it('stops the action bar ticker when the active socket closes', (): void => {
+    closeActive();
+    mocks.tick.mockClear();
+    mocks.stop.mockClear();
+    const socket: ISocketStub = createSocket();
+    connectionListener()(socket, createRequest('127.0.0.1'));
+
+    const calls = mocks.attachMinecraftConnection.mock.calls;
+    const setMinecraft = calls[calls.length - 1][3] as (
+      minecraft: unknown
+    ) => void;
+    setMinecraft({ sendActionBar: vi.fn() });
+
+    socket.emitClose();
+
+    expect(mocks.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts the action bar ticker after a reconnect', (): void => {
+    closeActive();
+    mocks.tick.mockClear();
+    mocks.stop.mockClear();
+    const first: ISocketStub = createSocket();
+    connectionListener()(first, createRequest('127.0.0.1'));
+
+    const firstCalls = mocks.attachMinecraftConnection.mock.calls;
+    const setFirst = firstCalls[firstCalls.length - 1][3] as (
+      minecraft: unknown
+    ) => void;
+    setFirst({ sendActionBar: vi.fn() });
+    first.emitClose();
+
+    expect(mocks.stop).toHaveBeenCalledTimes(1);
+
+    const second: ISocketStub = createSocket();
+    connectionListener()(second, createRequest('127.0.0.1'));
+
+    expect(mocks.tick).toHaveBeenCalledTimes(2);
+    expect(mocks.tick.mock.calls[1][1]).toBe(0.45);
+    activeSocket = second;
+  });
+
+  it('does not start the action bar ticker for rejected connections', (): void => {
+    closeActive();
+    mocks.tick.mockClear();
+    mocks.warn.mockClear();
+    const remote: ISocketStub = createSocket();
+    connectionListener()(remote, createRequest('8.8.8.8'));
+
+    expect(mocks.tick).not.toHaveBeenCalled();
+    expect(remote.close).toHaveBeenCalledWith(1008, 'Forbidden');
+
+    const first: ISocketStub = createSocket();
+    connectionListener()(first, createRequest('127.0.0.1'));
+    expect(mocks.tick).toHaveBeenCalledTimes(1);
+    const calls = mocks.attachMinecraftConnection.mock.calls;
+    const setMinecraft = calls[calls.length - 1][3] as (
+      minecraft: unknown
+    ) => void;
+    setMinecraft({ sendActionBar: vi.fn() });
+    activeSocket = first;
+
+    const duplicate: ISocketStub = createSocket();
+    connectionListener()(duplicate, createRequest('127.0.0.1'));
+
+    expect(mocks.tick).toHaveBeenCalledTimes(1);
+    expect(duplicate.close).toHaveBeenCalledWith(1008, 'Already connected');
   });
 });

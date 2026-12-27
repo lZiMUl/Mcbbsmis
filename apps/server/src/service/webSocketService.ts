@@ -47,6 +47,8 @@ class WebsocketService extends WebSocketServer {
   private minecraft: MinecraftService | undefined;
   private tickerService: TickerService<string | number | null> =
     new TickerService<string | number | null>();
+  private readonly messages: ILiveEventMessages = createLiveEventMessages();
+  private readonly status: IListenEventOptions = createListenEventOptions();
   private readonly host: string;
   private readonly port: number;
 
@@ -65,6 +67,19 @@ class WebsocketService extends WebSocketServer {
       );
     }
     return WebsocketService.INSTANCE;
+  }
+
+  private startActionBarTicker(): void {
+    this.tickerService.tick((): void => {
+      const actionBar: Array<string> = buildActionBar(
+        this.tickerService,
+        this.messages,
+        this.status
+      );
+      if (actionBar.length) {
+        this.minecraft?.sendActionBar(actionBar.join(' §g| '));
+      }
+    }, 0.45);
   }
 
   public async core(): Promise<void> {
@@ -107,16 +122,15 @@ class WebsocketService extends WebSocketServer {
               this.minecraft = minecraft;
             }
           );
+          this.startActionBarTicker();
           socket.addListener('close', (): void => {
             if (attached !== void 0 && this.minecraft === attached) {
               this.minecraft = void 0;
+              this.tickerService.stop();
             }
           });
         }
       );
-
-      const messages: ILiveEventMessages = createLiveEventMessages();
-      const status: IListenEventOptions = createListenEventOptions();
 
       const cookie: ParseCookie = new ParseCookie(this.userConfig.Cookie);
       const uid: number | undefined = cookie.get<number>('DedeUserID') ?? 0;
@@ -145,17 +159,6 @@ class WebsocketService extends WebSocketServer {
         buvid
       });
 
-      this.tickerService.tick((): void => {
-        const actionBar: Array<string> = buildActionBar(
-          this.tickerService,
-          messages,
-          status
-        );
-        if (actionBar.length) {
-          this.minecraft?.sendActionBar(actionBar.join(' §g| '));
-        }
-      }, 0.45);
-
       LOGGER.info(Config.LANGUAGE.translate('#16'));
       await client.runWhenConnected();
       LOGGER.info(Config.LANGUAGE.translate('#17'));
@@ -170,8 +173,8 @@ class WebsocketService extends WebSocketServer {
         biliBiliService,
         getMinecraft: (): MinecraftService | undefined => this.minecraft,
         tickerService: this.tickerService,
-        messages,
-        status,
+        messages: this.messages,
+        status: this.status,
         resourcePack: this.resourcePack
       });
 
