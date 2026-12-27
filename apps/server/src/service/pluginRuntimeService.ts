@@ -5,14 +5,17 @@ import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
 import type { IInterceptorOptions } from '../interfaces/IInterceptorOptions';
 import type { IListenInterceptEvent } from '../interfaces/IListenInterceptEvent';
 import type { IListenInterceptResult } from '../interfaces/IListenInterceptResult';
+import type { IOwned } from '../interfaces/IOwned';
 import type { IPluginDanmaku } from '../interfaces/IPluginDanmaku';
 import type { IPluginInterceptorRegistry } from '../interfaces/IPluginInterceptorRegistry';
+import type { IPrioritized } from '../interfaces/IPrioritized';
 import type { IRegisteredDanmakuListener } from '../interfaces/IRegisteredDanmakuListener';
 import type { IRegisteredListenInterceptor } from '../interfaces/IRegisteredListenInterceptor';
 import type { IRegisteredSendInterceptor } from '../interfaces/IRegisteredSendInterceptor';
 import type { ISendDanmaku } from '../interfaces/ISendDanmaku';
 import type { ISendInterceptEvent } from '../interfaces/ISendInterceptEvent';
 import type { ISendInterceptResult } from '../interfaces/ISendInterceptResult';
+import type { IThenable } from '../interfaces/IThenable';
 import type { TDanmakuListener } from '../types/TDanmakuListener';
 import type { TListenInterceptor } from '../types/TListenInterceptor';
 import type { TSendInterceptor } from '../types/TSendInterceptor';
@@ -26,7 +29,7 @@ function isThenable(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
-  return typeof (value as { then?: unknown }).then === 'function';
+  return typeof (value as IThenable).then === 'function';
 }
 
 function normalizePriority(options: IInterceptorOptions | undefined): number {
@@ -303,7 +306,7 @@ class PluginRuntimeService {
     };
   }
 
-  private getOrderedEntries<T extends { priority: number }>(entries: T[]): T[] {
+  private getOrderedEntries<T extends IPrioritized>(entries: T[]): T[] {
     // Array.prototype.sort is stable, so equal priorities keep registration order.
     return [...entries].sort(
       (left: T, right: T): number => right.priority - left.priority
@@ -356,7 +359,7 @@ class PluginRuntimeService {
     }
   }
 
-  private removeOwnerEntries<T extends { owner: string }>(
+  private removeOwnerEntries<T extends IOwned>(
     entries: T[],
     owner: string
   ): void {

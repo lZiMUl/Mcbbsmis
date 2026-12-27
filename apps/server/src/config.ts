@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { parse } from 'toml';
 
+import type { IExitMessage } from './interfaces/IExitMessage';
 import type { IGlobalConfig } from './interfaces/IGlobalConfig';
 import type { INetworkUrl } from './interfaces/INetworkUrl';
 
@@ -96,10 +97,7 @@ class Config {
   );
 
   public static CONFIG_CONTENT: IGlobalConfig;
-  private static readonly EXIT_MESSAGE: Readonly<{
-    AUTO_EXIT: string;
-    FORCE_EXIT: string;
-  }> = {
+  private static readonly EXIT_MESSAGE: Readonly<IExitMessage> = {
     AUTO_EXIT: 'The program will exit automatically in 2 seconds...\n',
     FORCE_EXIT: 'Project was forcibly stopped by the user.'
   } as const;
