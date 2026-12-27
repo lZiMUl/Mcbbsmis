@@ -7,7 +7,6 @@ import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
 import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
-import { LOGGER } from '../utils/logger';
 import {
   colorizeMinecraftText,
   MINECRAFT_SECTION_SIGN,
@@ -161,19 +160,16 @@ class MinecraftService {
     let parsed: unknown;
     try {
       parsed = JSON.parse(rawData);
-    } catch (error: unknown) {
-      LOGGER.warn({ err: error }, Config.LANGUAGE.translate('122'));
+    } catch {
       return;
     }
 
     if (!isRecord(parsed)) {
-      LOGGER.warn(Config.LANGUAGE.translate('123'));
       return;
     }
 
     const body: unknown = parsed.body;
     if (!isEventResultBody(body)) {
-      LOGGER.warn({ body }, Config.LANGUAGE.translate('124'));
       return;
     }
 
@@ -193,7 +189,6 @@ class MinecraftService {
           }
           const interceptedBody: unknown = intercepted.data;
           if (!isEventResultBody(interceptedBody)) {
-            LOGGER.warn(Config.LANGUAGE.translate('125'));
             break;
           }
           if (this.playerNames.has(interceptedBody.sender)) {

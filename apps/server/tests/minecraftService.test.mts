@@ -107,6 +107,8 @@ describe('MinecraftService', (): void => {
     mocks.get.mockClear();
     mocks.warn.mockClear();
     mocks.error.mockClear();
+    mocks.info.mockClear();
+    mocks.debug.mockClear();
   });
 
   it('subscribes to player messages on construction', (): void => {
@@ -344,8 +346,37 @@ describe('MinecraftService', (): void => {
 
     expect(mocks.parseCommand).not.toHaveBeenCalled();
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
-    expect(mocks.warn).toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it('silently drops non-chat title event payloads without logging', (): void => {
+    const runtime = new PluginRuntimeService();
+    const interceptListenSpy = vi.spyOn(runtime, 'interceptListen');
+    const { service } = createService(createSocket(), runtime);
+
+    expect((): void => {
+      service.parseEventResult(
+        JSON.stringify({
+          body: {
+            message:
+              '§f观看人数§d: §b[§f加载中...§b] §g| §f在线人数§d: §b[§f1§b]',
+            receiver: 'lZiMUL',
+            sender: 'External',
+            type: 'title'
+          }
+        }),
+        {} as never
+      );
+    }).not.toThrow();
+
+    expect(interceptListenSpy).not.toHaveBeenCalled();
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.debug).not.toHaveBeenCalled();
   });
 
   it('ignores chat events rejected or malformed by a plugin interceptor', (): void => {
@@ -368,9 +399,7 @@ describe('MinecraftService', (): void => {
 
     expect(mocks.parseCommand).not.toHaveBeenCalled();
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
-    expect(mocks.warn).toHaveBeenCalledWith(
-      'Ignoring Minecraft event with invalid intercepted body'
-    );
+    expect(mocks.warn).not.toHaveBeenCalled();
   });
 
   it('lets plugins rewrite and cancel outbound sends', (): void => {
