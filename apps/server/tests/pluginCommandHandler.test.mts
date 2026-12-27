@@ -8,7 +8,7 @@ const mocks = vi.hoisted(
   (): {
     translate: ReturnType<typeof vi.fn>;
   } => ({
-    translate: vi.fn()
+    translate: vi.fn((key: string): string => key)
   })
 );
 

@@ -175,7 +175,7 @@ describe('attachMinecraftConnection', (): void => {
     }).not.toThrow();
     expect(mocks.warn).toHaveBeenCalledWith(
       { err: expect.any(Error) },
-      'Failed to handle inbound Minecraft message'
+      'translate:#161'
     );
   });
 
@@ -193,9 +193,6 @@ describe('attachMinecraftConnection', (): void => {
     expect((): void => {
       socket.listeners.get('error')?.(error as never);
     }).not.toThrow();
-    expect(mocks.error).toHaveBeenCalledWith(
-      { err: error },
-      'Minecraft socket error'
-    );
+    expect(mocks.error).toHaveBeenCalledWith({ err: error }, 'translate:#162');
   });
 });

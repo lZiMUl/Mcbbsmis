@@ -7,7 +7,24 @@ const mocks = vi.hoisted(() => {
   return {
     hideUserJoin,
     debounce,
-    translate: vi.fn((key: string): string => `translate:${key}`),
+    translate: vi.fn((key: string): string => {
+      if (key === '#159') {
+        return 'Failed to handle live event %s';
+      }
+      if (key === '#160') {
+        return 'Ignoring invalid live event %s';
+      }
+      if (key === '#166') {
+        return '[%s]: %s';
+      }
+      if (key === '#167') {
+        return '[%s%s]: %s';
+      }
+      if (key === '#168') {
+        return '[%s]: %s %s * %s';
+      }
+      return `translate:${key}`;
+    }),
     getNameByCode: vi.fn((code: string): string => `emoji:${code}`),
     info: vi.fn(),
     error: vi.fn(),

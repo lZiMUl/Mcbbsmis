@@ -162,18 +162,18 @@ class MinecraftService {
     try {
       parsed = JSON.parse(rawData);
     } catch (error: unknown) {
-      LOGGER.warn({ err: error }, 'Failed to parse Minecraft event JSON');
+      LOGGER.warn({ err: error }, Config.LANGUAGE.translate('#122'));
       return;
     }
 
     if (!isRecord(parsed)) {
-      LOGGER.warn('Ignoring non-object Minecraft event payload');
+      LOGGER.warn(Config.LANGUAGE.translate('#123'));
       return;
     }
 
     const body: unknown = parsed.body;
     if (!isEventResultBody(body)) {
-      LOGGER.warn({ body }, 'Ignoring Minecraft event with invalid body');
+      LOGGER.warn({ body }, Config.LANGUAGE.translate('#124'));
       return;
     }
 
@@ -193,9 +193,7 @@ class MinecraftService {
           }
           const interceptedBody: unknown = intercepted.data;
           if (!isEventResultBody(interceptedBody)) {
-            LOGGER.warn(
-              'Ignoring Minecraft event with invalid intercepted body'
-            );
+            LOGGER.warn(Config.LANGUAGE.translate('#125'));
             break;
           }
           if (this.playerNames.has(interceptedBody.sender)) {

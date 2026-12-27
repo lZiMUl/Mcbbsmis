@@ -1,6 +1,8 @@
 import type { IShutdownLogger } from '../interfaces/IShutdownLogger';
 import type { IShutdownOptions } from '../interfaces/IShutdownOptions';
 import type { IShutdownStep } from '../interfaces/IShutdownStep';
+import Config from '../config';
+import { formatMessage } from '../utils/formatMessage';
 import { LOGGER, closeLogger } from '../utils/logger';
 
 const DEFAULT_SHUTDOWN_TIMEOUT_MS: number = 10_000;
@@ -44,7 +46,9 @@ function flushLogger(logger: IShutdownLogger): Promise<void> {
         finish();
       });
     } catch (error: unknown) {
-      logger.error(`Logger flush failed: ${describeError(error)}`);
+      logger.error(
+        formatMessage(Config.LANGUAGE.translate('#143'), [describeError(error)])
+      );
       finish();
     }
   });
@@ -86,7 +90,7 @@ class ShutdownService {
   public register(step: IShutdownStep): void {
     if (this.shutdownPromise !== void 0) {
       this.logger.warn(
-        `Shutdown already in progress; ignoring step registration '${step.name}'`
+        formatMessage(Config.LANGUAGE.translate('#144'), [step.name])
       );
       return;
     }
@@ -99,7 +103,7 @@ class ShutdownService {
   ): Promise<void> {
     if (this.shutdownPromise !== void 0) {
       this.logger.warn(
-        `Shutdown already in progress; ignoring duplicate request (${reason})`
+        formatMessage(Config.LANGUAGE.translate('#145'), [reason])
       );
       return this.shutdownPromise;
     }
@@ -108,9 +112,13 @@ class ShutdownService {
   }
 
   private async runShutdown(reason: string, exitCode: number): Promise<void> {
-    this.logger.info(`Shutdown initiated (${reason})`);
+    this.logger.info(
+      formatMessage(Config.LANGUAGE.translate('#146'), [reason])
+    );
     await this.runStepsWithTimeout();
-    this.logger.info(`Shutdown complete (exit code ${exitCode})`);
+    this.logger.info(
+      formatMessage(Config.LANGUAGE.translate('#147'), [exitCode])
+    );
     await flushLogger(this.logger);
     this.closeLoggerSafely();
     this.exit(exitCode);
@@ -122,7 +130,7 @@ class ShutdownService {
       (resolve: () => void): void => {
         timeoutHandle = setTimeout((): void => {
           this.logger.error(
-            `Shutdown timed out after ${this.timeoutMs}ms; forcing exit`
+            formatMessage(Config.LANGUAGE.translate('#148'), [this.timeoutMs])
           );
           resolve();
         }, this.timeoutMs);
@@ -141,7 +149,10 @@ class ShutdownService {
         await step.run();
       } catch (error: unknown) {
         this.logger.error(
-          `Shutdown step '${step.name}' failed: ${describeError(error)}`
+          formatMessage(Config.LANGUAGE.translate('#149'), [
+            step.name,
+            describeError(error)
+          ])
         );
       }
     }
@@ -155,7 +166,9 @@ class ShutdownService {
     try {
       close();
     } catch (error: unknown) {
-      this.logger.error(`Logger close failed: ${describeError(error)}`);
+      this.logger.error(
+        formatMessage(Config.LANGUAGE.translate('#150'), [describeError(error)])
+      );
     }
   }
 }

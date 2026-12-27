@@ -7,6 +7,7 @@ import ShutdownService from './service/shutdownService';
 import WebService from './service/webService';
 import WebsocketService from './service/webSocketService';
 import AuthUtils from './utils/auth';
+import { formatMessage } from './utils/formatMessage';
 import { LOGGER } from './utils/logger';
 
 function closeHttpServer(server: Server): Promise<void> {
@@ -14,7 +15,9 @@ function closeHttpServer(server: Server): Promise<void> {
     try {
       server.close((error?: Error): void => {
         if (error !== void 0) {
-          LOGGER.warn(`Config panel server close failed: ${error.message}`);
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('#107'), [error.message])
+          );
         }
         resolve();
       });
@@ -23,9 +26,9 @@ function closeHttpServer(server: Server): Promise<void> {
       }
     } catch (error: unknown) {
       LOGGER.warn(
-        `Config panel server close failed: ${
+        formatMessage(Config.LANGUAGE.translate('#107'), [
           error instanceof Error ? error.message : String(error)
-        }`
+        ])
       );
       resolve();
     }
@@ -43,9 +46,7 @@ function resolveWebHost(): string {
     return '127.0.0.1';
   }
   if (!isLoopbackHost(configured)) {
-    LOGGER.warn(
-      `Config panel host '${configured}' is not a loopback address; using 127.0.0.1.`
-    );
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('#108'), [configured]));
     return '127.0.0.1';
   }
   return configured;

@@ -10,6 +10,7 @@ import type { IPluginReloadResult } from '../interfaces/IPluginReloadResult';
 import type { IPluginContext } from '../interfaces/IPluginContext';
 import type { IPluginState } from '../interfaces/IPluginState';
 import type { TPluginHook } from '../types/TPluginHook';
+import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import BlacklistService from './blacklistService';
 import { createPluginConfigsApi } from './plugin/pluginConfigs';
@@ -26,16 +27,24 @@ function createPluginLogger(pluginName: string): IPluginLogger {
   const prefix: string = `[plugin:${pluginName}]`;
   return {
     debug: (message: string): void => {
-      LOGGER.debug(`${prefix} ${message}`);
+      LOGGER.debug(
+        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+      );
     },
     info: (message: string): void => {
-      LOGGER.info(`${prefix} ${message}`);
+      LOGGER.info(
+        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+      );
     },
     warn: (message: string): void => {
-      LOGGER.warn(`${prefix} ${message}`);
+      LOGGER.warn(
+        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+      );
     },
     error: (message: string): void => {
-      LOGGER.error(`${prefix} ${message}`);
+      LOGGER.error(
+        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+      );
     }
   };
 }
@@ -126,7 +135,7 @@ class PluginLoaderService {
     for (const errorInfo of discovery.errors) {
       const message: string = `${errorInfo.path}: ${errorInfo.message}`;
       errors.push(message);
-      LOGGER.warn(`[plugin] ${message}`);
+      LOGGER.warn(formatMessage(Config.LANGUAGE.translate('#165'), [message]));
     }
 
     let loaded: number = 0;
@@ -158,7 +167,9 @@ class PluginLoaderService {
         failed += 1;
         const message: string = `${descriptor.name}: ${errorMessage}`;
         errors.push(message);
-        LOGGER.error(`[plugin] Failed to load ${message}`);
+        LOGGER.error(
+          formatMessage(Config.LANGUAGE.translate('#130'), [message])
+        );
       }
     }
 
@@ -172,10 +183,13 @@ class PluginLoaderService {
       );
     if (loadedPluginLabels.length > 0) {
       LOGGER.info(
-        `[plugin] Loaded plugins (${loadedPluginLabels.length}): ${loadedPluginLabels.join(', ')}`
+        formatMessage(Config.LANGUAGE.translate('#128'), [
+          loadedPluginLabels.length,
+          loadedPluginLabels.join(', ')
+        ])
       );
     } else {
-      LOGGER.info('[plugin] No plugins loaded');
+      LOGGER.info(Config.LANGUAGE.translate('#129'));
     }
 
     return {
@@ -336,7 +350,11 @@ class PluginLoaderService {
       await invokeHookWithTimeout(hook, loaded.context, pluginName, hookName);
     } catch (error: unknown) {
       LOGGER.warn(
-        `[plugin] Hook ${hookName} failed for ${pluginName}: ${getErrorMessage(error)}`
+        formatMessage(Config.LANGUAGE.translate('#131'), [
+          hookName,
+          pluginName,
+          getErrorMessage(error)
+        ])
       );
     }
   }
@@ -398,7 +416,10 @@ class PluginLoaderService {
           );
         } catch (cleanupError: unknown) {
           LOGGER.warn(
-            `[plugin] Cleanup failed after load error for ${descriptor.name}: ${getErrorMessage(cleanupError)}`
+            formatMessage(Config.LANGUAGE.translate('#132'), [
+              descriptor.name,
+              getErrorMessage(cleanupError)
+            ])
           );
         }
       }

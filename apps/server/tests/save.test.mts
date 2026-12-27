@@ -87,6 +87,17 @@ vi.mock('../src/config', () => ({
     get getProfilePath(): string {
       return mocks.profilePath;
     },
+    LANGUAGE: {
+      translate: (key: string): string => {
+        if (key === '#119') {
+          return 'Failed to serialize configuration';
+        }
+        if (key === '#120') {
+          return 'Failed to save configuration';
+        }
+        return key;
+      }
+    },
     reload: mocks.reload
   }
 }));

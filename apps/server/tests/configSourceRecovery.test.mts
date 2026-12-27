@@ -36,7 +36,9 @@ const mocks = vi.hoisted(
     logWarn: vi.fn(),
     logInfo: vi.fn(),
     logDebug: vi.fn(),
-    translate: vi.fn((key: string): string => `T(${key})`),
+    translate: vi.fn((key: string): string =>
+      key === '#109' ? 'T(#109): %s' : `T(${key})`
+    ),
     init: vi.fn(),
     reloadLanguage: vi.fn()
   })

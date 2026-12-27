@@ -5,6 +5,7 @@ import Config from '../config';
 import { LOGGER } from './logger';
 import BaseUtils from './base';
 import CookieUtils from './cookie';
+import { formatMessage } from './formatMessage';
 
 const POLL_INTERVAL_MS: number = 2000;
 const REQUEST_TIMEOUT_MS: number = 10000;
@@ -54,7 +55,10 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
     const message: string = describeError(error);
     if (state.consecutiveFailures >= MAX_CONSECUTIVE_POLL_FAILURES) {
       LOGGER.error(
-        `Bilibili QR login poll failed ${state.consecutiveFailures} times in a row, giving up: ${message}`
+        formatMessage(Config.LANGUAGE.translate('#114'), [
+          state.consecutiveFailures,
+          message
+        ])
       );
       stopPolling(state);
       state.owner.delete(state.uuid);
@@ -62,7 +66,11 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
       return 'stop';
     }
     LOGGER.warn(
-      `Bilibili QR login poll failed (${state.consecutiveFailures}/${MAX_CONSECUTIVE_POLL_FAILURES}): ${message}`
+      formatMessage(Config.LANGUAGE.translate('#115'), [
+        state.consecutiveFailures,
+        MAX_CONSECUTIVE_POLL_FAILURES,
+        message
+      ])
     );
     return 'continue';
   }
@@ -107,7 +115,7 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
     }
   } catch (error: unknown) {
     LOGGER.error(
-      `Bilibili QR login poll response handling failed: ${describeError(error)}`
+      formatMessage(Config.LANGUAGE.translate('#116'), [describeError(error)])
     );
     stopPolling(state);
     state.owner.delete(state.uuid);
@@ -130,7 +138,9 @@ function schedulePoll(state: PollState): void {
       })
       .catch((error: unknown): void => {
         LOGGER.error(
-          `Bilibili QR login poll loop failed: ${describeError(error)}`
+          formatMessage(Config.LANGUAGE.translate('#117'), [
+            describeError(error)
+          ])
         );
         stopPolling(state);
       });

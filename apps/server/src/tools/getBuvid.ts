@@ -1,4 +1,5 @@
 import axios from 'axios';
+import Config from '../config';
 import type { IBuvidResponse } from '../interfaces/IBuvidResponse';
 import { LOGGER } from '../utils/logger';
 
@@ -11,7 +12,7 @@ export async function getBuvid(): Promise<string> {
     });
     return data.data.buvid ?? '';
   } catch (error: unknown) {
-    LOGGER.warn({ err: error }, 'Failed to fetch buvid');
+    LOGGER.warn({ err: error }, Config.LANGUAGE.translate('#113'));
     return '';
   }
 }

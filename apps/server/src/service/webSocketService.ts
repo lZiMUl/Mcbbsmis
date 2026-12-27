@@ -3,6 +3,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { IncomingMessage } from 'http';
 import { KeepLiveWS } from 'tiny-bilibili-ws';
 import Config from '../config';
+import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import AuthUnit from '../utils/auth';
 import MinecraftService from './minecraftService';
@@ -66,22 +67,22 @@ class WebsocketService extends WebSocketServer {
     this.port = port;
     super.addListener('error', (error: unknown): void => {
       LOGGER.error(
-        `WebSocket server error: ${
+        formatMessage(Config.LANGUAGE.translate('#151'), [
           error instanceof Error ? error.message : String(error)
-        }`
+        ])
       );
       this.connectionHandle?.stop();
     });
     super.addListener('close', (): void => {
-      LOGGER.warn('WebSocket server closed');
+      LOGGER.warn(Config.LANGUAGE.translate('#152'));
       this.tickerService.stop();
       this.connectionHandle?.stop();
     });
     super.addListener('wsClientError', (error: unknown): void => {
       LOGGER.error(
-        `WebSocket client error: ${
+        formatMessage(Config.LANGUAGE.translate('#153'), [
           error instanceof Error ? error.message : String(error)
-        }`
+        ])
       );
       this.connectionHandle?.stop();
     });
@@ -137,9 +138,9 @@ class WebsocketService extends WebSocketServer {
         client.close(1001, 'Server shutting down');
       } catch (error: unknown) {
         LOGGER.warn(
-          `WebSocket client close failed: ${
+          formatMessage(Config.LANGUAGE.translate('#154'), [
             error instanceof Error ? error.message : String(error)
-          }`
+          ])
         );
       }
     }
@@ -153,16 +154,20 @@ class WebsocketService extends WebSocketServer {
             const code: string | undefined = (error as NodeJS.ErrnoException)
               .code;
             if (code !== 'ERR_SERVER_NOT_RUNNING') {
-              LOGGER.warn(`WebSocket server close failed: ${error.message}`);
+              LOGGER.warn(
+                formatMessage(Config.LANGUAGE.translate('#155'), [
+                  error.message
+                ])
+              );
             }
           }
           resolve();
         });
       } catch (error: unknown) {
         LOGGER.warn(
-          `WebSocket server close failed: ${
+          formatMessage(Config.LANGUAGE.translate('#155'), [
             error instanceof Error ? error.message : String(error)
-          }`
+          ])
         );
         resolve();
       }
@@ -265,14 +270,17 @@ class WebsocketService extends WebSocketServer {
         {
           onTimeout: (): void => {
             LOGGER.error(
-              `Bilibili connection timed out after ${BILIBILI_CONNECT_TIMEOUT_MS}ms; closing client and retrying`
+              formatMessage(Config.LANGUAGE.translate('#156'), [
+                BILIBILI_CONNECT_TIMEOUT_MS
+              ])
             );
           },
           onAttemptError: (error: unknown, attempt: number): void => {
             LOGGER.error(
-              `Bilibili connection attempt ${attempt} failed: ${
+              formatMessage(Config.LANGUAGE.translate('#157'), [
+                attempt,
                 error instanceof Error ? error.message : String(error)
-              }`
+              ])
             );
           },
           onClientEvent: (message: string): void => {
@@ -280,7 +288,10 @@ class WebsocketService extends WebSocketServer {
           },
           onRetry: (delayMs: number, attempt: number): void => {
             LOGGER.warn(
-              `Retrying Bilibili connection in ${delayMs}ms after attempt ${attempt}`
+              formatMessage(Config.LANGUAGE.translate('#158'), [
+                delayMs,
+                attempt
+              ])
             );
           }
         }

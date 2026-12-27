@@ -17,6 +17,7 @@ import {
 import ProfileManagerUtils from './utils/profileManager';
 import EmojiUtils from './utils/emoji';
 import { LOGGER } from './utils/logger';
+import { formatMessage } from './utils/formatMessage';
 
 const templatePackage: { name: string; version: string } = JSON.parse(
   readFileSync(
@@ -145,7 +146,7 @@ class Config {
     const timestamp: string = new Date().toISOString().replace(/[:.]/g, '-');
     const backupPath: string = `${profilePath}.${timestamp}.bak`;
     writeFileSync(backupPath, readFileSync(profilePath), { flag: 'wx' });
-    LOGGER.warn(`Backed up unreadable configuration file to ${backupPath}.`);
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('#109'), [backupPath]));
     return backupPath;
   }
 

@@ -1,5 +1,6 @@
 import type BiliSender from 'bili-sender';
 
+import Config from '../config';
 import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
 import type { IInterceptorOptions } from '../interfaces/IInterceptorOptions';
@@ -19,6 +20,7 @@ import type { IThenable } from '../interfaces/IThenable';
 import type { TDanmakuListener } from '../types/TDanmakuListener';
 import type { TListenInterceptor } from '../types/TListenInterceptor';
 import type { TSendInterceptor } from '../types/TSendInterceptor';
+import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import { getErrorMessage } from './plugin/pluginError';
 
@@ -108,9 +110,7 @@ class PluginRuntimeService {
   public interceptSend(event: ISendInterceptEvent): IInterceptedSend {
     const isDanmaku: boolean = event.target === 'danmaku';
     if (isDanmaku && this.isInterceptingDanmakuSend) {
-      LOGGER.warn(
-        '[plugin] Re-entrant danmaku send intercepted; dropped the nested send.'
-      );
+      LOGGER.warn(Config.LANGUAGE.translate('#133'));
       return { cancelled: true, content: event.content };
     }
     if (isDanmaku) {
@@ -124,7 +124,10 @@ class PluginRuntimeService {
           result = entry.handler({ target: event.target, content });
         } catch (error: unknown) {
           LOGGER.warn(
-            `[plugin] Send interceptor failed for ${entry.owner}: ${getErrorMessage(error)}`
+            formatMessage(Config.LANGUAGE.translate('#134'), [
+              entry.owner,
+              getErrorMessage(error)
+            ])
           );
           continue;
         }
@@ -166,7 +169,10 @@ class PluginRuntimeService {
         });
       } catch (error: unknown) {
         LOGGER.warn(
-          `[plugin] Listen interceptor failed for ${entry.owner}: ${getErrorMessage(error)}`
+          formatMessage(Config.LANGUAGE.translate('#135'), [
+            entry.owner,
+            getErrorMessage(error)
+          ])
         );
         continue;
       }
@@ -195,19 +201,21 @@ class PluginRuntimeService {
     const normalizedOwner: string = owner.trim();
     if (!this.activeOwners.has(normalizedOwner)) {
       LOGGER.warn(
-        `[plugin] Dropped danmaku from inactive owner ${normalizedOwner.length > 0 ? normalizedOwner : '<empty>'}.`
+        formatMessage(Config.LANGUAGE.translate('#136'), [
+          normalizedOwner.length > 0 ? normalizedOwner : '<empty>'
+        ])
       );
       return false;
     }
     if (this.isInterceptingDanmakuSend) {
       LOGGER.warn(
-        `[plugin] Dropped re-entrant danmaku from ${normalizedOwner}.`
+        formatMessage(Config.LANGUAGE.translate('#137'), [normalizedOwner])
       );
       return false;
     }
     if (this.isDanmakuRateLimited(normalizedOwner)) {
       LOGGER.warn(
-        `[plugin] Dropped danmaku from ${normalizedOwner}: rate limit exceeded.`
+        formatMessage(Config.LANGUAGE.translate('#138'), [normalizedOwner])
       );
       return false;
     }
@@ -238,7 +246,10 @@ class PluginRuntimeService {
         }
       } catch (error: unknown) {
         LOGGER.warn(
-          `[plugin] Danmaku listener failed for ${entry.owner}: ${getErrorMessage(error)}`
+          formatMessage(Config.LANGUAGE.translate('#139'), [
+            entry.owner,
+            getErrorMessage(error)
+          ])
         );
       }
     }
@@ -319,11 +330,15 @@ class PluginRuntimeService {
     owner: string
   ): void {
     LOGGER.warn(
-      `[plugin] ${kind} returned a Promise for ${owner}; async handlers are not supported and the result was ignored.`
+      formatMessage(Config.LANGUAGE.translate('#140'), [kind, owner])
     );
     void Promise.resolve(result).catch((error: unknown): void => {
       LOGGER.warn(
-        `[plugin] ${kind} rejected asynchronously for ${owner}: ${getErrorMessage(error)}`
+        formatMessage(Config.LANGUAGE.translate('#141'), [
+          kind,
+          owner,
+          getErrorMessage(error)
+        ])
       );
     });
   }

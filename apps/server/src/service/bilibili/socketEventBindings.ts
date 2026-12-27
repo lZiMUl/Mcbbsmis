@@ -1,7 +1,9 @@
 import type EventEmitter from 'node:events';
 import { KeepLiveWS } from 'tiny-bilibili-ws';
 
+import Config from '../../config';
 import { ELiveEvent } from '../../enums/ELiveEvent';
+import { formatMessage } from '../../utils/formatMessage';
 import { LOGGER } from '../../utils/logger';
 import type InteractWordDecoder from './interactWordDecoder';
 
@@ -35,7 +37,7 @@ function safeHandler(
     } catch (error: unknown) {
       LOGGER.warn(
         { err: error },
-        `Failed to handle Bilibili event ${eventName}`
+        formatMessage(Config.LANGUAGE.translate('#121'), [eventName])
       );
     }
   };

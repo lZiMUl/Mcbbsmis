@@ -28,10 +28,10 @@ export function attachMinecraftConnection(
     try {
       getMinecraft()?.parseEventResult(rawData.toString(), bili);
     } catch (error: unknown) {
-      LOGGER.warn({ err: error }, 'Failed to handle inbound Minecraft message');
+      LOGGER.warn({ err: error }, Config.LANGUAGE.translate('#161'));
     }
   });
   socket.addListener('error', (error: unknown): void => {
-    LOGGER.error({ err: error }, 'Minecraft socket error');
+    LOGGER.error({ err: error }, Config.LANGUAGE.translate('#162'));
   });
 }

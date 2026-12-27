@@ -38,9 +38,7 @@ async function CreateProfileUnit(): Promise<void> {
           profileManager.buildProfilePath(profileName),
           BaseUtils.formatConfigurationTemplate(result)
         );
-        LOGGER.info(
-          '✅ Configuration completed. Please restart the project to take effect.'
-        );
+        LOGGER.info(Config.LANGUAGE.translate('#164'));
         BaseUtils.exitWithMessage(Config.MESSAGE.AUTO_EXIT, 2);
       }
     });

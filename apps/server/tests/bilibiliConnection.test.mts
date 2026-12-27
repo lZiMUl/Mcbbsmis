@@ -6,6 +6,15 @@ import {
   formatBilibiliError
 } from '../src/service/websocket/bilibiliConnection';
 
+vi.mock('../src/config', () => ({
+  default: {
+    LANGUAGE: {
+      translate: (key: string): string =>
+        key === '#163' ? 'Bilibili client %s: %s' : key
+    }
+  }
+}));
+
 type Listener = (...args: unknown[]) => void;
 
 interface IClientStub {

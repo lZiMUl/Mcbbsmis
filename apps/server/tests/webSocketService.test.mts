@@ -12,7 +12,21 @@ const mocks = vi.hoisted(() => {
   const get = vi.fn(
     (root: string, key: string): unknown => configValues[root]?.[key]
   );
-  const translate = vi.fn((key: string): string => `translate:${key}`);
+  const translations: Record<string, string> = {
+    '#151': 'WebSocket server error: %s',
+    '#152': 'WebSocket server closed',
+    '#153': 'WebSocket client error: %s',
+    '#154': 'WebSocket client close failed: %s',
+    '#155': 'WebSocket server close failed: %s',
+    '#156':
+      'Bilibili connection timed out after %sms; closing client and retrying',
+    '#157': 'Bilibili connection attempt %s failed: %s',
+    '#158': 'Retrying Bilibili connection in %sms after attempt %s',
+    '#163': 'Bilibili client %s: %s'
+  };
+  const translate = vi.fn(
+    (key: string): string => translations[key] ?? `translate:${key}`
+  );
   const info = vi.fn();
   const error = vi.fn();
   const warn = vi.fn();

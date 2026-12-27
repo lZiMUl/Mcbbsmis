@@ -8,6 +8,7 @@ import InitUtils from './utils/init';
 import LogoUtils from './utils/logo';
 import UpdateUtils from './utils/update';
 import { LOGGER } from './utils/logger';
+import { formatMessage } from './utils/formatMessage';
 
 function describeReason(reason: unknown): string {
   if (reason instanceof Error) {
@@ -27,13 +28,19 @@ function startShutdown(reason: string, exitCode: number): void {
   void ShutdownService.getInstance()
     .shutdown(reason, exitCode)
     .catch((error: unknown): void => {
-      LOGGER.error(`Shutdown failed: ${describeReason(error)}`);
+      LOGGER.error(
+        formatMessage(Config.LANGUAGE.translate('#110'), [
+          describeReason(error)
+        ])
+      );
       process.exit(exitCode);
     });
 }
 
 function handleUnhandledRejection(reason: unknown): void {
-  LOGGER.error(`Unhandled promise rejection: ${describeReason(reason)}`);
+  LOGGER.error(
+    formatMessage(Config.LANGUAGE.translate('#111'), [describeReason(reason)])
+  );
 }
 
 function handleUncaughtException(
@@ -41,7 +48,10 @@ function handleUncaughtException(
   origin: NodeJS.UncaughtExceptionOrigin
 ): void {
   LOGGER.error(
-    `Uncaught exception (${origin}): ${error.stack ?? error.message}`
+    formatMessage(Config.LANGUAGE.translate('#112'), [
+      origin,
+      error.stack ?? error.message
+    ])
   );
   startShutdown('uncaughtException', 1);
 }

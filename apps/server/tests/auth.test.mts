@@ -36,7 +36,21 @@ const mocks = vi.hoisted(
     warn: vi.fn(),
     info: vi.fn(),
     error: vi.fn(),
-    translate: vi.fn((key: string): string => `T(${key})`),
+    translate: vi.fn((key: string): string => {
+      if (key === '#114') {
+        return 'T(#114) %s: %s';
+      }
+      if (key === '#115') {
+        return 'T(#115) (%s/%s): %s';
+      }
+      if (key === '#116') {
+        return 'T(#116): %s';
+      }
+      if (key === '#117') {
+        return 'T(#117): %s';
+      }
+      return `T(${key})`;
+    }),
     exitWithMessage: vi.fn(),
     cookieDir: ''
   })

@@ -58,6 +58,12 @@ vi.mock('../src/config', () => ({
       FORCE_EXIT: 'force-exit',
       AUTO_EXIT: 'auto-exit'
     },
+    LANGUAGE: {
+      translate: (key: string): string =>
+        key === '#164'
+          ? '✅ Configuration completed. Please restart the project to take effect.'
+          : key
+    },
     reload: mocks.configReload
   }
 }));

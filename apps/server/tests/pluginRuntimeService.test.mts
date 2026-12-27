@@ -4,6 +4,29 @@ const mocks = vi.hoisted((): { warn: ReturnType<typeof vi.fn> } => ({
   warn: vi.fn()
 }));
 
+vi.mock('../src/config', () => ({
+  default: {
+    LANGUAGE: {
+      translate: (key: string): string => {
+        const translations: Record<string, string> = {
+          '#133':
+            '[plugin] Re-entrant danmaku send intercepted; dropped the nested send.',
+          '#134': '[plugin] Send interceptor failed for %s: %s',
+          '#135': '[plugin] Listen interceptor failed for %s: %s',
+          '#136': '[plugin] Dropped danmaku from inactive owner %s.',
+          '#137': '[plugin] Dropped re-entrant danmaku from %s.',
+          '#138': '[plugin] Dropped danmaku from %s: rate limit exceeded.',
+          '#139': '[plugin] Danmaku listener failed for %s: %s',
+          '#140':
+            '[plugin] %s returned a Promise for %s; async handlers are not supported and the result was ignored.',
+          '#141': '[plugin] %s rejected asynchronously for %s: %s'
+        };
+        return translations[key] ?? key;
+      }
+    }
+  }
+}));
+
 vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     warn: mocks.warn

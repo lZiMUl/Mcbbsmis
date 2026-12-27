@@ -1,5 +1,8 @@
 import type { KeepLiveWS } from 'tiny-bilibili-ws';
 
+import Config from '../../config';
+import { formatMessage } from '../../utils/formatMessage';
+
 export const BILIBILI_CONNECT_TIMEOUT_MS: number = 10_000;
 export const BILIBILI_RETRY_INITIAL_DELAY_MS: number = 1_000;
 export const BILIBILI_RETRY_MAX_DELAY_MS: number = 30_000;
@@ -36,7 +39,10 @@ function describeError(error: unknown): string {
 }
 
 export function formatBilibiliError(event: string, error: unknown): string {
-  return `Bilibili client ${event}: ${describeError(error)}`;
+  return formatMessage(Config.LANGUAGE.translate('#163'), [
+    event,
+    describeError(error)
+  ]);
 }
 
 function computeRetryDelayMs(

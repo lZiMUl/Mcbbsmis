@@ -16,6 +16,15 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn()
 }));
 
+vi.mock('../src/config', () => ({
+  default: {
+    LANGUAGE: {
+      translate: (key: string): string =>
+        key === '#121' ? 'Failed to handle Bilibili event %s' : key
+    }
+  }
+}));
+
 vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     info: vi.fn(),
