@@ -22,6 +22,15 @@ feat(app): startup hardening, config panel reliability and cleanup
 - Publish workflows (`npm-publish.yml` and `plugin-sdk-publish.yml`) now check whether the target version is already published on npm and skip `npm publish` with exit 0 when it is, with a concurrency group to avoid overlapping publishes
 - `release.yml` uses `templates/productions/cli/package.json` as the single version source, validates that the `release/*` branch name and the `CHANGELOG.md` `## [$VERSION]` section match (failing instead of silently falling back), and guards against an existing `v$VERSION` tag
 - Align `apps/plugin-sdk/package.json` with the publish template (`types`/`exports`, version `1.0.5`), sync `package-lock.json`, and add an example typecheck config and script so `example/` is typechecked
+- Server hardening: validate inbound Minecraft and Bilibili messages (guarded parsing and socket error handling) so malformed payloads cannot crash handlers; add a 10 s Bilibili connection timeout with capped exponential backoff retry (1 s to 30 s); switch QR login polling to recursive `setTimeout` with a max failure count and request timeouts
+- Async rotating file logging (10 MB × 5 files by default, configurable via `LOG_MAX_SIZE_BYTES`/`LOG_MAX_FILES`) with file-stream error handling
+- Serialize plugin lifecycle operations through a FIFO queue, time out plugin hooks after 10 s, and clear ESM reload cache entries so changed plugin modules are reloaded
+- Add an idempotent graceful shutdown coordinator (10 s timeout) that stops the WebSocket/Bilibili connections, HTTP servers, plugins and logger in order, wired to `SIGINT`, `SIGTERM`, `unhandledRejection` and `uncaughtException`
+- Harden the config panel server: bind to loopback only, enforce Origin and CSRF checks, validate and back up saves, escape TOML strings, back up unreadable configs and fall back to defaults, and read the app version from `templates/productions/cli/package.json`
+- Localize all server and client `LOGGER` messages through language keys `#100`–`#168` across the seven language files (`#100`–`#106` for client logs) using a new `formatMessage` `%s` helper
+- Use unprefixed translation keys at all server and client call sites while language files keep `#NNN` keys; `LanguageUtils.translate`/`translateIn` prepend `#` centrally (still accepting `#`-prefixed keys), and `/api/locale` exposes the `100`–`106` keys unprefixed
+- Client i18n: remove `i18next`/`react-i18next` and the local `apps/client/lang` fallback folder; translations now come exclusively from the server `/api/locale` store, and `I18nUtils.t` is renamed to `I18nUtils.translate`
+- Tooling: extend `no-undefined`/`no-undef-init` coverage to tests, scripts, templates and JavaScript files, replace remaining `undefined` identifiers with `void 0`, bump `@lzimul/mcbbsmis-typescript-config` to `1.0.0`, and continue nested/inline type extraction cleanup with matching test updates
 
 ## [1.5.5] - 2026-12-24
 
