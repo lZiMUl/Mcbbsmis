@@ -1,12 +1,89 @@
 import Config from './config';
 import PluginLoaderService from './service/pluginLoaderService';
+import ShutdownService from './service/shutdownService';
+import WebsocketService from './service/webSocketService';
 import { getErrorMessage } from './service/plugin/pluginError';
 import App from './app';
 import InitUtils from './utils/init';
 import LogoUtils from './utils/logo';
 import UpdateUtils from './utils/update';
-import BaseUtils from './utils/base';
 import { LOGGER } from './utils/logger';
+
+function describeReason(reason: unknown): string {
+  if (reason instanceof Error) {
+    return reason.stack ?? reason.message;
+  }
+  if (typeof reason === 'string') {
+    return reason;
+  }
+  try {
+    return JSON.stringify(reason);
+  } catch {
+    return String(reason);
+  }
+}
+
+function startShutdown(reason: string, exitCode: number): void {
+  void ShutdownService.getInstance()
+    .shutdown(reason, exitCode)
+    .catch((error: unknown): void => {
+      LOGGER.error(`Shutdown failed: ${describeReason(error)}`);
+      process.exit(exitCode);
+    });
+}
+
+function handleUnhandledRejection(reason: unknown): void {
+  LOGGER.error(`Unhandled promise rejection: ${describeReason(reason)}`);
+}
+
+function handleUncaughtException(
+  error: Error,
+  origin: NodeJS.UncaughtExceptionOrigin
+): void {
+  LOGGER.error(
+    `Uncaught exception (${origin}): ${error.stack ?? error.message}`
+  );
+  startShutdown('uncaughtException', 1);
+}
+
+function registerShutdownSteps(): void {
+  const shutdown: ShutdownService = ShutdownService.getInstance();
+
+  shutdown.register({
+    name: 'websocket-server',
+    run: async (): Promise<void> => {
+      const websocket: WebsocketService | undefined =
+        WebsocketService.getExisting();
+      if (websocket !== void 0) {
+        await websocket.stop();
+      }
+    }
+  });
+
+  shutdown.register({
+    name: 'plugins',
+    run: async (): Promise<void> => {
+      await PluginLoaderService.getInstance().unloadAllPlugins();
+    }
+  });
+}
+
+function registerProcessHandlers(): void {
+  process.on('SIGINT', (): void => {
+    startShutdown('SIGINT', 0);
+  });
+  process.on('SIGTERM', (): void => {
+    startShutdown('SIGTERM', 0);
+  });
+  process.on('beforeExit', (): void => {
+    LOGGER.flush();
+  });
+  process.on('unhandledRejection', handleUnhandledRejection);
+  process.on('uncaughtException', handleUncaughtException);
+}
+
+registerShutdownSteps();
+registerProcessHandlers();
 
 LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
   LOGGER.info(Config.LANGUAGE.translate('#0'));
@@ -27,15 +104,5 @@ LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
   // UpdateUtils catches all errors internally and logs them via LOGGER.
   void UpdateUtils();
 });
-
-process.on('SIGINT', (): void => {
-  LOGGER.flush();
-  BaseUtils.exitWithMessage();
-});
-process.on('SIGTERM', (): void => {
-  LOGGER.flush();
-  BaseUtils.exitWithMessage();
-});
-process.on('beforeExit', (): void => LOGGER.flush());
 
 export default App;

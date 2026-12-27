@@ -212,6 +212,7 @@ floodgate = ${floodgate}
     if (message) {
       LOGGER.warn(message);
     }
+    LOGGER.flush();
     setTimeout((): never => process.exit(exitCode), delay * 1000);
   }
 }

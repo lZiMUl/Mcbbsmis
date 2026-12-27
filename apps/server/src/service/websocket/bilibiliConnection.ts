@@ -61,6 +61,7 @@ export function connectBilibiliWithRetry(
   let stopped: boolean = false;
   let attempt: number = 0;
   let retryTimer: TimerHandle | undefined;
+  let attemptTimeout: TimerHandle | undefined;
   let pendingClient: KeepLiveWS | undefined;
   let connectedClient: KeepLiveWS | undefined;
   let finish: ((client: KeepLiveWS) => void) | undefined;
@@ -95,6 +96,10 @@ export function connectBilibiliWithRetry(
     if (retryTimer !== void 0) {
       clearTimeout(retryTimer);
       retryTimer = void 0;
+    }
+    if (attemptTimeout !== void 0) {
+      clearTimeout(attemptTimeout);
+      attemptTimeout = void 0;
     }
     if (pendingClient) {
       closeClient(pendingClient);
@@ -140,12 +145,11 @@ export function connectBilibiliWithRetry(
 
     pendingClient = client;
     let settled: boolean = false;
-    let timeout: TimerHandle | undefined;
 
     function cleanup(): void {
-      if (timeout !== void 0) {
-        clearTimeout(timeout);
-        timeout = void 0;
+      if (attemptTimeout !== void 0) {
+        clearTimeout(attemptTimeout);
+        attemptTimeout = void 0;
       }
       if (pendingClient === client) {
         pendingClient = void 0;
@@ -180,7 +184,7 @@ export function connectBilibiliWithRetry(
       }
     });
 
-    timeout = setTimeout((): void => {
+    attemptTimeout = setTimeout((): void => {
       failAttempt(
         new Error(`Bilibili connection timed out after ${connectTimeoutMs}ms`),
         true

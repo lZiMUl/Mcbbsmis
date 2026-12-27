@@ -31,7 +31,7 @@ import KeywordService from './keywordService';
 import PluginRuntimeService from './pluginRuntimeService';
 
 class WebsocketService extends WebSocketServer {
-  private static INSTANCE: WebsocketService;
+  private static INSTANCE: WebsocketService | undefined;
   private readonly auth: AuthUnit = AuthUnit.create(Config.APP_UUID);
   private readonly userConfig: IConfig = {
     Cookie: this.auth.get(Config.APP_UUID)
@@ -57,6 +57,8 @@ class WebsocketService extends WebSocketServer {
   private readonly host: string;
   private readonly port: number;
   private connectionHandle: IBilibiliConnectHandle | undefined;
+  private stopping: boolean = false;
+  private stopPromise: Promise<void> | undefined = void 0;
 
   private constructor(host: string, port: number) {
     super({ host, port });
@@ -87,13 +89,84 @@ class WebsocketService extends WebSocketServer {
   }
 
   public static create(): WebsocketService {
-    if (!WebsocketService.INSTANCE) {
-      WebsocketService.INSTANCE = new WebsocketService(
-        Config.get('global', 'host'),
-        Config.get('global', 'port')
-      );
+    const existing: WebsocketService | undefined = WebsocketService.INSTANCE;
+    if (existing !== void 0) {
+      return existing;
     }
+    const created: WebsocketService = new WebsocketService(
+      Config.get('global', 'host'),
+      Config.get('global', 'port')
+    );
+    WebsocketService.INSTANCE = created;
+    return created;
+  }
+
+  public static getExisting(): WebsocketService | undefined {
     return WebsocketService.INSTANCE;
+  }
+
+  public async stop(): Promise<void> {
+    if (this.stopping) {
+      const pending: Promise<void> | undefined = this.stopPromise;
+      if (pending !== void 0) {
+        await pending;
+      }
+      return;
+    }
+    this.stopping = true;
+    this.stopPromise = this.performStop();
+    await this.stopPromise;
+  }
+
+  private async performStop(): Promise<void> {
+    this.closeConnectedClients();
+    this.tickerService.stop();
+    const handle: IBilibiliConnectHandle | undefined = this.connectionHandle;
+    this.connectionHandle = void 0;
+    handle?.stop();
+    this.minecraft = void 0;
+    await this.closeServer();
+  }
+
+  private closeConnectedClients(): void {
+    const clients: Array<InstanceType<typeof WebSocket>> = Array.from(
+      this.clients
+    );
+    for (const client of clients) {
+      try {
+        client.close(1001, 'Server shutting down');
+      } catch (error: unknown) {
+        LOGGER.warn(
+          `WebSocket client close failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        );
+      }
+    }
+  }
+
+  private closeServer(): Promise<void> {
+    return new Promise<void>((resolve: () => void): void => {
+      try {
+        super.close((error?: Error): void => {
+          if (error !== void 0) {
+            const code: string | undefined = (error as NodeJS.ErrnoException)
+              .code;
+            if (code !== 'ERR_SERVER_NOT_RUNNING') {
+              LOGGER.warn(`WebSocket server close failed: ${error.message}`);
+            }
+          }
+          resolve();
+        });
+      } catch (error: unknown) {
+        LOGGER.warn(
+          `WebSocket server close failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        );
+        resolve();
+      }
+    });
   }
 
   private startActionBarTicker(): void {

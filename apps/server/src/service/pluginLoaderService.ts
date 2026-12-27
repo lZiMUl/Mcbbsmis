@@ -110,6 +110,10 @@ class PluginLoaderService {
     );
   }
 
+  public async unloadAllPlugins(): Promise<void> {
+    return await this.runLifecycle((): Promise<void> => this.unloadAll());
+  }
+
   private async reloadInternal(): Promise<IPluginReloadResult> {
     await this.unloadAll();
     this.records.clear();

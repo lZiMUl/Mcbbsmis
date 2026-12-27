@@ -210,6 +210,47 @@ module.exports = {
     ]);
   });
 
+  it('unloads all plugins without persisting a disabled state', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'shutdown-demo'),
+      {
+        name: 'shutdown-demo',
+        version: [1, 0, 0],
+        description: 'Shutdown demo'
+      },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    constructor() {
+      this.tools = [
+        { name: 'shutdown.echo', execute() { return 'ok'; } }
+      ];
+    }
+    onDisable() {
+      events.push('disable');
+    }
+    onUnload() {
+      events.push('unload');
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    await loader.reload();
+    expect(loader.getToolService().list()).toHaveLength(1);
+
+    await loader.unloadAllPlugins();
+
+    expect(events).toEqual(['disable', 'unload']);
+    expect(loader.getToolService().list()).toEqual([]);
+  });
+
   it('reloads changed modules and reports discovery or load failures', async (): Promise<void> => {
     const demoDirectory: string = join(pluginsDirectory, 'demo');
     writePlugin(

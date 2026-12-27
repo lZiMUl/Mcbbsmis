@@ -65,6 +65,8 @@ function handleFileLoggerError(error: Error): void {
   console.error('[mcbbsmis-server] file logger error', error);
 }
 
+let closeFileLogger: (() => void) | undefined = void 0;
+
 function registerShutdownFlush(
   fileDestination: IRotatingFileDestination
 ): void {
@@ -74,15 +76,20 @@ function registerShutdownFlush(
   process.once('beforeExit', flushOnExit);
 
   let closing: boolean = false;
-  function closeOnSignal(): void {
+  closeFileLogger = function closeOnShutdown(): void {
     if (closing) {
       return;
     }
     closing = true;
     fileDestination.close();
+  };
+}
+
+export function closeLogger(): void {
+  const close: (() => void) | undefined = closeFileLogger;
+  if (close !== void 0) {
+    close();
   }
-  process.once('SIGINT', closeOnSignal);
-  process.once('SIGTERM', closeOnSignal);
 }
 
 function createLogger(): Logger {
@@ -111,7 +118,11 @@ function createLogger(): Logger {
       maxFiles: LOG_MAX_FILES,
       sync: false
     });
-  (fileDestination.stream as IRotatingFileDestination['stream'] & { on: (event: string, listener: (error: Error) => void) => void }).on('error', handleFileLoggerError);
+  (
+    fileDestination.stream as IRotatingFileDestination['stream'] & {
+      on: (event: string, listener: (error: Error) => void) => void;
+    }
+  ).on('error', handleFileLoggerError);
 
   const logger: Logger = pino(
     LOGGER_OPTIONS,

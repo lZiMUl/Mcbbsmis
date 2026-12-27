@@ -1,11 +1,36 @@
+import type { Server } from 'node:http';
 import { clearInterval, setInterval } from 'node:timers';
 import { Command, OptionValues } from 'commander';
 import open from 'open';
 import Config from './config';
+import ShutdownService from './service/shutdownService';
 import WebService from './service/webService';
 import WebsocketService from './service/webSocketService';
 import AuthUtils from './utils/auth';
 import { LOGGER } from './utils/logger';
+
+function closeHttpServer(server: Server): Promise<void> {
+  return new Promise<void>((resolve: () => void): void => {
+    try {
+      server.close((error?: Error): void => {
+        if (error !== void 0) {
+          LOGGER.warn(`Config panel server close failed: ${error.message}`);
+        }
+        resolve();
+      });
+      if (typeof server.closeIdleConnections === 'function') {
+        server.closeIdleConnections();
+      }
+    } catch (error: unknown) {
+      LOGGER.warn(
+        `Config panel server close failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+      resolve();
+    }
+  });
+}
 
 function isLoopbackHost(host: string): boolean {
   return host === '127.0.0.1' || host === '::1' || host === 'localhost';
@@ -38,6 +63,7 @@ function App(uuid: string): void {
   const options: OptionValues = program.opts();
 
   const auth: AuthUtils = AuthUtils.create(uuid);
+  const shutdown: ShutdownService = ShutdownService.getInstance();
 
   const checkLogin: NodeJS.Timeout = setInterval((): void => {
     if (auth.has(uuid)) {
@@ -47,7 +73,7 @@ function App(uuid: string): void {
       if (options.configurePanel) {
         const host: string = resolveWebHost();
         const port: number = Config.get('global', 'port') + 1;
-        WebService.listen(
+        const server: Server = WebService.listen(
           {
             host,
             port
@@ -66,11 +92,22 @@ function App(uuid: string): void {
             }
           }
         );
+        shutdown.register({
+          name: 'config-panel-server',
+          run: (): Promise<void> => closeHttpServer(server)
+        });
       } else {
         WebsocketService.create();
       }
     }
   }, 2000);
+
+  shutdown.register({
+    name: 'login-watcher',
+    run: (): void => {
+      clearInterval(checkLogin);
+    }
+  });
 }
 
 export default App;
