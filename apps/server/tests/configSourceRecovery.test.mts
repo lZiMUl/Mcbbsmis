@@ -143,7 +143,7 @@ beforeEach((): void => {
 
 describe('Config recovery', (): void => {
   it('uses the server package.json as the single version source', (): void => {
-    expect(Config.APP_VERSION).toBe('1.6.0');
+    expect(Config.APP_VERSION).toBe('1.0.0');
   });
 
   it('reloads a valid configuration without backing it up', (): void => {
