@@ -157,17 +157,65 @@ describe('MinecraftService', (): void => {
     );
   });
 
-  it('prefixes the player name for geyser with floodgate after the first command', (): void => {
+  it('prefixes the player name and rewrites section signs for geyser with floodgate from the first command', (): void => {
     mocks.configValues.xbox = { username: 'Steve', resourcePack: false };
     mocks.configValues.crossPlatform = { geyser: true, floodgate: true };
     const { service } = createService();
 
-    service.sendCommand('say hi');
-    service.sendMessage('hello');
+    service.sendCommand('§9hello');
+    service.sendMessage('§9hello');
 
     const calls = mocks.createCommandPacket.mock.calls;
-    expect(calls[0][0]).toBe('/say hi');
+    expect(calls[0][0]).toBe('/&9hello');
     expect(calls[1][0]).toContain('tellraw .Steve');
+    expect(calls[1][0]).not.toContain('§');
+    expect(calls[1][0]).toContain('&9hello');
+  });
+
+  it('matches geyser with floodgate senders using the prefixed or raw name', (): void => {
+    mocks.configValues.xbox = { username: 'Steve', resourcePack: false };
+    mocks.configValues.crossPlatform = { geyser: true, floodgate: true };
+    mocks.parseCommand.mockReturnValue({
+      identifier: '!',
+      command: 'help',
+      content: null
+    });
+    const { service } = createService();
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: '.Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: 'Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.handleChatCommand).toHaveBeenCalledTimes(2);
+  });
+
+  it('matches a dot-prefixed configured geyser player', (): void => {
+    mocks.configValues.xbox = { username: '.Steve', resourcePack: false };
+    mocks.configValues.crossPlatform = { geyser: true, floodgate: false };
+    mocks.parseCommand.mockReturnValue({
+      identifier: '!',
+      command: 'help',
+      content: null
+    });
+    const { service } = createService();
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: '.Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.handleChatCommand).toHaveBeenCalledTimes(1);
   });
 
   it('handles matching chat commands from the configured player', (): void => {

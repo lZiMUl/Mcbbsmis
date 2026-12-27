@@ -34,10 +34,18 @@ class MinecraftService {
     '^(.)(\\S+)(?:\\s(.*))?$',
     'im'
   );
-  private player: string = Config.get('xbox', 'username');
+  private readonly configuredPlayer: string = Config.get('xbox', 'username');
   private readonly resourcePack: boolean = Config.get('xbox', 'resourcePack');
-  private geyserSupport: boolean = Config.get('crossPlatform', 'geyser');
-  private floodgateSupport: boolean = Config.get('crossPlatform', 'floodgate');
+  private readonly geyserSupport: boolean = Config.get(
+    'crossPlatform',
+    'geyser'
+  );
+  private readonly floodgateSupport: boolean = Config.get(
+    'crossPlatform',
+    'floodgate'
+  );
+  private readonly player: string = this.derivePlayerName();
+  private readonly playerNames: ReadonlySet<string> = this.derivePlayerNames();
   private socket: WebSocket;
   private readonly pluginRuntime: PluginRuntimeService;
 
@@ -107,6 +115,25 @@ class MinecraftService {
     this.sendCommandRaw(intercepted.content);
   }
 
+  private derivePlayerName(): string {
+    if (
+      this.geyserSupport &&
+      this.floodgateSupport &&
+      this.configuredPlayer.charAt(0) !== '.'
+    ) {
+      return `.${this.configuredPlayer}`;
+    }
+    return this.configuredPlayer;
+  }
+
+  private derivePlayerNames(): ReadonlySet<string> {
+    const names: Set<string> = new Set([this.player, this.configuredPlayer]);
+    if (this.configuredPlayer.charAt(0) !== '.') {
+      names.add(`.${this.configuredPlayer}`);
+    }
+    return names;
+  }
+
   private sendCommandRaw(content: string): void {
     const commandLine: string = `/${content.replace(new RegExp('^/', 'im'), '')}`;
     const packetCommandLine: string =
@@ -114,13 +141,6 @@ class MinecraftService {
         ? commandLine.replaceAll(MINECRAFT_SECTION_SIGN, '&')
         : commandLine;
     this.socket.send(createCommandPacket(packetCommandLine, Config.APP_UUID));
-    if (
-      this.geyserSupport &&
-      this.floodgateSupport &&
-      this.player.charAt(0) !== '.'
-    ) {
-      this.player = `.${Config.get('xbox', 'username')}`;
-    }
   }
 
   public parseEventResult(rawData: string, bili: BiliSender): void {
@@ -142,7 +162,7 @@ class MinecraftService {
           }
           const body: IEventResult['body'] =
             intercepted.data as IEventResult['body'];
-          if (body.sender === this.player) {
+          if (this.playerNames.has(body.sender)) {
             const result: ICommandResult = this.parseCommand(body.message);
             if (result.identifier === this.identifier) {
               handleChatCommand(result, bili, {
