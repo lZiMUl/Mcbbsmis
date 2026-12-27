@@ -118,6 +118,12 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
       destination: 'apps/client/package.json',
       optional: false,
       skippedRootEntries: []
+    },
+    {
+      source: 'apps/client/next.config.ts',
+      destination: 'apps/client/next.config.ts',
+      optional: false,
+      skippedRootEntries: []
     }
   ];
 
