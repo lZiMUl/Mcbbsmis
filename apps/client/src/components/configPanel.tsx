@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import I18nUtils from '../utils/i18nUtils';
 import { LOGGER } from '../utils/loggerUtils';
 import { loadConfigPanel } from '../utils/configPanelLoader';
+import { buildConfigPayload, validateConfig } from '../utils/configPayload';
 import type { IConfigPanelLoaderResult } from '../interfaces/IConfigPanelLoaderResult';
+import type { IConfigSavePayload } from '../interfaces/IConfigSavePayload';
+import type { IConfigValidationResult } from '../interfaces/IConfigValidationResult';
 import type { TLocale } from '../types/TLocale';
 import BilibiliProfileCard from './configuration/bilibiliProfileCard';
 import CrossPlatformCard from './configuration/crossPlatformCard';
@@ -22,6 +25,8 @@ export default function ConfigPanel(): ReactNode {
   const [config, setConfig] = useState<IConfig | null>(null);
   const [languages, setLanguages] = useState<ILanguage[]>([]);
   const [languageError, setLanguageError] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const mountedRef: RefObject<boolean> = useRef<boolean>(true);
   const languageRequestIdRef: RefObject<number> = useRef<number>(0);
 
@@ -170,10 +175,78 @@ export default function ConfigPanel(): ReactNode {
     });
   }
 
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ): Promise<void> {
+    event.preventDefault();
+    if (!config || isSaving) {
+      return;
+    }
+    const validation: IConfigValidationResult = validateConfig(config);
+    if (!validation.valid) {
+      setSaveError('Invalid configuration: ' + validation.errors.join(' '));
+      return;
+    }
+    setSaveError(null);
+    setIsSaving(true);
+    try {
+      const payload: IConfigSavePayload = buildConfigPayload(config);
+      const response: Response = await fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (response.ok) {
+        if (typeof window !== 'undefined') {
+          window.location.replace(window.location.origin);
+        }
+        return;
+      }
+      let message: string = 'Failed to save configuration.';
+      try {
+        const data: unknown = await response.json();
+        if (
+          data !== null &&
+          typeof data === 'object' &&
+          !Array.isArray(data) &&
+          typeof (data as { error?: unknown }).error === 'string'
+        ) {
+          message = (data as { error: string }).error;
+        }
+      } catch {
+        // Keep the default message when the error body is not JSON.
+      }
+      LOGGER.error(
+        { status: response.status, error: message },
+        'Failed to save configuration'
+      );
+      if (mountedRef.current) {
+        setSaveError(message);
+      }
+    } catch (error: unknown) {
+      LOGGER.error({ err: error }, 'Error saving configuration');
+      if (mountedRef.current) {
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to save configuration.'
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        setIsSaving(false);
+      }
+    }
+  }
+
   return (
     <>
       <h1 id="title">Mcbbsmis {translate('title')}</h1>
-      <form action="/api/save" method="post">
+      <form
+        onSubmit={(event: FormEvent<HTMLFormElement>): void => {
+          void handleSubmit(event);
+        }}
+      >
         <GlobalSettingsCard
           config={config}
           languages={languages}
@@ -202,7 +275,20 @@ export default function ConfigPanel(): ReactNode {
           translate={translate}
           onToggleFeature={toggleFeature}
         />
-        <button className="submit-btn" id="save-configuration" type="submit">
+        <div
+          className="error"
+          id="save-error"
+          role="alert"
+          style={{ display: saveError ? 'block' : 'none' }}
+        >
+          {saveError ?? ''}
+        </div>
+        <button
+          className="submit-btn"
+          disabled={config === null || isSaving}
+          id="save-configuration"
+          type="submit"
+        >
           💾 {translate('save-configuration')}
         </button>
       </form>
