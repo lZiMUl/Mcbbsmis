@@ -19,6 +19,9 @@ feat(app): startup hardening, config panel reliability and cleanup
 - Plugin interceptors accept an optional numeric priority (higher first, stable ties); thenable/async interceptor results are ignored with a warning and their rejections are caught; `sendDanmaku` passes the owner, rejects unknown/unregistered owners, enforces a per-owner rate limit (5 sends / 10 s) and drops re-entrant danmaku sends with a warning
 - Extract client config and callback types to match the TypeScript extraction rules: `IBilibiliConfig`/`IXboxConfig`, `TTranslate`/`TUpdateConfig`/`TPadNumber`, `IErrorResponse` and typed card props, and remove inline literal assertions in `configPanel.tsx` and `loggerUtils.ts`
 - Type the plugin runtime context explicitly: `IPluginContext` extends the base `IPluginRuntimeContext` and declares `command: IPluginCommandRegistry`; `Command.register`/`unregister` and `TPluginHook` receive `IPluginContext` instead of `Reflect.get` and type casts, a missing registry throws a clear error, and the server mirrors the same typed context
+- Publish workflows (`npm-publish.yml` and `plugin-sdk-publish.yml`) now check whether the target version is already published on npm and skip `npm publish` with exit 0 when it is, with a concurrency group to avoid overlapping publishes
+- `release.yml` uses `templates/productions/cli/package.json` as the single version source, validates that the `release/*` branch name and the `CHANGELOG.md` `## [$VERSION]` section match (failing instead of silently falling back), and guards against an existing `v$VERSION` tag
+- Align `apps/plugin-sdk/package.json` with the publish template (`types`/`exports`, version `1.0.5`), sync `package-lock.json`, and add an example typecheck config and script so `example/` is typechecked
 
 ## [1.5.5] - 2026-12-24
 
