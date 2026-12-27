@@ -82,6 +82,7 @@ function createConfig(): IConfig {
     },
     bilibili: {
       roomid: 12345,
+      userid: 0,
       username: 'alice'
     },
     xbox: {

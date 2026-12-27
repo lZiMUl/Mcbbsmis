@@ -8,6 +8,7 @@ export interface IConfig {
   options: IFeatureOptions;
   bilibili: {
     roomid: number;
+    userid: number;
     username: string;
   };
   xbox: {

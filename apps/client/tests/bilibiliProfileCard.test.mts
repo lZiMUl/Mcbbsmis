@@ -71,6 +71,7 @@ function createConfig(): IConfig {
     },
     bilibili: {
       roomid: 12345,
+      userid: 67890,
       username: 'alice'
     },
     xbox: {
@@ -101,14 +102,16 @@ describe('BilibiliProfileCard', (): void => {
     expect(html).toContain('id="roomid-input"');
     expect(html).toContain('name="roomid"');
     expect(html).toContain('placeholder="Live room ID"');
-    expect(html).not.toContain('name="userid"');
-    expect(html).not.toContain('bili_userid-input');
+    expect(html).toContain('id="bili_userid-input"');
+    expect(html).toContain('name="userid"');
+    expect(html).toContain('placeholder="Bilibili user ID"');
     expect(html).toContain('name="username_bili"');
     expect(translate).toHaveBeenCalledWith('bilibiliProfile');
     expect(translate).toHaveBeenCalledWith('bili-roomid');
-    expect(translate).not.toHaveBeenCalledWith('bili-userid');
+    expect(translate).toHaveBeenCalledWith('bili-userid');
     expect(translate).toHaveBeenCalledWith('bili-username');
     expect(findInput(tree, 'roomid').props.value).toBe('');
+    expect(findInput(tree, 'userid').props.value).toBe('');
     expect(findInput(tree, 'username_bili').props.value).toBe('');
 
     const roomidOnChange = findInput(tree, 'roomid').props.onChange as (
@@ -118,7 +121,17 @@ describe('BilibiliProfileCard', (): void => {
       target: { value: '5' }
     } as unknown as ChangeEvent<HTMLInputElement>);
     expect(onUpdateConfig).toHaveBeenCalledWith({
-      bilibili: { roomid: 5, username: '' }
+      bilibili: { roomid: 5, userid: 0, username: '' }
+    });
+
+    const useridOnChange = findInput(tree, 'userid').props.onChange as (
+      event: ChangeEvent<HTMLInputElement>
+    ) => void;
+    useridOnChange({
+      target: { value: '321' }
+    } as unknown as ChangeEvent<HTMLInputElement>);
+    expect(onUpdateConfig).toHaveBeenCalledWith({
+      bilibili: { roomid: 0, userid: 321, username: '' }
     });
 
     const usernameOnChange = findInput(tree, 'username_bili').props
@@ -127,7 +140,7 @@ describe('BilibiliProfileCard', (): void => {
       target: { value: 'bob' }
     } as unknown as ChangeEvent<HTMLInputElement>);
     expect(onUpdateConfig).toHaveBeenCalledWith({
-      bilibili: { roomid: 0, username: 'bob' }
+      bilibili: { roomid: 0, userid: 0, username: 'bob' }
     });
   });
 
@@ -141,6 +154,7 @@ describe('BilibiliProfileCard', (): void => {
     });
 
     expect(findInput(tree, 'roomid').props.value).toBe(12345);
+    expect(findInput(tree, 'userid').props.value).toBe(67890);
     expect(findInput(tree, 'username_bili').props.value).toBe('alice');
 
     const roomidOnChange = findInput(tree, 'roomid').props.onChange as (
@@ -150,7 +164,17 @@ describe('BilibiliProfileCard', (): void => {
       target: { value: '678' }
     } as unknown as ChangeEvent<HTMLInputElement>);
     expect(onUpdateConfig).toHaveBeenLastCalledWith({
-      bilibili: { roomid: 678, username: 'alice' }
+      bilibili: { roomid: 678, userid: 67890, username: 'alice' }
+    });
+
+    const useridOnChange = findInput(tree, 'userid').props.onChange as (
+      event: ChangeEvent<HTMLInputElement>
+    ) => void;
+    useridOnChange({
+      target: { value: '555' }
+    } as unknown as ChangeEvent<HTMLInputElement>);
+    expect(onUpdateConfig).toHaveBeenLastCalledWith({
+      bilibili: { roomid: 12345, userid: 555, username: 'alice' }
     });
 
     const usernameOnChange = findInput(tree, 'username_bili').props
@@ -159,7 +183,7 @@ describe('BilibiliProfileCard', (): void => {
       target: { value: 'carol' }
     } as unknown as ChangeEvent<HTMLInputElement>);
     expect(onUpdateConfig).toHaveBeenLastCalledWith({
-      bilibili: { roomid: 12345, username: 'carol' }
+      bilibili: { roomid: 12345, userid: 67890, username: 'carol' }
     });
   });
 });

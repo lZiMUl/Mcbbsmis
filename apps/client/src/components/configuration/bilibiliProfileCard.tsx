@@ -24,8 +24,32 @@ export default function BilibiliProfileCard({
             onChange={(event: ChangeEvent<HTMLInputElement>): void =>
               onUpdateConfig({
                 bilibili: {
-                  ...(config ? config.bilibili : { roomid: 0, username: '' }),
+                  ...(config
+                    ? config.bilibili
+                    : { roomid: 0, userid: 0, username: '' }),
                   roomid: Number(event.target.value)
+                }
+              })
+            }
+          />
+        </div>
+        <div>
+          <label htmlFor="bili_userid-input" id="bili-userid">
+            {translate('bili-userid')}
+          </label>
+          <input
+            id="bili_userid-input"
+            name="userid"
+            placeholder="Bilibili user ID"
+            type="number"
+            value={config ? config.bilibili.userid : ''}
+            onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+              onUpdateConfig({
+                bilibili: {
+                  ...(config
+                    ? config.bilibili
+                    : { roomid: 0, userid: 0, username: '' }),
+                  userid: Number(event.target.value)
                 }
               })
             }
@@ -44,7 +68,9 @@ export default function BilibiliProfileCard({
             onChange={(event: ChangeEvent<HTMLInputElement>): void =>
               onUpdateConfig({
                 bilibili: {
-                  ...(config ? config.bilibili : { roomid: 0, username: '' }),
+                  ...(config
+                    ? config.bilibili
+                    : { roomid: 0, userid: 0, username: '' }),
                   username: event.target.value
                 }
               })
