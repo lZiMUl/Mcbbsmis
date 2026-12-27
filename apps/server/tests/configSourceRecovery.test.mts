@@ -142,7 +142,7 @@ beforeEach((): void => {
 });
 
 describe('Config recovery', (): void => {
-  it('uses the shipped cli template package as the single version source', (): void => {
+  it('uses the server package.json as the single version source', (): void => {
     expect(Config.APP_VERSION).toBe('1.6.0');
   });
 
