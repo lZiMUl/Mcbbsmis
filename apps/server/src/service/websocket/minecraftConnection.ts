@@ -25,6 +25,13 @@ export function attachMinecraftConnection(
     )
   );
   socket.addListener('message', (rawData: RawData): void => {
-    getMinecraft()?.parseEventResult(rawData.toString(), bili);
+    try {
+      getMinecraft()?.parseEventResult(rawData.toString(), bili);
+    } catch (error: unknown) {
+      LOGGER.warn({ err: error }, 'Failed to handle inbound Minecraft message');
+    }
+  });
+  socket.addListener('error', (error: unknown): void => {
+    LOGGER.error({ err: error }, 'Minecraft socket error');
   });
 }

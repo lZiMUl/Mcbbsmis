@@ -14,6 +14,27 @@ import BaseUnit from '../../utils/base';
 import { LOGGER } from '../../utils/logger';
 import { minecraftTemplate } from '../../utils/minecraftColor';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function safeHandler(
+  eventName: string,
+  handler: (payload: unknown) => void
+): (payload: unknown) => void {
+  return (payload: unknown): void => {
+    try {
+      handler(payload);
+    } catch (error: unknown) {
+      LOGGER.warn({ err: error }, `Failed to handle live event ${eventName}`);
+    }
+  };
+}
+
 export function registerLiveEventHandlers(context: ILiveEventContext): void {
   const {
     biliBiliService,
@@ -33,16 +54,26 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
 
   biliBiliService.addService<TUserJoin>(
     ELiveEvent.USER_JOIN,
-    ({ uname }: TUserJoin): void => {
+    safeHandler(ELiveEvent.USER_JOIN, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.USER_JOIN}`);
+        return;
+      }
+      const { uname } = payload;
       LOGGER.info(`${messages.join.replace('%s', `[${uname}]`)}`);
       tickerService.setData(ELiveEvent.USER_JOIN, uname);
       hideUserJoin(null);
-    },
+    }),
     status.join
   );
   biliBiliService.addService<TUserFollow>(
     ELiveEvent.USER_FOLLOW,
-    ({ uname }: TUserFollow): void => {
+    safeHandler(ELiveEvent.USER_FOLLOW, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.USER_FOLLOW}`);
+        return;
+      }
+      const { uname } = payload;
       LOGGER.info(`[${uname}]: ${messages.follow}`);
       getMinecraft()?.sendMessage(
         minecraftTemplate(
@@ -54,12 +85,17 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.LIGHT_PURPLE
         )
       );
-    },
+    }),
     status.follow
   );
   biliBiliService.addService<TUserShare>(
     ELiveEvent.USER_SHARE,
-    ({ uname }: TUserShare): void => {
+    safeHandler(ELiveEvent.USER_SHARE, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.USER_SHARE}`);
+        return;
+      }
+      const { uname } = payload;
       LOGGER.info(`[${uname}]: ${messages.share}`);
       getMinecraft()?.sendMessage(
         minecraftTemplate(
@@ -71,27 +107,40 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.LIGHT_PURPLE
         )
       );
-    },
+    }),
     status.share
   );
   biliBiliService.addService<IViewCount>(
     ELiveEvent.VIEW_COUNT,
-    ({ num }: IViewCount): void => {
-      tickerService.setData(ELiveEvent.VIEW_COUNT, num);
-    },
+    safeHandler(ELiveEvent.VIEW_COUNT, (payload: unknown): void => {
+      if (!isRecord(payload) || typeof payload.num !== 'number') {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.VIEW_COUNT}`);
+        return;
+      }
+      tickerService.setData(ELiveEvent.VIEW_COUNT, payload.num);
+    }),
     status.view
   );
   biliBiliService.addService<IOnlineCount>(
     ELiveEvent.ONLINE_COUNT,
-    ({ count }: IOnlineCount): void => {
-      tickerService.setData(ELiveEvent.ONLINE_COUNT, count);
-    },
+    safeHandler(ELiveEvent.ONLINE_COUNT, (payload: unknown): void => {
+      if (!isRecord(payload) || typeof payload.count !== 'number') {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.ONLINE_COUNT}`);
+        return;
+      }
+      tickerService.setData(ELiveEvent.ONLINE_COUNT, payload.count);
+    }),
     status.online
   );
 
   biliBiliService.addService<TUserLike>(
     ELiveEvent.USER_LIKE,
-    ({ uname }: TUserLike): void => {
+    safeHandler(ELiveEvent.USER_LIKE, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.USER_LIKE}`);
+        return;
+      }
+      const { uname } = payload;
       LOGGER.info(`[${uname}]: ${messages.like}`);
       getMinecraft()?.sendMessage(
         minecraftTemplate(
@@ -104,22 +153,29 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.DARK_PURPLE
         )
       );
-    },
+    }),
     status.like
   );
 
   biliBiliService.addService<ISendDanmaku>(
     ELiveEvent.SEND_DANMAKU,
-    ({
-      uname,
-      danmu,
-      medalStatus,
-      medalLevel,
-      medalName
-    }: ISendDanmaku): void => {
+    safeHandler(ELiveEvent.SEND_DANMAKU, (payload: unknown): void => {
+      if (
+        !isRecord(payload) ||
+        !isString(payload.uname) ||
+        !isString(payload.danmu) ||
+        typeof payload.medalStatus !== 'boolean'
+      ) {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.SEND_DANMAKU}`);
+        return;
+      }
+      const { uname, danmu, medalStatus, medalLevel, medalName } = payload;
+      const safeMedalLevel: number =
+        typeof medalLevel === 'number' ? medalLevel : 0;
+      const safeMedalName: string = isString(medalName) ? medalName : '';
       const medal: string = medalStatus
         ? minecraftTemplate(
-            `%c(${medalName} ${medalLevel}) `,
+            `%c(${safeMedalName} ${safeMedalLevel}) `,
             EMinecraftColor.GOLD
           )
         : '';
@@ -144,12 +200,23 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.AQUA
         )
       );
-    },
+    }),
     status.danmaku
   );
   biliBiliService.addService<ISendGift>(
     ELiveEvent.SEND_GIFT,
-    ({ uname, action, giftName, num }: ISendGift): void => {
+    safeHandler(ELiveEvent.SEND_GIFT, (payload: unknown): void => {
+      if (
+        !isRecord(payload) ||
+        !isString(payload.uname) ||
+        !isString(payload.action) ||
+        !isString(payload.giftName) ||
+        typeof payload.num !== 'number'
+      ) {
+        LOGGER.warn(`Ignoring invalid live event ${ELiveEvent.SEND_GIFT}`);
+        return;
+      }
+      const { uname, action, giftName, num } = payload;
       biliBiliService.giftDebounce(
         ({ uname, action, giftName, num }: ISendGift): void => {
           LOGGER.info(`[${uname}]: ${action} ${giftName} * ${num}`);
@@ -170,7 +237,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         },
         { uname, action, giftName, num }
       );
-    },
+    }),
     status.gift
   );
 }

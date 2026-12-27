@@ -25,7 +25,11 @@ const mocks = vi.hoisted(() => {
     ),
     createSubscribePacket: vi.fn(
       (eventName: string): string => `subscribe(${eventName})`
-    )
+    ),
+    info: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn()
   };
 });
 
@@ -47,6 +51,15 @@ vi.mock('../src/service/minecraft/commandParser', () => ({
 vi.mock('../src/service/minecraft/packetFactory', () => ({
   createCommandPacket: mocks.createCommandPacket,
   createSubscribePacket: mocks.createSubscribePacket
+}));
+
+vi.mock('../src/utils/logger', () => ({
+  LOGGER: {
+    info: mocks.info,
+    error: mocks.error,
+    warn: mocks.warn,
+    debug: mocks.debug
+  }
 }));
 
 vi.mock('ws', () => ({
@@ -80,6 +93,8 @@ describe('MinecraftService', (): void => {
     mocks.createCommandPacket.mockClear();
     mocks.createSubscribePacket.mockClear();
     mocks.get.mockClear();
+    mocks.warn.mockClear();
+    mocks.error.mockClear();
   });
 
   it('subscribes to player messages on construction', (): void => {
@@ -287,6 +302,63 @@ describe('MinecraftService', (): void => {
     );
 
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+  });
+
+  it('ignores malformed JSON and invalid event payload shapes', (): void => {
+    const { service } = createService();
+    const invalidMessages: string[] = [
+      'not json',
+      'null',
+      '123',
+      '"text"',
+      '[]',
+      '{}',
+      '{"body":null}',
+      '{"body":[]}',
+      '{"body":{}}',
+      '{"body":{"message":"!help","sender":"Steve"}}',
+      '{"body":{"message":123,"sender":"Steve","type":"chat"}}',
+      '{"body":{"message":"!help","sender":null,"type":"chat"}}',
+      JSON.stringify({
+        body: { message: '!help', sender: 'Steve', type: 'other' }
+      })
+    ];
+
+    for (const message of invalidMessages) {
+      expect((): void => {
+        service.parseEventResult(message, {} as never);
+      }).not.toThrow();
+    }
+
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalled();
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it('ignores chat events rejected or malformed by a plugin interceptor', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').listen(
+      (): {
+        data: unknown;
+      } => ({ data: { message: '!help', sender: 42, type: 'chat' } })
+    );
+    const { service } = createService(createSocket(), runtime);
+
+    expect((): void => {
+      service.parseEventResult(
+        JSON.stringify({
+          body: { message: '!help', sender: 'Steve', type: 'chat' }
+        }),
+        {} as never
+      );
+    }).not.toThrow();
+
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalledWith(
+      'Ignoring Minecraft event with invalid intercepted body'
+    );
   });
 
   it('lets plugins rewrite and cancel outbound sends', (): void => {

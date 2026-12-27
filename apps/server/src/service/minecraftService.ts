@@ -7,6 +7,7 @@ import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
 import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
+import { LOGGER } from '../utils/logger';
 import {
   colorizeMinecraftText,
   MINECRAFT_SECTION_SIGN,
@@ -27,6 +28,19 @@ const PREFIX_FORMATS: ReadonlyArray<EMinecraftFormat> = [
 ];
 
 const PREFIX_STYLE: string = minecraftFormats(PREFIX_FORMATS);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isEventResultBody(value: unknown): value is IEventResult['body'] {
+  return (
+    isRecord(value) &&
+    typeof value.message === 'string' &&
+    typeof value.sender === 'string' &&
+    value.type === 'chat'
+  );
+}
 
 class MinecraftService {
   private readonly identifier: string = Config.get('global', 'identifier');
@@ -144,9 +158,26 @@ class MinecraftService {
   }
 
   public parseEventResult(rawData: string, bili: BiliSender): void {
-    const {
-      body: { message, sender, type }
-    }: IEventResult = JSON.parse(rawData);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawData);
+    } catch (error: unknown) {
+      LOGGER.warn({ err: error }, 'Failed to parse Minecraft event JSON');
+      return;
+    }
+
+    if (!isRecord(parsed)) {
+      LOGGER.warn('Ignoring non-object Minecraft event payload');
+      return;
+    }
+
+    const body: unknown = parsed.body;
+    if (!isEventResultBody(body)) {
+      LOGGER.warn({ body }, 'Ignoring Minecraft event with invalid body');
+      return;
+    }
+
+    const { message, sender, type } = body;
 
     switch (type) {
       case 'chat':
@@ -160,10 +191,17 @@ class MinecraftService {
           if (intercepted.cancelled) {
             break;
           }
-          const body: IEventResult['body'] =
-            intercepted.data as IEventResult['body'];
-          if (this.playerNames.has(body.sender)) {
-            const result: ICommandResult = this.parseCommand(body.message);
+          const interceptedBody: unknown = intercepted.data;
+          if (!isEventResultBody(interceptedBody)) {
+            LOGGER.warn(
+              'Ignoring Minecraft event with invalid intercepted body'
+            );
+            break;
+          }
+          if (this.playerNames.has(interceptedBody.sender)) {
+            const result: ICommandResult = this.parseCommand(
+              interceptedBody.message
+            );
             if (result.identifier === this.identifier) {
               handleChatCommand(result, bili, {
                 resourcePack: this.resourcePack,

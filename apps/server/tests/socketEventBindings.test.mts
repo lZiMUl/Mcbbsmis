@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('tiny-bilibili-ws', () => ({
   DANMU_MSG: 'DANMU_MSG',
@@ -11,12 +11,31 @@ vi.mock('tiny-bilibili-ws', () => ({
   WATCHED_CHANGE: 'WATCHED_CHANGE'
 }));
 
+const mocks = vi.hoisted(() => ({
+  warn: vi.fn(),
+  error: vi.fn()
+}));
+
+vi.mock('../src/utils/logger', () => ({
+  LOGGER: {
+    info: vi.fn(),
+    warn: mocks.warn,
+    error: mocks.error,
+    debug: vi.fn()
+  }
+}));
+
 import { ELiveEvent } from '../src/enums/ELiveEvent';
 import { bindBiliSocketEvents } from '../src/service/bilibili/socketEventBindings';
 import type InteractWordDecoder from '../src/service/bilibili/interactWordDecoder';
 import type { KeepLiveWS } from 'tiny-bilibili-ws';
 
 describe('bindBiliSocketEvents', (): void => {
+  beforeEach((): void => {
+    mocks.warn.mockClear();
+    mocks.error.mockClear();
+  });
+
   it('forwards interact word, watched, online, like, danmaku and gift events', (): void => {
     const listeners: Map<string, (payload: unknown) => void> = new Map();
     const socket = {
@@ -234,5 +253,95 @@ describe('bindBiliSocketEvents', (): void => {
       medalLevel: void 0,
       medalName: void 0
     });
+  });
+
+  it('ignores malformed event payloads and logs warnings with the event name', (): void => {
+    const listeners: Map<string, (payload: unknown) => void> = new Map();
+    const socket = {
+      addListener: (
+        event: string,
+        listener: (payload: unknown) => void
+      ): void => {
+        listeners.set(event, listener);
+      }
+    } as unknown as KeepLiveWS;
+    const emitter: EventEmitter = new EventEmitter();
+    const decoder = {
+      decode: vi.fn((): never => {
+        throw new Error('invalid protobuf');
+      })
+    } as unknown as InteractWordDecoder;
+    const received: string[] = [];
+
+    for (const event of Object.values(ELiveEvent)) {
+      emitter.on(event, (): void => {
+        received.push(event);
+      });
+    }
+
+    bindBiliSocketEvents(socket, emitter, decoder);
+
+    const invalidMsgPayloads: unknown[] = [
+      void 0,
+      null,
+      {},
+      { data: null },
+      { data: { cmd: 'OTHER' } },
+      { data: { cmd: 'INTERACT_WORD_V2' } },
+      { data: { cmd: 'INTERACT_WORD_V2', data: { pb: 123 } } },
+      { data: { cmd: 'INTERACT_WORD_V2', data: { pb: 'not-base64!!!' } } }
+    ];
+    for (const payload of invalidMsgPayloads) {
+      expect((): void => {
+        listeners.get('msg')?.(payload);
+      }).not.toThrow();
+    }
+
+    const invalidPayloadsByEvent: Record<string, unknown[]> = {
+      [ELiveEvent.VIEW_COUNT]: [void 0, null, {}, { num: '42' }],
+      [ELiveEvent.ONLINE_COUNT]: [void 0, null, {}, { count: null }],
+      [ELiveEvent.USER_LIKE]: [
+        void 0,
+        null,
+        {},
+        { uname: 1, like_text: '点赞' }
+      ],
+      [ELiveEvent.SEND_DANMAKU]: [
+        void 0,
+        null,
+        {},
+        { data: { info: [0, 42, ['', 'user'], []] } }
+      ],
+      [ELiveEvent.SEND_GIFT]: [
+        void 0,
+        null,
+        {},
+        {
+          data: {
+            data: {
+              uname: 'gifter',
+              action: '投喂',
+              giftName: '辣条',
+              num: '2'
+            }
+          }
+        }
+      ]
+    };
+
+    for (const [event, payloads] of Object.entries(invalidPayloadsByEvent)) {
+      for (const payload of payloads) {
+        expect((): void => {
+          listeners.get(event)?.(payload);
+        }).not.toThrow();
+      }
+    }
+
+    expect(received).toEqual([]);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      { err: expect.any(Error) },
+      'Failed to handle Bilibili event msg'
+    );
+    expect(mocks.error).not.toHaveBeenCalled();
   });
 });

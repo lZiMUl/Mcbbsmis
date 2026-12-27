@@ -72,6 +72,8 @@ describe('attachMinecraftConnection', (): void => {
   beforeEach((): void => {
     mocks.instances.length = 0;
     mocks.info.mockClear();
+    mocks.error.mockClear();
+    mocks.warn.mockClear();
   });
 
   it('creates a minecraft service, stores it and announces status', (): void => {
@@ -148,5 +150,52 @@ describe('attachMinecraftConnection', (): void => {
       message?.({ toString: (): string => 'raw' });
     }).not.toThrow();
     expect(mocks.instances[0].parseEventResult).not.toHaveBeenCalled();
+  });
+
+  it('logs and ignores exceptions thrown while processing a socket message', (): void => {
+    const socket = createSocket();
+    let current: unknown;
+    const getMinecraft = (): unknown => current;
+    const setMinecraft = (minecraft: unknown): void => {
+      current = minecraft;
+    };
+    attachMinecraftConnection(
+      socket as never,
+      {} as never,
+      getMinecraft as never,
+      setMinecraft as never
+    );
+
+    mocks.instances[0].parseEventResult.mockImplementation((): void => {
+      throw new Error('boom');
+    });
+
+    expect((): void => {
+      socket.listeners.get('message')?.({ toString: (): string => 'raw' });
+    }).not.toThrow();
+    expect(mocks.warn).toHaveBeenCalledWith(
+      { err: expect.any(Error) },
+      'Failed to handle inbound Minecraft message'
+    );
+  });
+
+  it('logs socket error events without crashing the process', (): void => {
+    const socket = createSocket();
+    attachMinecraftConnection(
+      socket as never,
+      {} as never,
+      (): unknown => void 0,
+      vi.fn() as never
+    );
+
+    expect(socket.listeners.has('error')).toBe(true);
+    const error = new Error('socket failure');
+    expect((): void => {
+      socket.listeners.get('error')?.(error as never);
+    }).not.toThrow();
+    expect(mocks.error).toHaveBeenCalledWith(
+      { err: error },
+      'Minecraft socket error'
+    );
   });
 });
