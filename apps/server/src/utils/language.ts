@@ -96,6 +96,10 @@ class LanguageUtils {
     return this.i18n.t(key);
   }
 
+  public translateIn(language: ELanguage, key: string): string {
+    return this.i18n.getFixedT(language, 'translation')(key);
+  }
+
   private resolveLanguage(resources: Resource): ELanguage {
     try {
       const configured: ELanguage = LanguageConfig.get('global', 'language');

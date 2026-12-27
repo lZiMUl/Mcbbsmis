@@ -12,6 +12,8 @@ import {
   vi
 } from 'vitest';
 
+import { ELanguage } from '../src/enums/ELanguage';
+
 const mocks = vi.hoisted((): { configFilePath: string } => ({
   configFilePath: ''
 }));
@@ -40,8 +42,7 @@ vi.mock('../src/utils/profileManager', () => ({
   }
 }));
 
-type LanguageUtilsConstructor =
-  typeof import('../src/utils/language').default;
+type LanguageUtilsConstructor = typeof import('../src/utils/language').default;
 
 let LanguageUtils: LanguageUtilsConstructor;
 let tempRoot: string = '';
@@ -138,6 +139,20 @@ describe('LanguageUtils', (): void => {
     );
 
     expect(language.translate('#9999')).toBe('#9999');
+  });
+
+  it('translates in a requested language without changing the configured language', (): void => {
+    const language: InstanceType<LanguageUtilsConstructor> = new LanguageUtils(
+      tempRoot
+    );
+
+    expect(language.translate('#1')).toBe('English one');
+    expect(language.translateIn(ELanguage.ZH_CN, '#1')).toBe('中文一');
+    expect(language.translateIn(ELanguage.ZH_CN, '#2')).toBe(
+      'English fallback'
+    );
+    expect(language.translateIn(ELanguage.ZH_CN, '#9999')).toBe('#9999');
+    expect(language.translate('#1')).toBe('English one');
   });
 
   it('reloads resources and switches language', (): void => {

@@ -56,7 +56,37 @@ describe('I18nUtils', (): void => {
     expect(mocks.instance.init).toHaveBeenCalledWith({
       lng: 'en_US',
       fallbackLng: 'en_US',
-      resources: {},
+      resources: {
+        en_US: {
+          translation: {
+            title: 'Control Panel',
+            globalSettings: 'Global Settings',
+            host: 'Host',
+            port: 'Port',
+            language: 'Language',
+            identifier: 'Command Identifier',
+            listenToEvents: 'Listen Events',
+            join: 'Enter',
+            follow: 'Follow',
+            share: 'Share',
+            view: 'Watch',
+            online: 'Online',
+            like: 'Like',
+            danmaku: 'Danmaku',
+            gift: 'Gift',
+            bilibiliProfile: 'Profile',
+            'bili-roomid': 'Room Number',
+            'bili-userid': 'User ID',
+            'bili-username': 'Username',
+            'xbox-username': 'Username',
+            resourcePack: 'Resource Pack Support',
+            'cross-platform': 'Cross-Platform',
+            geyser: 'Geyser',
+            floodgate: 'Floodgate',
+            'save-configuration': 'Save Configuration'
+          }
+        }
+      },
       keySeparator: false,
       nsSeparator: false,
       interpolation: { escapeValue: false },
@@ -65,6 +95,24 @@ describe('I18nUtils', (): void => {
     });
     expect(mocks.instance.use.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.instance.init.mock.invocationCallOrder[0] as number
+    );
+  });
+
+  it('should translate the built-in en_US fallback strings without a server locale', async (): Promise<void> => {
+    vi.resetModules();
+    vi.doUnmock('i18next');
+    vi.doUnmock('react-i18next');
+
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await import('../src/utils/i18nUtils');
+
+    expect(i18nModule.default.t('title')).toBe('Control Panel');
+    expect(i18nModule.default.t('globalSettings')).toBe('Global Settings');
+    expect(i18nModule.default.t('host')).toBe('Host');
+    expect(i18nModule.default.t('bili-roomid')).toBe('Room Number');
+    expect(i18nModule.default.t('xbox-username')).toBe('Username');
+    expect(i18nModule.default.t('save-configuration')).toBe(
+      'Save Configuration'
     );
   });
 });

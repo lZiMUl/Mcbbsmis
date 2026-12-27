@@ -1,13 +1,45 @@
 import i18next from 'i18next';
-import type { i18n, InitOptions } from 'i18next';
+import type { i18n, InitOptions, Resource } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 const DEFAULT_LANGUAGE: string = 'en_US';
 
+const DEFAULT_RESOURCES: Resource = {
+  en_US: {
+    translation: {
+      title: 'Control Panel',
+      globalSettings: 'Global Settings',
+      host: 'Host',
+      port: 'Port',
+      language: 'Language',
+      identifier: 'Command Identifier',
+      listenToEvents: 'Listen Events',
+      join: 'Enter',
+      follow: 'Follow',
+      share: 'Share',
+      view: 'Watch',
+      online: 'Online',
+      like: 'Like',
+      danmaku: 'Danmaku',
+      gift: 'Gift',
+      bilibiliProfile: 'Profile',
+      'bili-roomid': 'Room Number',
+      'bili-userid': 'User ID',
+      'bili-username': 'Username',
+      'xbox-username': 'Username',
+      resourcePack: 'Resource Pack Support',
+      'cross-platform': 'Cross-Platform',
+      geyser: 'Geyser',
+      floodgate: 'Floodgate',
+      'save-configuration': 'Save Configuration'
+    }
+  }
+};
+
 const I18N_OPTIONS: InitOptions = {
   lng: DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,
-  resources: {},
+  resources: DEFAULT_RESOURCES,
   keySeparator: false,
   nsSeparator: false,
   interpolation: { escapeValue: false },
