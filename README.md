@@ -2,6 +2,8 @@
 
 A message synchronization and interaction service between Minecraft and BiliBili live rooms: it forwards live room events to Minecraft and lets you send danmaku and manage configuration, keywords and plugins through chat commands.
 
+Built exclusively for Minecraft Bedrock Edition clients; Minecraft Java Edition clients are not supported.
+
 English | [简体中文](README_zh_cn.md)
 
 ## Project Status
