@@ -2,16 +2,28 @@ import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
   renameSync,
   rmSync,
+  rmdirSync,
+  unlinkSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import {
+  basename,
+  dirname,
+  extname,
+  join,
+  relative,
+  resolve,
+  sep
+} from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPOSITORY_ROOT: string = resolve(
@@ -52,6 +64,23 @@ interface IWorkspaceManifest {
   devDependencies?: Record<string, string>;
   [key: string]: unknown;
 }
+
+interface IClientExternalAlias {
+  alias: string;
+  packageName: string;
+}
+
+const CLIENT_EXTERNAL_TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.json',
+  '.map',
+  '.txt',
+  '.html',
+  '.rsc',
+  '.meta'
+]);
 
 function shouldCopyEntry(
   sourceRoot: string,
@@ -151,6 +180,206 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
   );
   stripDevDependencies(
     join(stagingDirectory, 'apps', 'client', 'package.json')
+  );
+}
+
+function resolveClientExternalPackageName(
+  alias: string,
+  targetPath: string
+): string {
+  const segments: string[] = targetPath
+    .split(/[\\/]+/)
+    .filter((segment: string): boolean => segment.length > 0);
+  const nodeModulesIndex: number = segments.lastIndexOf('node_modules');
+  if (nodeModulesIndex === -1) {
+    throw new Error(
+      `Cannot resolve client external alias ${alias} target: ${targetPath}`
+    );
+  }
+
+  const packageSegment: string | undefined = segments[nodeModulesIndex + 1];
+  if (packageSegment === void 0 || packageSegment.length === 0) {
+    throw new Error(
+      `Cannot resolve client external alias ${alias} target: ${targetPath}`
+    );
+  }
+  if (packageSegment.startsWith('@')) {
+    const scopedSegment: string | undefined = segments[nodeModulesIndex + 2];
+    if (scopedSegment === void 0 || scopedSegment.length === 0) {
+      throw new Error(
+        `Cannot resolve client external alias ${alias} target: ${targetPath}`
+      );
+    }
+
+    return `${packageSegment}/${scopedSegment}`;
+  }
+
+  return packageSegment;
+}
+
+function readDirectoryExternalPackageName(
+  alias: string,
+  entryPath: string
+): string {
+  const manifestPath: string = join(entryPath, 'package.json');
+  if (!existsSync(manifestPath)) {
+    throw new Error(
+      `Cannot resolve client external alias ${alias}: missing ${manifestPath}`
+    );
+  }
+  const manifest: { name?: unknown } = JSON.parse(
+    readFileSync(manifestPath, 'utf8')
+  ) as { name?: unknown };
+  if (typeof manifest.name !== 'string' || manifest.name.length === 0) {
+    throw new Error(
+      `Cannot resolve client external alias ${alias}: missing package name in ${manifestPath}`
+    );
+  }
+
+  return manifest.name;
+}
+
+function collectClientExternalAliases(
+  nodeModulesPath: string
+): IClientExternalAlias[] {
+  const aliases: IClientExternalAlias[] = [];
+  for (const entry of readdirSync(nodeModulesPath, { withFileTypes: true })) {
+    const entryPath: string = join(nodeModulesPath, entry.name);
+    const stats = lstatSync(entryPath);
+    if (stats.isSymbolicLink()) {
+      const resolvedTarget: string = resolve(
+        dirname(entryPath),
+        readlinkSync(entryPath)
+      );
+      aliases.push({
+        alias: entry.name,
+        packageName: resolveClientExternalPackageName(
+          entry.name,
+          resolvedTarget
+        )
+      });
+      continue;
+    }
+    if (stats.isDirectory()) {
+      aliases.push({
+        alias: entry.name,
+        packageName: readDirectoryExternalPackageName(entry.name, entryPath)
+      });
+      continue;
+    }
+
+    throw new Error(`Cannot resolve client external alias entry: ${entryPath}`);
+  }
+
+  return aliases.sort(
+    (left: IClientExternalAlias, right: IClientExternalAlias): number =>
+      right.alias.length - left.alias.length
+  );
+}
+
+function isClientExternalTextFile(fileName: string): boolean {
+  return CLIENT_EXTERNAL_TEXT_EXTENSIONS.has(extname(fileName).toLowerCase());
+}
+
+function replaceClientExternalAliases(
+  directoryPath: string,
+  aliases: IClientExternalAlias[]
+): void {
+  for (const entry of readdirSync(directoryPath, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) {
+      continue;
+    }
+    const entryPath: string = join(directoryPath, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules') {
+        continue;
+      }
+      replaceClientExternalAliases(entryPath, aliases);
+      continue;
+    }
+    if (!entry.isFile() || !isClientExternalTextFile(entry.name)) {
+      continue;
+    }
+
+    const original: string = readFileSync(entryPath, 'utf8');
+    let updated: string = original;
+    for (const alias of aliases) {
+      if (updated.includes(alias.alias)) {
+        updated = updated.split(alias.alias).join(alias.packageName);
+      }
+    }
+    if (updated !== original) {
+      writeFileSync(entryPath, updated, 'utf8');
+    }
+  }
+}
+
+function removeClientExternalLink(linkPath: string): void {
+  try {
+    unlinkSync(linkPath);
+  } catch {
+    rmdirSync(linkPath);
+  }
+}
+
+function removeStagedClientNodeModules(directoryPath: string): void {
+  for (const entry of readdirSync(directoryPath, { withFileTypes: true })) {
+    const entryPath: string = join(directoryPath, entry.name);
+    const stats = lstatSync(entryPath);
+    if (stats.isSymbolicLink()) {
+      removeClientExternalLink(entryPath);
+      continue;
+    }
+    if (stats.isDirectory()) {
+      removeStagedClientNodeModules(entryPath);
+      continue;
+    }
+    unlinkSync(entryPath);
+  }
+  rmdirSync(directoryPath);
+}
+
+function assertWorkspacePackageIntact(alias: IClientExternalAlias): void {
+  const manifestPath: string = join(
+    REPOSITORY_ROOT,
+    'node_modules',
+    ...alias.packageName.split('/'),
+    'package.json'
+  );
+  if (!existsSync(manifestPath)) {
+    throw new Error(
+      `Workspace package missing after client external normalization: ${alias.packageName}`
+    );
+  }
+}
+
+function normalizeClientExternals(stagingDirectory: string): void {
+  const nextDirectory: string = join(
+    stagingDirectory,
+    'apps',
+    'client',
+    '.next'
+  );
+  const nodeModulesPath: string = join(nextDirectory, 'node_modules');
+  if (!existsSync(nodeModulesPath)) {
+    console.log('No client external aliases to normalize.');
+    return;
+  }
+
+  const aliases: IClientExternalAlias[] =
+    collectClientExternalAliases(nodeModulesPath);
+  replaceClientExternalAliases(nextDirectory, aliases);
+  removeStagedClientNodeModules(nodeModulesPath);
+  for (const alias of aliases) {
+    assertWorkspacePackageIntact(alias);
+  }
+  console.log(
+    `Normalized client external aliases: ${aliases
+      .map(
+        (alias: IClientExternalAlias): string =>
+          `${alias.alias} -> ${alias.packageName}`
+      )
+      .join(', ')}`
   );
 }
 
@@ -349,6 +578,7 @@ function main(): void {
     stageTemplate(stagingDirectory);
     stageArtifacts(stagingDirectory);
     copyWorkspaceManifests(stagingDirectory);
+    normalizeClientExternals(stagingDirectory);
     publishOutput(stagingDirectory);
     publishPluginSdk();
     runNpmInstall(CLI_OUTPUT_DIRECTORY);
