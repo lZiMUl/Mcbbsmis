@@ -79,6 +79,8 @@
   "#76": "Integrierte Aliase: $h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin",
   "#77": "Limit für benutzerdefinierte Aliase erreicht: %s",
   "#78": " (ungültige Eingabesyntax)",
+  "#79": "Verbindung aus einem nicht-lokalen Netzwerk abgelehnt: %s",
+  "#80": "Verbindung abgelehnt: Ein Minecraft-Client ist bereits verbunden",
   "#30000": "Bedienfeld",
   "#30001": "Globale Einstellungen",
   "#30002": "Host",

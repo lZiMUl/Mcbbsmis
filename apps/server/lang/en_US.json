@@ -79,6 +79,8 @@
   "#76": "Built-in aliases: $h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin",
   "#77": "Custom alias limit reached: %s",
   "#78": " (invalid input syntax)",
+  "#79": "Rejected connection from a non-local network: %s",
+  "#80": "Rejected connection: a Minecraft client is already connected",
   "#30000": "Control Panel",
   "#30001": "Global Settings",
   "#30002": "Host",

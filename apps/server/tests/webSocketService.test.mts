@@ -246,12 +246,60 @@ interface IMinecraftStub {
   sendActionBar: ReturnType<typeof vi.fn>;
 }
 
-function installMinecraft(): IMinecraftStub {
+interface ISocketStub {
+  addListener: ReturnType<typeof vi.fn>;
+  close: ReturnType<typeof vi.fn>;
+  emitClose: () => void;
+}
+
+interface IRequestStub {
+  socket: { remoteAddress: string | undefined };
+}
+
+function createSocket(): ISocketStub {
+  const closeListeners: Array<() => void> = [];
+  const addListener = vi.fn(
+    (event: string, listener: (...args: unknown[]) => void): void => {
+      if (event === 'close') {
+        closeListeners.push(listener as () => void);
+      }
+    }
+  );
+  const close = vi.fn();
+  const emitClose = (): void => {
+    for (const listener of closeListeners) {
+      listener();
+    }
+  };
+
+  return { addListener, close, emitClose };
+}
+
+function createRequest(remoteAddress: string | undefined): IRequestStub {
+  return { socket: { remoteAddress } };
+}
+
+let activeSocket: ISocketStub | undefined;
+
+function closeActive(): void {
+  if (activeSocket) {
+    activeSocket.emitClose();
+    activeSocket = void 0;
+  }
+}
+
+function connectionListener(): (...args: unknown[]) => void {
   const connection = mocks.listeners.get('connection')?.[0];
   if (!connection) {
     throw new Error('connection listener was not registered');
   }
-  connection({});
+  return connection;
+}
+
+function installMinecraft(): IMinecraftStub {
+  closeActive();
+  const socket: ISocketStub = createSocket();
+  connectionListener()(socket, createRequest('127.0.0.1'));
 
   const calls = mocks.attachMinecraftConnection.mock.calls;
   const setMinecraft = calls[calls.length - 1][3] as (
@@ -259,6 +307,7 @@ function installMinecraft(): IMinecraftStub {
   ) => void;
   const minecraft: IMinecraftStub = { sendActionBar: vi.fn() };
   setMinecraft(minecraft);
+  activeSocket = socket;
 
   return minecraft;
 }
@@ -370,9 +419,9 @@ describe('WebsocketService', (): void => {
   it('attaches a minecraft connection and exposes it to the live handlers', (): void => {
     const connection = mocks.listeners.get('connection')?.[0];
     expect(connection).toBeDefined();
-    const socket = {};
+    const socket: ISocketStub = createSocket();
 
-    connection?.(socket);
+    connection?.(socket, createRequest('127.0.0.1'));
 
     expect(mocks.attachMinecraftConnection).toHaveBeenCalledTimes(1);
     const [socketArg, biliArg, getMinecraft, setMinecraft] = mocks
@@ -391,6 +440,9 @@ describe('WebsocketService', (): void => {
     setMinecraft(minecraft);
 
     expect(getMinecraft()).toBe(minecraft);
+
+    socket.emitClose();
+    expect(getMinecraft()).toBeUndefined();
   });
 
   it('sends a joined action bar when the ticker fires', (): void => {
@@ -424,5 +476,75 @@ describe('WebsocketService', (): void => {
     }
 
     expect(mocks.close).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejects a connection from a non-local address', (): void => {
+    closeActive();
+    mocks.attachMinecraftConnection.mockClear();
+    mocks.warn.mockClear();
+    mocks.translate.mockClear();
+    mocks.translate.mockReturnValueOnce('denied:%s');
+    const socket: ISocketStub = createSocket();
+
+    connectionListener()(socket, createRequest('8.8.8.8'));
+
+    expect(mocks.attachMinecraftConnection).not.toHaveBeenCalled();
+    expect(socket.close).toHaveBeenCalledWith(1008, 'Forbidden');
+    expect(mocks.translate).toHaveBeenCalledWith('#79');
+    expect(mocks.warn).toHaveBeenCalledWith('denied:8.8.8.8');
+  });
+
+  it('rejects a second connection while a client is active', (): void => {
+    closeActive();
+    mocks.attachMinecraftConnection.mockClear();
+    mocks.warn.mockClear();
+    const first: ISocketStub = createSocket();
+    connectionListener()(first, createRequest('127.0.0.1'));
+
+    const calls = mocks.attachMinecraftConnection.mock.calls;
+    expect(calls).toHaveLength(1);
+    const getMinecraft = calls[0][2] as () => unknown;
+    const setMinecraft = calls[0][3] as (minecraft: unknown) => void;
+    const minecraft: IMinecraftStub = { sendActionBar: vi.fn() };
+    setMinecraft(minecraft);
+    activeSocket = first;
+
+    const second: ISocketStub = createSocket();
+    connectionListener()(second, createRequest('127.0.0.1'));
+
+    expect(mocks.attachMinecraftConnection).toHaveBeenCalledTimes(1);
+    expect(second.close).toHaveBeenCalledWith(1008, 'Already connected');
+    expect(mocks.translate).toHaveBeenCalledWith('#80');
+    expect(mocks.warn).toHaveBeenCalledWith('translate:#80');
+
+    second.emitClose();
+    expect(getMinecraft()).toBe(minecraft);
+  });
+
+  it('allows a new connection after the active client disconnects', (): void => {
+    closeActive();
+    mocks.attachMinecraftConnection.mockClear();
+    mocks.warn.mockClear();
+    const first: ISocketStub = createSocket();
+    connectionListener()(first, createRequest('127.0.0.1'));
+
+    const calls = mocks.attachMinecraftConnection.mock.calls;
+    expect(calls).toHaveLength(1);
+    const getMinecraft = calls[0][2] as () => unknown;
+    const setMinecraft = calls[0][3] as (minecraft: unknown) => void;
+    const minecraft: IMinecraftStub = { sendActionBar: vi.fn() };
+    setMinecraft(minecraft);
+    expect(getMinecraft()).toBe(minecraft);
+
+    first.emitClose();
+    expect(getMinecraft()).toBeUndefined();
+
+    const second: ISocketStub = createSocket();
+    connectionListener()(second, createRequest('192.168.1.5'));
+
+    expect(mocks.attachMinecraftConnection).toHaveBeenCalledTimes(2);
+    expect(second.close).not.toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
+    activeSocket = second;
   });
 });

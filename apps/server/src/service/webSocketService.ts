@@ -1,5 +1,6 @@
 import BiliSender, { IConfig } from 'bili-sender';
 import { Server, WebSocket, WebSocketServer } from 'ws';
+import type { IncomingMessage } from 'http';
 import { KeepLiveWS } from 'tiny-bilibili-ws';
 import Config from '../config';
 import { LOGGER } from '../utils/logger';
@@ -19,6 +20,7 @@ import {
 } from './websocket/liveEventConfig';
 import { registerLiveEventHandlers } from './websocket/liveEventHandlers';
 import { attachMinecraftConnection } from './websocket/minecraftConnection';
+import { isLocalOrLanAddress } from './websocket/connectionAccess';
 import BlacklistService from './blacklistService';
 import KeywordService from './keywordService';
 import PluginRuntimeService from './pluginRuntimeService';
@@ -75,15 +77,41 @@ class WebsocketService extends WebSocketServer {
       });
       super.addListener(
         'connection',
-        (socket: InstanceType<typeof WebSocket>): void => {
+        (
+          socket: InstanceType<typeof WebSocket>,
+          request: IncomingMessage
+        ): void => {
+          const address: string | undefined = request.socket.remoteAddress;
+          if (!isLocalOrLanAddress(address)) {
+            LOGGER.warn(
+              Config.LANGUAGE.translate('#79').replace(
+                '%s',
+                address ?? 'unknown'
+              )
+            );
+            socket.close(1008, 'Forbidden');
+            return;
+          }
+          if (this.minecraft) {
+            LOGGER.warn(Config.LANGUAGE.translate('#80'));
+            socket.close(1008, 'Already connected');
+            return;
+          }
+          let attached: MinecraftService | undefined = void 0;
           attachMinecraftConnection(
             socket,
             this.bili,
             (): MinecraftService | undefined => this.minecraft,
             (minecraft: MinecraftService): void => {
+              attached = minecraft;
               this.minecraft = minecraft;
             }
           );
+          socket.addListener('close', (): void => {
+            if (attached !== void 0 && this.minecraft === attached) {
+              this.minecraft = void 0;
+            }
+          });
         }
       );
 

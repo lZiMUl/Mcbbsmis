@@ -79,6 +79,8 @@
   "#76": "Alias intégrés : $h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin",
   "#77": "Limite d'alias personnalisés atteinte : %s",
   "#78": " (syntaxe de saisie invalide)",
+  "#79": "Connexion refusée depuis un réseau non local : %s",
+  "#80": "Connexion refusée : un client Minecraft est déjà connecté",
   "#30000": "Panneau de contrôle",
   "#30001": "Paramètres globaux",
   "#30002": "Hôte",
