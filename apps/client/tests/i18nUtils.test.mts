@@ -1,129 +1,154 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(
-  (): {
-    instance: {
-      use: ReturnType<typeof vi.fn>;
-      init: ReturnType<typeof vi.fn>;
-    };
-    createInstance: ReturnType<typeof vi.fn>;
-    initReactI18next: { type: string; init: ReturnType<typeof vi.fn> };
-  } => {
-    const instance: {
-      use: ReturnType<typeof vi.fn>;
-      init: ReturnType<typeof vi.fn>;
-    } = {
-      use: vi.fn(),
-      init: vi.fn().mockResolvedValue(void 0)
-    };
-    instance.use.mockReturnValue(instance);
+const FALLBACK_UI_KEYS: Array<string> = [
+  'title',
+  'globalSettings',
+  'host',
+  'port',
+  'language',
+  'identifier',
+  'listenToEvents',
+  'join',
+  'follow',
+  'share',
+  'view',
+  'online',
+  'like',
+  'danmaku',
+  'gift',
+  'bilibiliProfile',
+  'bili-roomid',
+  'bili-userid',
+  'bili-username',
+  'xbox-username',
+  'resourcePack',
+  'cross-platform',
+  'geyser',
+  'floodgate',
+  'save-configuration'
+];
 
-    return {
-      instance,
-      createInstance: vi.fn(() => instance),
-      initReactI18next: { type: '3rdParty', init: vi.fn() }
-    };
-  }
-);
-
-vi.mock(
-  'i18next',
-  (): { default: { createInstance: typeof mocks.createInstance } } => ({
-    default: {
-      createInstance: mocks.createInstance
-    }
-  })
-);
-
-vi.mock(
-  'react-i18next',
-  (): { initReactI18next: typeof mocks.initReactI18next } => ({
-    initReactI18next: mocks.initReactI18next
-  })
-);
+async function loadI18nUtils(): Promise<
+  typeof import('../src/utils/i18nUtils')
+> {
+  vi.resetModules();
+  return import('../src/utils/i18nUtils');
+}
 
 describe('I18nUtils', (): void => {
-  it('should create and initialize an isolated i18next instance with the default options', async (): Promise<void> => {
-    const i18nModule: typeof import('../src/utils/i18nUtils') =
-      await import('../src/utils/i18nUtils');
-
-    expect(i18nModule.default).toBe(mocks.instance);
-    expect(mocks.createInstance).toHaveBeenCalledTimes(1);
-    expect(mocks.createInstance).toHaveBeenCalledWith();
-    expect(mocks.instance.use).toHaveBeenCalledTimes(1);
-    expect(mocks.instance.use).toHaveBeenCalledWith(mocks.initReactI18next);
-    expect(mocks.instance.init).toHaveBeenCalledTimes(1);
-    expect(mocks.instance.init).toHaveBeenCalledWith({
-      lng: 'en_US',
-      fallbackLng: 'en_US',
-      resources: {
-        en_US: {
-          translation: {
-            title: 'Control Panel',
-            globalSettings: 'Global Settings',
-            host: 'Host',
-            port: 'Port',
-            language: 'Language',
-            identifier: 'Command Identifier',
-            listenToEvents: 'Listen Events',
-            join: 'Enter',
-            follow: 'Follow',
-            share: 'Share',
-            view: 'Watch',
-            online: 'Online',
-            like: 'Like',
-            danmaku: 'Danmaku',
-            gift: 'Gift',
-            bilibiliProfile: 'Profile',
-            'bili-roomid': 'Room Number',
-            'bili-userid': 'User ID',
-            'bili-username': 'Username',
-            'xbox-username': 'Xbox Username',
-            resourcePack: 'Resource Pack Support',
-            'cross-platform': 'Cross-Platform',
-            geyser: 'Geyser',
-            floodgate: 'Floodgate',
-            'save-configuration': 'Save Configuration',
-            '#100': 'Mcbbsmis client server starting...',
-            '#101': 'Mcbbsmis client request error',
-            '#102': 'Error loading config',
-            '#103': 'Error loading locale',
-            '#104': 'Error applying locale',
-            '#105': 'Failed to save configuration',
-            '#106': 'Error saving configuration'
-          }
-        }
-      },
-      keySeparator: false,
-      nsSeparator: false,
-      interpolation: { escapeValue: false },
-      initAsync: false,
-      react: { useSuspense: false }
-    });
-    expect(mocks.instance.use.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.instance.init.mock.invocationCallOrder[0] as number
-    );
+  beforeEach((): void => {
+    vi.resetModules();
   });
 
-  it('should translate the built-in en_US fallback strings without a server locale', async (): Promise<void> => {
-    vi.resetModules();
-    vi.doUnmock('i18next');
-    vi.doUnmock('react-i18next');
-
+  it('should provide en_US fallback strings without a server locale', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
-      await import('../src/utils/i18nUtils');
+      await loadI18nUtils();
+    const I18nUtils: typeof i18nModule.default = i18nModule.default;
 
-    expect(i18nModule.default.t('title')).toBe('Control Panel');
-    expect(i18nModule.default.t('globalSettings')).toBe('Global Settings');
-    expect(i18nModule.default.t('host')).toBe('Host');
-    expect(i18nModule.default.t('bili-roomid')).toBe('Room Number');
-    expect(i18nModule.default.t('xbox-username')).toBe('Xbox Username');
-    expect(i18nModule.default.t('save-configuration')).toBe(
-      'Save Configuration'
-    );
-    expect(i18nModule.default.t('#100')).toBe(
-      'Mcbbsmis client server starting...'
-    );
-    expect(i18nModule.default.t('#101')).toBe('Mcbbsmis client request error');
+    expect(I18nUtils.getLanguage()).toBe('en_US');
+    for (const key of FALLBACK_UI_KEYS) {
+      expect(I18nUtils.t(key)).not.toBe(key);
+      expect(I18nUtils.t(key).length).toBeGreaterThan(0);
+    }
+    expect(I18nUtils.t('title')).toBe('Control Panel');
+    expect(I18nUtils.t('globalSettings')).toBe('Global Settings');
+    expect(I18nUtils.t('host')).toBe('Host');
+    expect(I18nUtils.t('bili-roomid')).toBe('Room Number');
+    expect(I18nUtils.t('xbox-username')).toBe('Xbox Username');
+    expect(I18nUtils.t('cross-platform')).toBe('Cross-Platform');
+    expect(I18nUtils.t('save-configuration')).toBe('Save Configuration');
+    expect(I18nUtils.t('#100')).toBe('Mcbbsmis client server starting...');
+    expect(I18nUtils.t('#101')).toBe('Mcbbsmis client request error');
+    expect(I18nUtils.t('#102')).toBe('Error loading config');
+    expect(I18nUtils.t('#103')).toBe('Error loading locale');
+    expect(I18nUtils.t('#104')).toBe('Error applying locale');
+    expect(I18nUtils.t('#105')).toBe('Failed to save configuration');
+    expect(I18nUtils.t('#106')).toBe('Error saving configuration');
+  });
+
+  it('should return the key itself when no translation exists', async (): Promise<void> => {
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await loadI18nUtils();
+
+    expect(i18nModule.default.t('unknown-key')).toBe('unknown-key');
+    expect(i18nModule.default.t('#999')).toBe('#999');
+  });
+
+  it('should apply server locale data and override fallback strings', async (): Promise<void> => {
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await loadI18nUtils();
+    const I18nUtils: typeof i18nModule.default = i18nModule.default;
+    const messages: Record<string, string> = {
+      title: '控制面板',
+      save: 'Save',
+      '#100': '启动中...'
+    };
+
+    I18nUtils.applyLanguage('zh_CN', messages);
+
+    expect(I18nUtils.getLanguage()).toBe('zh_CN');
+    expect(I18nUtils.t('title')).toBe('控制面板');
+    expect(I18nUtils.t('#100')).toBe('启动中...');
+    expect(I18nUtils.t('save')).toBe('Save');
+  });
+
+  it('should fall back to en_US defaults then the key for missing server entries', async (): Promise<void> => {
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await loadI18nUtils();
+    const I18nUtils: typeof i18nModule.default = i18nModule.default;
+
+    I18nUtils.applyLanguage('zh_CN', { title: '控制面板' });
+
+    expect(I18nUtils.t('host')).toBe('Host');
+    expect(I18nUtils.t('#106')).toBe('Error saving configuration');
+    expect(I18nUtils.t('missing-key')).toBe('missing-key');
+  });
+
+  it('should switch languages and replace previous server overrides', async (): Promise<void> => {
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await loadI18nUtils();
+    const I18nUtils: typeof i18nModule.default = i18nModule.default;
+
+    I18nUtils.applyLanguage('zh_CN', { title: '控制面板', host: '主机' });
+    expect(I18nUtils.t('title')).toBe('控制面板');
+    expect(I18nUtils.t('host')).toBe('主机');
+
+    I18nUtils.applyLanguage('ru_RU', { title: 'Панель управления' });
+
+    expect(I18nUtils.getLanguage()).toBe('ru_RU');
+    expect(I18nUtils.t('title')).toBe('Панель управления');
+    expect(I18nUtils.t('host')).toBe('Host');
+  });
+
+  it('should ignore non-string values from server locale data', async (): Promise<void> => {
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await loadI18nUtils();
+    const I18nUtils: typeof i18nModule.default = i18nModule.default;
+    const messages: Record<string, string> = {
+      title: 123 as unknown as string,
+      host: 'Hôte'
+    };
+
+    I18nUtils.applyLanguage('fr_FR', messages);
+
+    expect(I18nUtils.t('title')).toBe('Control Panel');
+    expect(I18nUtils.t('host')).toBe('Hôte');
+  });
+
+  it('should fall back to en_US defaults when the server echoes raw keys', async (): Promise<void> => {
+    const i18nModule: typeof import('../src/utils/i18nUtils') =
+      await loadI18nUtils();
+    const I18nUtils: typeof i18nModule.default = i18nModule.default;
+    const messages: Record<string, string> = {
+      '#102': '#102',
+      '#106': '#106',
+      title: 'Titre'
+    };
+
+    I18nUtils.applyLanguage('fr_FR', messages);
+
+    expect(I18nUtils.t('#102')).toBe('Error loading config');
+    expect(I18nUtils.t('#106')).toBe('Error saving configuration');
+    expect(I18nUtils.t('title')).toBe('Titre');
   });
 });

@@ -103,9 +103,16 @@ describe('router/api/locale', (): void => {
       'cross-platform': 'T(#30020)',
       geyser: 'T(#30021)',
       floodgate: 'T(#30022)',
-      'save-configuration': 'T(#30023)'
+      'save-configuration': 'T(#30023)',
+      '#100': 'T(#100)',
+      '#101': 'T(#101)',
+      '#102': 'T(#102)',
+      '#103': 'T(#103)',
+      '#104': 'T(#104)',
+      '#105': 'T(#105)',
+      '#106': 'T(#106)'
     });
-    expect(mocks.translate).toHaveBeenCalledTimes(25);
+    expect(mocks.translate).toHaveBeenCalledTimes(32);
     expect(
       mocks.translate.mock.calls.map((call: Array<unknown>): unknown => call[0])
     ).toEqual([
@@ -133,7 +140,14 @@ describe('router/api/locale', (): void => {
       '#30020',
       '#30021',
       '#30022',
-      '#30023'
+      '#30023',
+      '#100',
+      '#101',
+      '#102',
+      '#103',
+      '#104',
+      '#105',
+      '#106'
     ]);
     expect(mocks.reload.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.translate.mock.invocationCallOrder[0]
@@ -149,12 +163,12 @@ describe('router/api/locale', (): void => {
     expect(ctx.type).toBe('application/json');
     expect(mocks.reload).toHaveBeenCalledTimes(1);
     expect(mocks.translate).not.toHaveBeenCalled();
-    expect(mocks.translateIn).toHaveBeenCalledTimes(25);
+    expect(mocks.translateIn).toHaveBeenCalledTimes(32);
     expect(
       mocks.translateIn.mock.calls.map(
         (call: Array<unknown>): unknown => call[0]
       )
-    ).toEqual(new Array(25).fill('zh_CN'));
+    ).toEqual(new Array(32).fill('zh_CN'));
     expect(JSON.parse(ctx.body as string)).toEqual({
       title: 'T(zh_CN:#30000)',
       globalSettings: 'T(zh_CN:#30001)',
@@ -180,7 +194,14 @@ describe('router/api/locale', (): void => {
       'cross-platform': 'T(zh_CN:#30020)',
       geyser: 'T(zh_CN:#30021)',
       floodgate: 'T(zh_CN:#30022)',
-      'save-configuration': 'T(zh_CN:#30023)'
+      'save-configuration': 'T(zh_CN:#30023)',
+      '#100': 'T(zh_CN:#100)',
+      '#101': 'T(zh_CN:#101)',
+      '#102': 'T(zh_CN:#102)',
+      '#103': 'T(zh_CN:#103)',
+      '#104': 'T(zh_CN:#104)',
+      '#105': 'T(zh_CN:#105)',
+      '#106': 'T(zh_CN:#106)'
     });
   });
 
@@ -190,7 +211,7 @@ describe('router/api/locale', (): void => {
     await mocks.routes[0].handler(ctx);
 
     expect(mocks.translateIn).not.toHaveBeenCalled();
-    expect(mocks.translate).toHaveBeenCalledTimes(25);
+    expect(mocks.translate).toHaveBeenCalledTimes(32);
     expect(JSON.parse(ctx.body as string).title).toBe('T(#30000)');
   });
 

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import I18nUtils from '../utils/i18nUtils';
 import { LOGGER } from '../utils/loggerUtils';
@@ -22,8 +21,8 @@ import type { IConfig } from '../interfaces/IConfig';
 import type { ILanguage } from '../interfaces/ILanguage';
 
 export default function ConfigPanel(): ReactNode {
-  const { t } = useTranslation();
   const [config, setConfig] = useState<IConfig | null>(null);
+  const [, setLocaleRevision] = useState<number>(0);
   const [languages, setLanguages] = useState<ILanguage[]>([]);
   const [languageError, setLanguageError] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -61,14 +60,10 @@ export default function ConfigPanel(): ReactNode {
       }
       if (result.localeData !== null && result.localeLanguage !== null) {
         try {
-          I18nUtils.addResourceBundle(
-            result.localeLanguage,
-            'translation',
-            result.localeData,
-            true,
-            true
-          );
-          await I18nUtils.changeLanguage(result.localeLanguage);
+          I18nUtils.applyLanguage(result.localeLanguage, result.localeData);
+          if (!cancelled) {
+            setLocaleRevision((previous: number): number => previous + 1);
+          }
         } catch (error: unknown) {
           LOGGER.error({ err: error }, I18nUtils.t('#104'));
         }
@@ -114,7 +109,7 @@ export default function ConfigPanel(): ReactNode {
   }, []);
 
   function translate(key: string): string {
-    return config ? t(key) : '';
+    return config ? I18nUtils.t(key) : '';
   }
 
   async function applyLanguage(language: string): Promise<void> {
@@ -134,14 +129,8 @@ export default function ConfigPanel(): ReactNode {
       if (!mountedRef.current || languageRequestIdRef.current !== requestId) {
         return;
       }
-      I18nUtils.addResourceBundle(
-        language,
-        'translation',
-        data as TLocale,
-        true,
-        true
-      );
-      await I18nUtils.changeLanguage(language);
+      I18nUtils.applyLanguage(language, data as TLocale);
+      setLocaleRevision((previous: number): number => previous + 1);
     } catch (error: unknown) {
       if (mountedRef.current && languageRequestIdRef.current === requestId) {
         LOGGER.error({ err: error }, I18nUtils.t('#103'));

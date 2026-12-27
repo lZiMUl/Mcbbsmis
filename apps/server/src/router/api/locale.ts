@@ -57,7 +57,14 @@ router.get('/', async (ctx: Context): Promise<void> => {
     'cross-platform': translate('#30020'),
     geyser: translate('#30021'),
     floodgate: translate('#30022'),
-    'save-configuration': translate('#30023')
+    'save-configuration': translate('#30023'),
+    '#100': translate('#100'),
+    '#101': translate('#101'),
+    '#102': translate('#102'),
+    '#103': translate('#103'),
+    '#104': translate('#104'),
+    '#105': translate('#105'),
+    '#106': translate('#106')
   });
 });
 
