@@ -56,9 +56,29 @@ jobs:
       - name: Set remote repository url
         run: git remote set-url origin https://x-access-token:${{ secrets.GH_RELEASE_TOKEN }}@github.com/${{ github.repository }}.git
 
-      - name: Extract version
+      - name: Extract and validate version
         id: version
-        run: echo "version=${GITHUB_REF#refs/heads/release/}" >> $GITHUB_OUTPUT
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./templates/productions/cli/package.json').version")
+          if [ -z "$VERSION" ]; then
+            echo "::error::templates/productions/cli/package.json has no version" >&2
+            exit 1
+          fi
+
+          BRANCH_VERSION="${GITHUB_REF#refs/heads/release/}"
+          if [ "$BRANCH_VERSION" != "$VERSION" ]; then
+            echo "::error::Branch version '$BRANCH_VERSION' (from $GITHUB_REF) does not match templates/productions/cli/package.json version '$VERSION'" >&2
+            exit 1
+          fi
+
+          if ! grep -qF "## [$VERSION]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md is missing a '## [$VERSION]' section for templates/productions/cli/package.json version '$VERSION'" >&2
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Using version: $VERSION"
 
       - name: Import GPG key
         run: |
@@ -82,6 +102,16 @@ jobs:
 
       - name: Create signed tag
         run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists in the local repository" >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists on origin" >&2
+            exit 1
+          fi
+
           echo "$GPG_PASSPHRASE" | gpg \
             --batch \
             --yes \
@@ -89,31 +119,35 @@ jobs:
             --passphrase-fd 0 \
             -u ${{ steps.key.outputs.id }} \
             -s -b -o /dev/null
-          git tag -s v${{ steps.version.outputs.version }} \
-            -m "Release v${{ steps.version.outputs.version }}" \
+          git tag -s "v$VERSION" \
+            -m "Release v$VERSION" \
             --local-user ${{ steps.key.outputs.id }}
 
       - name: Push tag
         run: git push origin v${{ steps.version.outputs.version }}
 
-      - name: Extract changelog for current or latest version
+      - name: Extract changelog for current version
         id: changelog
         run: |
-          VERSION=$(node -p "require('./templates/productions/cli/package.json').version")
-          if grep -q "## \[$VERSION\]" CHANGELOG.md; then
-          SELECTED_VERSION="$VERSION"
-          else
-          SELECTED_VERSION=$(grep -Eo '^## \[[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?\]' CHANGELOG.md | head -n 1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?')
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          if ! grep -qF "## [$VERSION]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md is missing a '## [$VERSION]' section for version '$VERSION'" >&2
+            exit 1
           fi
-          echo "Using version: $SELECTED_VERSION"
-          changelog=$(awk -v ver="$SELECTED_VERSION" '
-          $0 ~ ("## \\[" ver "\\]") {flag=1; next} 
-          /^## \[/ && flag {flag=0} 
+          echo "Using version: $VERSION"
+          changelog=$(awk -v ver="$VERSION" '
+          index($0, "## [" ver "]") == 1 {flag=1; next}
+          /^## \[/ && flag {flag=0}
           flag
           ' CHANGELOG.md)
-          echo "changelog<<EOF_CHANGLOG" >> $GITHUB_OUTPUT
-          echo "$changelog" >> $GITHUB_OUTPUT
-          echo "EOF_CHANGLOG" >> $GITHUB_OUTPUT
+          if [ -z "$changelog" ]; then
+            echo "::error::CHANGELOG.md section '## [$VERSION]' is empty" >&2
+            exit 1
+          fi
+          echo "changelog<<EOF_CHANGLOG" >> "$GITHUB_OUTPUT"
+          echo "$changelog" >> "$GITHUB_OUTPUT"
+          echo "EOF_CHANGLOG" >> "$GITHUB_OUTPUT"
 
       - name: Zip Selected Files and Folders
         id: zip
