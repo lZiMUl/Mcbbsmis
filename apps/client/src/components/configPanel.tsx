@@ -50,10 +50,10 @@ export default function ConfigPanel(): ReactNode {
         return;
       }
       if (result.configError !== null) {
-        LOGGER.error({ err: result.configError }, I18nUtils.t('#102'));
+        LOGGER.error({ err: result.configError }, I18nUtils.translate('#102'));
       }
       if (result.localeError !== null) {
-        LOGGER.error({ err: result.localeError }, I18nUtils.t('#103'));
+        LOGGER.error({ err: result.localeError }, I18nUtils.translate('#103'));
       }
       if (result.config === null) {
         return;
@@ -65,7 +65,7 @@ export default function ConfigPanel(): ReactNode {
             setLocaleRevision((previous: number): number => previous + 1);
           }
         } catch (error: unknown) {
-          LOGGER.error({ err: error }, I18nUtils.t('#104'));
+          LOGGER.error({ err: error }, I18nUtils.translate('#104'));
         }
       }
       if (!cancelled) {
@@ -109,7 +109,7 @@ export default function ConfigPanel(): ReactNode {
   }, []);
 
   function translate(key: string): string {
-    return config ? I18nUtils.t(key) : '';
+    return config ? I18nUtils.translate(key) : '';
   }
 
   async function applyLanguage(language: string): Promise<void> {
@@ -133,7 +133,7 @@ export default function ConfigPanel(): ReactNode {
       setLocaleRevision((previous: number): number => previous + 1);
     } catch (error: unknown) {
       if (mountedRef.current && languageRequestIdRef.current === requestId) {
-        LOGGER.error({ err: error }, I18nUtils.t('#103'));
+        LOGGER.error({ err: error }, I18nUtils.translate('#103'));
       }
     }
   }
@@ -206,13 +206,13 @@ export default function ConfigPanel(): ReactNode {
       }
       LOGGER.error(
         { status: response.status, error: message },
-        I18nUtils.t('#105')
+        I18nUtils.translate('#105')
       );
       if (mountedRef.current) {
         setSaveError(message);
       }
     } catch (error: unknown) {
-      LOGGER.error({ err: error }, I18nUtils.t('#106'));
+      LOGGER.error({ err: error }, I18nUtils.translate('#106'));
       if (mountedRef.current) {
         setSaveError(
           error instanceof Error

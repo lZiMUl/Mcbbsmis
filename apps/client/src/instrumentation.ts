@@ -12,7 +12,7 @@ export async function register(): Promise<void> {
   const I18nUtils: typeof import('./utils/i18nUtils').default = (
     await import('./utils/i18nUtils')
   ).default;
-  LOGGER.info(I18nUtils.t('#100'));
+  LOGGER.info(I18nUtils.translate('#100'));
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (
@@ -41,6 +41,6 @@ export const onRequestError: Instrumentation.onRequestError = async (
         routeType: context.routeType
       }
     },
-    I18nUtils.t('#101')
+    I18nUtils.translate('#101')
   );
 };

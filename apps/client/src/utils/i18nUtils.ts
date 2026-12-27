@@ -30,7 +30,7 @@ function getLanguage(): string {
 }
 
 const I18nUtils: II18nUtils = {
-  t: translate,
+  translate,
   applyLanguage,
   getLanguage
 };
