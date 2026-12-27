@@ -216,6 +216,27 @@ describe('LoggerUtils', (): void => {
     expect(existsSync(resolve(dir, 'test-server-active.log'))).toBe(true);
   });
 
+  it('should resolve flush without error when flushing during rotation', async (): Promise<void> => {
+    const dir: string = createTempDir();
+    const destination: IRotatingFileDestination = createDestination(
+      dir,
+      110,
+      5
+    );
+    const logger: pino.Logger = pino({ level: 'info' }, destination.stream);
+
+    for (let iteration: number = 0; iteration < 15; iteration += 1) {
+      for (let i: number = 0; i < 10; i += 1) {
+        logger.info(
+          `race payload ${String(iteration).padStart(2, '0')}-${String(i).padStart(2, '0')} ${'z'.repeat(60)}`
+        );
+      }
+      await flushAsync(destination);
+    }
+
+    expect(destination.getFileSize()).toBeLessThan(110);
+  });
+
   it('should flush buffered data and close the stream on cleanup', async (): Promise<void> => {
     const dir: string = createTempDir();
     const destination: IRotatingFileDestination = createDestination(
