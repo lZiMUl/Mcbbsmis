@@ -10,8 +10,6 @@ import {
   readlinkSync,
   renameSync,
   rmSync,
-  rmdirSync,
-  unlinkSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -314,31 +312,6 @@ function replaceClientExternalAliases(
   }
 }
 
-function removeClientExternalLink(linkPath: string): void {
-  try {
-    unlinkSync(linkPath);
-  } catch {
-    rmdirSync(linkPath);
-  }
-}
-
-function removeStagedClientNodeModules(directoryPath: string): void {
-  for (const entry of readdirSync(directoryPath, { withFileTypes: true })) {
-    const entryPath: string = join(directoryPath, entry.name);
-    const stats = lstatSync(entryPath);
-    if (stats.isSymbolicLink()) {
-      removeClientExternalLink(entryPath);
-      continue;
-    }
-    if (stats.isDirectory()) {
-      removeStagedClientNodeModules(entryPath);
-      continue;
-    }
-    unlinkSync(entryPath);
-  }
-  rmdirSync(directoryPath);
-}
-
 function assertWorkspacePackageIntact(alias: IClientExternalAlias): void {
   const manifestPath: string = join(
     REPOSITORY_ROOT,
@@ -360,7 +333,13 @@ function normalizeClientExternals(stagingDirectory: string): void {
     'client',
     '.next'
   );
-  const nodeModulesPath: string = join(nextDirectory, 'node_modules');
+  const nodeModulesPath: string = join(
+    REPOSITORY_ROOT,
+    'apps',
+    'client',
+    '.next',
+    'node_modules'
+  );
   if (!existsSync(nodeModulesPath)) {
     console.log('No client external aliases to normalize.');
     return;
@@ -369,18 +348,9 @@ function normalizeClientExternals(stagingDirectory: string): void {
   const aliases: IClientExternalAlias[] =
     collectClientExternalAliases(nodeModulesPath);
   replaceClientExternalAliases(nextDirectory, aliases);
-  removeStagedClientNodeModules(nodeModulesPath);
   for (const alias of aliases) {
     assertWorkspacePackageIntact(alias);
   }
-  console.log(
-    `Normalized client external aliases: ${aliases
-      .map(
-        (alias: IClientExternalAlias): string =>
-          `${alias.alias} -> ${alias.packageName}`
-      )
-      .join(', ')}`
-  );
 }
 
 function stageArtifacts(stagingDirectory: string): void {
@@ -437,7 +407,7 @@ function stageArtifacts(stagingDirectory: string): void {
       source: 'apps/client/.next',
       destination: 'apps/client/.next',
       optional: false,
-      skippedRootEntries: ['cache', 'diagnostics']
+      skippedRootEntries: ['cache', 'diagnostics', 'node_modules']
     },
     {
       source: 'apps/client/public',
