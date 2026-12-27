@@ -31,6 +31,7 @@ feat(app): startup hardening, config panel reliability and cleanup
 - Use unprefixed translation keys at all server and client call sites while language files keep `#NNN` keys; `LanguageUtils.translate`/`translateIn` prepend `#` centrally (still accepting `#`-prefixed keys), and `/api/locale` exposes the `100`–`106` keys unprefixed
 - Client i18n: remove `i18next`/`react-i18next` and the local `apps/client/lang` fallback folder; translations now come exclusively from the server `/api/locale` store, and `I18nUtils.t` is renamed to `I18nUtils.translate`
 - Tooling: extend `no-undefined`/`no-undef-init` coverage to tests, scripts, templates and JavaScript files, replace remaining `undefined` identifiers with `void 0`, bump `@lzimul/mcbbsmis-typescript-config` to `1.0.0`, and continue nested/inline type extraction cleanup with matching test updates
+- Refresh the root English and Chinese READMEs plus the server and client READMEs for the 1.6.0 architecture, documenting the localization convention, server-supplied `/api/locale`, async rotating logging, connection timeout/backoff, graceful shutdown, config panel security and plugin lifecycle queue/hook timeouts
 
 ## [1.5.5] - 2026-12-24
 
