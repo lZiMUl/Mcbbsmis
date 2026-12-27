@@ -7,7 +7,6 @@ import { parse } from 'toml';
 import type { IGlobalConfig } from './interfaces/IGlobalConfig';
 import type { INetworkUrl } from './interfaces/INetworkUrl';
 
-import BaseUtils from './utils/base';
 import InitUtils from './utils/init';
 import LanguageUtils from './utils/language';
 import {
@@ -30,15 +29,9 @@ class Config {
   public static readonly APP_VERSION: string = version;
   public static readonly APP_UUID: string =
     '9f7eb9ce-6a2a-4267-8923-494fd42ded83';
-  public static readonly STARTUP_TIMESTAMP: string =
-    BaseUtils.getCurrentTimestamp();
 
   // Path Config
   public static readonly ROOT_PATH: string = resolve('.');
-  public static readonly PROJECT_ROOT_PATH: string = resolve(
-    __dirname,
-    '../../..'
-  );
   public static readonly USER_HOME_PATH: string = SHARED_USER_HOME_PATH;
   public static readonly CONFIG_ROOT_PATH: string = SHARED_CONFIG_ROOT_PATH;
   public static readonly PROFILES_FILE_PATH: string = join(
@@ -89,7 +82,7 @@ class Config {
   );
 
   static readonly ProfileManager: ProfileManagerUtils =
-    ProfileManagerUtils.create(Config.PROFILES_FILE_PATH);
+    ProfileManagerUtils.create(Config.PROFILES_DIR_PATH);
 
   public static readonly NETWORK_URL: INetworkUrl = {
     BaseUrl: 'https://projects.lzimul.com',

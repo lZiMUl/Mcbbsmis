@@ -26,7 +26,7 @@ const DEFAULT_RESOURCES: Resource = {
       'bili-roomid': 'Room Number',
       'bili-userid': 'User ID',
       'bili-username': 'Username',
-      'xbox-username': 'Username',
+      'xbox-username': 'Xbox Username',
       resourcePack: 'Resource Pack Support',
       'cross-platform': 'Cross-Platform',
       geyser: 'Geyser',

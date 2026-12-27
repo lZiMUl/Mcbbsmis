@@ -1,5 +1,4 @@
 {
-  "#-1": "This feature is under development",
   "#0": "Project starting...",
   "#1": "Configuration file not found",
   "#2": "Initializing configuration file",
@@ -19,11 +18,9 @@
   "#16": "Connecting to the live room",
   "#17": "Connected to the live room",
   "#18": "Please enter the connection command in the game",
-  "#19": "Connected to the game client",
   "#20": "Invalid command",
   "#21": "Failed to generate login QR code",
   "#22": "Connection successful. Listening to the live chat",
-  "#23": "Please check the README document",
   "#24": "Loading...",
   "#25": "Viewers",
   "#26": "Online users",
@@ -32,9 +29,6 @@
   "#29": "Shared the live room",
   "#30": "Liked the streamer",
   "#31": "It is already the latest version",
-  "#32": "Non-interactive terminal detected; starting with the last used profile",
-  "#33": "No interactive terminal is available; configuration prompts cannot be shown",
-  "#34": "Run \"npm run config\" in a real terminal (project root or apps/server)",
   "#35": "$plugin <reload | list | disabled <name> | enabled <name>> - Plugin command",
   "#36": "Plugins reloaded: total %s, enabled %s, disabled %s, failed %s",
   "#37": "No plugins found",
@@ -104,5 +98,6 @@
   "#30020": "Cross-Platform",
   "#30021": "Geyser",
   "#30022": "Floodgate",
-  "#30023": "Save Configuration"
+  "#30023": "Save Configuration",
+  "#30024": "Xbox Username"
 }

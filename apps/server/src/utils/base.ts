@@ -175,22 +175,6 @@ floodgate = ${floodgate}
     }
     setTimeout((): never => process.exit(exitCode), delay * 1000);
   }
-
-  public static padZero(num: number): string {
-    return num.toString().padStart(2, '0');
-  }
-
-  public static getCurrentTimestamp(separator: string = '-'): string {
-    const now: Date = new Date();
-    return [
-      now.getFullYear(),
-      BaseUtils.padZero(now.getMonth() + 1),
-      BaseUtils.padZero(now.getDate()),
-      BaseUtils.padZero(now.getHours()),
-      BaseUtils.padZero(now.getMinutes()),
-      BaseUtils.padZero(now.getSeconds())
-    ].join(separator);
-  }
 }
 
 export default BaseUtils;

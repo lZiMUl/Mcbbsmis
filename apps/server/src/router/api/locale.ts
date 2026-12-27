@@ -52,7 +52,7 @@ router.get('/', async (ctx: Context): Promise<void> => {
     'bili-roomid': translate('#30016'),
     'bili-userid': translate('#30017'),
     'bili-username': translate('#30018'),
-    'xbox-username': translate('#30018'),
+    'xbox-username': translate('#30024'),
     resourcePack: translate('#30019'),
     'cross-platform': translate('#30020'),
     geyser: translate('#30021'),

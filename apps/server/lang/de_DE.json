@@ -1,5 +1,4 @@
 {
-  "#-1": "Diese Funktion wird entwickelt",
   "#0": "Projekt wird gestartet...",
   "#1": "Konfigurationsdatei nicht gefunden",
   "#2": "Konfigurationsdatei wird initialisiert",
@@ -19,11 +18,9 @@
   "#16": "Verbindung zum Live-Raum wird hergestellt",
   "#17": "Mit dem Live-Raum verbunden",
   "#18": "Bitte geben Sie den Verbindungsbefehl im Spiel ein",
-  "#19": "Mit dem Spielclient verbunden",
   "#20": "Ungültiger Befehl",
   "#21": "Fehler beim Erzeugen des Login-QR-Codes",
   "#22": "Verbindung erfolgreich. Live-Chat wird überwacht",
-  "#23": "Bitte lesen Sie das README-Dokument",
   "#24": "Lädt...",
   "#25": "Zuschauer",
   "#26": "Online-Benutzer",
@@ -32,9 +29,6 @@
   "#29": "Hat den Live-Raum geteilt",
   "#30": "Hat den Streamer geliked",
   "#31": "Es ist bereits die neueste Version",
-  "#32": "Kein interaktives Terminal erkannt; Start mit dem zuletzt verwendeten Profil",
-  "#33": "Kein interaktives Terminal verfügbar; Konfigurationsabfragen können nicht angezeigt werden",
-  "#34": "Führe \"npm run config\" in einem echten Terminal aus (Projektstamm oder apps/server)",
   "#35": "$plugin <reload | list | disabled <name> | enabled <name>> - Plugin-Befehl",
   "#36": "Plugins neu geladen: gesamt %s, aktiviert %s, deaktiviert %s, fehlgeschlagen %s",
   "#37": "Keine Plugins gefunden",
@@ -104,5 +98,6 @@
   "#30020": "Plattformübergreifend",
   "#30021": "Geyser",
   "#30022": "Floodgate",
-  "#30023": "Konfiguration speichern"
+  "#30023": "Konfiguration speichern",
+  "#30024": "Xbox-Benutzername"
 }

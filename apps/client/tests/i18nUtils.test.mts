@@ -78,7 +78,7 @@ describe('I18nUtils', (): void => {
             'bili-roomid': 'Room Number',
             'bili-userid': 'User ID',
             'bili-username': 'Username',
-            'xbox-username': 'Username',
+            'xbox-username': 'Xbox Username',
             resourcePack: 'Resource Pack Support',
             'cross-platform': 'Cross-Platform',
             geyser: 'Geyser',
@@ -110,7 +110,7 @@ describe('I18nUtils', (): void => {
     expect(i18nModule.default.t('globalSettings')).toBe('Global Settings');
     expect(i18nModule.default.t('host')).toBe('Host');
     expect(i18nModule.default.t('bili-roomid')).toBe('Room Number');
-    expect(i18nModule.default.t('xbox-username')).toBe('Username');
+    expect(i18nModule.default.t('xbox-username')).toBe('Xbox Username');
     expect(i18nModule.default.t('save-configuration')).toBe(
       'Save Configuration'
     );
