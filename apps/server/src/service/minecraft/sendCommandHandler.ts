@@ -10,13 +10,16 @@ export function handleSendCommand(
   bili: BiliSender,
   context: IChatCommandContext
 ): void {
-  const message: string = (
-    context.resourcePack
-      ? content?.replace(/[\uEF00-\uEF51]/g, (code: string): string =>
-          Config.EMOJIS.getNameByCode(code)
-        )
-      : content
-  ) as string;
+  if (content === null) {
+    // A `$send` command with no content has nothing to send; skip it instead of
+    // passing null through the interceptor chain and to bili.send.
+    return;
+  }
+  const message: string = context.resourcePack
+    ? content.replace(/[\uEF00-\uEF51]/g, (code: string): string =>
+        Config.EMOJIS.getNameByCode(code)
+      )
+    : content;
   const intercepted: IInterceptedSend =
     PluginRuntimeService.getInstance().interceptSend({
       target: 'danmaku',

@@ -92,6 +92,18 @@ describe('handleSendCommand', (): void => {
     expect(sent).toEqual([]);
   });
 
+  it('skips sending and does not throw when content is null', (): void => {
+    const runtime: PluginRuntimeService = PluginRuntimeService.getInstance();
+    const interceptSpy = vi.spyOn(runtime, 'interceptSend');
+
+    expect((): void => {
+      handleSendCommand(null, bili, context);
+    }).not.toThrow();
+    expect(sent).toEqual([]);
+    expect(interceptSpy).not.toHaveBeenCalled();
+    interceptSpy.mockRestore();
+  });
+
   it('tolerates a missing bili sender', (): void => {
     expect((): void => {
       handleSendCommand('hello', void 0 as unknown as BiliSender, context);

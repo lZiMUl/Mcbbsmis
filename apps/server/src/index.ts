@@ -12,19 +12,20 @@ LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
   LOGGER.info(Config.LANGUAGE.translate('#0'));
   LOGGER.info(Config.LANGUAGE.translate('#3'));
 
-  UpdateUtils().finally((): void => {
-    LOGGER.info(Config.LANGUAGE.translate('#8'));
-    InitUtils();
-    void PluginLoaderService.getInstance()
-      .reload()
-      .catch((error: unknown): void => {
-        const message: string = Config.LANGUAGE.translate('#42').replace(
-          '%s',
-          getErrorMessage(error)
-        );
-        LOGGER.error(message);
-      });
-  });
+  LOGGER.info(Config.LANGUAGE.translate('#8'));
+  InitUtils();
+  void PluginLoaderService.getInstance()
+    .reload()
+    .catch((error: unknown): void => {
+      const message: string = Config.LANGUAGE.translate('#42').replace(
+        '%s',
+        getErrorMessage(error)
+      );
+      LOGGER.error(message);
+    });
+  // Update check runs in the background so a slow update server never blocks startup.
+  // UpdateUtils catches all errors internally and logs them via LOGGER.
+  void UpdateUtils();
 });
 
 process.on('SIGINT', (): void => {

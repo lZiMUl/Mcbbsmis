@@ -136,17 +136,18 @@ class WebsocketService extends WebSocketServer {
       const uid: number | undefined = cookie.get<number>('DedeUserID') ?? 0;
       const buvid: string = await getBuvid();
 
-      try {
-        await this.notificationService.notifications({
+      // Fire-and-forget: a slow notification endpoint must not delay the live connection.
+      void this.notificationService
+        .notifications({
           roomId: this.roomId,
           userName: this.userName,
           userId: uid
+        })
+        .catch((err: unknown): void => {
+          if (err instanceof Error) {
+            LOGGER.error(err.message);
+          }
         });
-      } catch (err) {
-        if (err instanceof Error) {
-          LOGGER.error(err.message);
-        }
-      }
 
       const client: KeepLiveWS = new KeepLiveWS(this.roomId, {
         headers: {

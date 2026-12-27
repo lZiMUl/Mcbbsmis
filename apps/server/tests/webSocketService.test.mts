@@ -34,9 +34,16 @@ const mocks = vi.hoisted(() => {
     }
   }
 
-  const notifications = vi.fn((): Promise<void> =>
-    Promise.reject(new Error('notify down'))
+  let rejectNotification: ((reason?: unknown) => void) | undefined;
+  const notifications = vi.fn(
+    (): Promise<void> =>
+      new Promise<void>((_resolve, reject): void => {
+        rejectNotification = reject;
+      })
   );
+  const failNotification = (message: string): void => {
+    rejectNotification?.(new Error(message));
+  };
 
   class MockNotificationService {
     public readonly notifications = notifications;
@@ -82,6 +89,7 @@ const mocks = vi.hoisted(() => {
 
   const runWhenConnected = vi.fn((): Promise<void> => Promise.resolve());
   const close = vi.fn();
+  const keepLiveConstructed = vi.fn();
 
   class MockKeepLiveWS {
     public readonly runWhenConnected = runWhenConnected;
@@ -90,7 +98,9 @@ const mocks = vi.hoisted(() => {
     public constructor(
       public readonly roomId: number,
       public readonly options: unknown
-    ) {}
+    ) {
+      keepLiveConstructed();
+    }
   }
 
   const getUser = vi.fn((): number => 1234);
@@ -128,6 +138,7 @@ const mocks = vi.hoisted(() => {
     listeners,
     MockWebSocketServer,
     notifications,
+    failNotification,
     MockNotificationService,
     tick,
     stop,
@@ -139,6 +150,7 @@ const mocks = vi.hoisted(() => {
     createListenEventOptions,
     runWhenConnected,
     close,
+    keepLiveConstructed,
     MockKeepLiveWS,
     getUser,
     MockParseCookie,
@@ -321,6 +333,7 @@ interface IObserved {
   getBuvid: number;
   notifications: unknown[][];
   error: unknown[][];
+  keepLiveConstructed: number;
   tick: unknown[][];
   register: unknown[][];
   createMessages: number;
@@ -333,6 +346,7 @@ const observed: IObserved = {
   getBuvid: 0,
   notifications: [],
   error: [],
+  keepLiveConstructed: 0,
   tick: [],
   register: [],
   createMessages: 0,
@@ -351,6 +365,7 @@ describe('WebsocketService', (): void => {
     observed.getBuvid = mocks.getBuvid.mock.calls.length;
     observed.notifications = [...mocks.notifications.mock.calls];
     observed.error = [...mocks.error.mock.calls];
+    observed.keepLiveConstructed = mocks.keepLiveConstructed.mock.calls.length;
     observed.tick = [...mocks.tick.mock.calls];
     observed.register = [...mocks.registerLiveEventHandlers.mock.calls];
     observed.createMessages = mocks.createLiveEventMessages.mock.calls.length;
@@ -374,14 +389,20 @@ describe('WebsocketService', (): void => {
     expect(observed.getBuvid).toBe(1);
   });
 
-  it('attempts a startup notification and logs its failure', (): void => {
+  it('attempts a startup notification without blocking the live connection and logs its failure', async (): Promise<void> => {
     expect(observed.notifications).toHaveLength(1);
     expect(observed.notifications[0][0]).toEqual({
       roomId: 12345,
       userName: 'streamer',
       userId: 1234
     });
-    expect(observed.error).toContainEqual(['notify down']);
+    expect(observed.keepLiveConstructed).toBe(1);
+    expect(observed.error).not.toContainEqual(['notify down']);
+
+    mocks.failNotification('notify down');
+    await flush();
+
+    expect(mocks.error.mock.calls).toContainEqual(['notify down']);
   });
 
   it('builds the live event configuration once', (): void => {
