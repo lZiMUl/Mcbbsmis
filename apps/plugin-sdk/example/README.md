@@ -120,9 +120,10 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 }
 ```
 
-- `context.intercept.send(handler)` receives `{ target, content }`, where `target` is one of `message`, `command`, `actionBar` (Minecraft) or `danmaku` (Bilibili). The handler may return `{ cancel: true }` to stop the send, `{ content }` to replace the content, or nothing to leave it unchanged.
-- `context.intercept.listen(handler)` receives `{ source, event, data }`, where `source` is `minecraft`, `bilibili`, or `keyword`. For Minecraft, `event` is `chat` and `data` is `{ message, sender, type }`; for Bilibili, `event` is an `ELiveEvent` name and `data` is the event payload; for keywords, `event` is the configured keyword action name and `data` is `{ keyword, action, danmaku }`. Keyword events fire only after a danmaku passes the blacklist and Bilibili listen interception, and only when the danmaku matches a configured keyword. The handler may return `{ cancel: true }` to stop the event, `{ data }` to replace the payload, or nothing to leave it unchanged.
-- Handlers run in registration order. A handler that throws is logged and skipped.
+- `context.intercept.send(handler, options?)` receives `{ target, content }`, where `target` is one of `message`, `command`, `actionBar` (Minecraft) or `danmaku` (Bilibili). The handler may return `{ cancel: true }` to stop the send, `{ content }` to replace the content, or nothing to leave it unchanged.
+- `context.intercept.listen(handler, options?)` receives `{ source, event, data }`, where `source` is `minecraft`, `bilibili`, or `keyword`. For Minecraft, `event` is `chat` and `data` is `{ message, sender, type }`; for Bilibili, `event` is an `ELiveEvent` name and `data` is the event payload; for keywords, `event` is the configured keyword action name and `data` is `{ keyword, action, danmaku }`. Keyword events fire only after a danmaku passes the blacklist and Bilibili listen interception, and only when the danmaku matches a configured keyword. The handler may return `{ cancel: true }` to stop the event, `{ data }` to replace the payload, or nothing to leave it unchanged.
+- Interceptors run in descending priority order. `options.priority` is an optional number; higher values run first, the default is `0`, and interceptors with equal priority keep their registration order. Existing `send(handler)` and `listen(handler)` calls remain valid.
+- Interceptors must be synchronous. A handler that returns a Promise (for example an `async` function) is not awaited: its result is ignored with a warning, any rejection is logged instead of becoming an unhandled rejection, and the remaining interceptors still run. A handler that throws is logged and skipped.
 
 ### Sending and listening to danmaku
 
@@ -139,7 +140,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 }
 ```
 
-- `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send.
+- `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send or when the send is dropped. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.danmaku` closure resolves to `false` with a warning. Each owner is limited to 5 sent danmaku per 10 seconds; excess sends resolve to `false` with a warning. Calling `context.danmaku.send` re-entrantly from inside a danmaku interceptor is also dropped with a warning instead of recursing.
 - `context.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
 
 ### Reading and updating configuration

@@ -4,6 +4,7 @@ export * from './enums/ELanguage';
 export * from './interfaces/IConfigurationTemplate';
 export * from './interfaces/ICrossPlatformOptions';
 export * from './interfaces/IGlobalConfig';
+export * from './interfaces/IInterceptorOptions';
 export * from './interfaces/IInterceptedListen';
 export * from './interfaces/IInterceptedSend';
 export * from './interfaces/IListenEventOptions';
