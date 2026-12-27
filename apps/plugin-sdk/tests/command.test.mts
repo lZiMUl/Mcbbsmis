@@ -8,7 +8,7 @@ import type {
   IPluginCommandInvocation,
   IPluginCommandOptions,
   IPluginCommandSubcommands,
-  IPluginRuntimeContext,
+  IPluginContext,
   TPluginCommandHandler
 } from '../src/index';
 
@@ -100,11 +100,11 @@ class FakeCommandRegistry implements IPluginCommandRegistry {
 const createContext = (
   name: string
 ): {
-  context: IPluginRuntimeContext;
+  context: IPluginContext;
   registry: FakeCommandRegistry;
 } => {
   const registry: FakeCommandRegistry = new FakeCommandRegistry();
-  const context: IPluginRuntimeContext = {
+  const context: IPluginContext = {
     name,
     version: [1, 0, 0],
     rootPath: '',
@@ -206,14 +206,14 @@ describe('Command', (): void => {
 
   it('rejects a context without a command registry', (): void => {
     const { context } = createContext('plugin-a');
-    const brokenContext: IPluginRuntimeContext = {
+    const brokenContext: IPluginContext = {
       ...context,
       command: void 0
-    } as unknown as IPluginRuntimeContext;
+    } as unknown as IPluginContext;
     const command: Command = new Command('hello');
 
     expect(() => command.register(brokenContext)).toThrow(
-      'Command requires a plugin runtime context with a command registry.'
+      'Command requires a plugin context with a command registry.'
     );
   });
 });

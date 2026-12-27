@@ -1,9 +1,9 @@
 import type { IPluginDescriptor } from './IPluginDescriptor';
 import type { IPluginModule } from './IPluginModule';
-import type { IPluginRuntimeContext } from './IPluginRuntimeContext';
+import type { IPluginContext } from './IPluginContext';
 
 export interface ILoadedPlugin {
   descriptor: IPluginDescriptor;
   module: IPluginModule;
-  context: IPluginRuntimeContext;
+  context: IPluginContext;
 }

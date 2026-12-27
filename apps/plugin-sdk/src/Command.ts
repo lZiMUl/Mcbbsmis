@@ -2,7 +2,7 @@ import type { ICommandOptionConfig } from './interfaces/ICommandOptionConfig';
 import type { ICommandSubcommandConfig } from './interfaces/ICommandSubcommandConfig';
 import type { IPluginCommand } from './interfaces/IPluginCommand';
 import type { IPluginCommandRegistry } from './interfaces/IPluginCommandRegistry';
-import type { IPluginRuntimeContext } from './interfaces/IPluginRuntimeContext';
+import type { IPluginContext } from './interfaces/IPluginContext';
 import type { TPluginCommandHandler } from './types/TPluginCommandHandler';
 import type { TPluginCommandOptionValue } from './types/TPluginCommandOptionValue';
 
@@ -22,7 +22,7 @@ export class Command {
   private readonly subcommands: ICommandSubcommandConfig[] = [];
   private handler: TPluginCommandHandler | null = null;
   private readonly registrations: WeakMap<
-    IPluginRuntimeContext,
+    IPluginContext,
     IPluginCommand
   > = new WeakMap();
 
@@ -64,18 +64,18 @@ export class Command {
   }
 
   private static getRegistry(
-    context: IPluginRuntimeContext
+    context: IPluginContext
   ): IPluginCommandRegistry {
     const registry: IPluginCommandRegistry | undefined = context.command;
     if (!registry) {
       throw new Error(
-        'Command requires a plugin runtime context with a command registry.'
+        'Command requires a plugin context with a command registry.'
       );
     }
     return registry;
   }
 
-  public register(context: IPluginRuntimeContext): IPluginCommand {
+  public register(context: IPluginContext): IPluginCommand {
     const registry: IPluginCommandRegistry = Command.getRegistry(context);
     const builder: IPluginCommand = registry.register(this.name);
     try {
@@ -98,7 +98,7 @@ export class Command {
     return builder;
   }
 
-  public unregister(context: IPluginRuntimeContext): boolean {
+  public unregister(context: IPluginContext): boolean {
     if (!this.registrations.has(context)) {
       return false;
     }

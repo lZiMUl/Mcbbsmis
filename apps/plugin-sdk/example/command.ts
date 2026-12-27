@@ -2,7 +2,7 @@ import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 import type {
   IPlugin,
   IPluginCommandInvocation,
-  IPluginRuntimeContext,
+  IPluginContext,
   TPluginCommandOptionValue
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
@@ -15,11 +15,11 @@ import type {
 export default class ExamplePlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
 
-  public onLoad(context: IPluginRuntimeContext): void {
+  public onLoad(context: IPluginContext): void {
     context.logger.info(`[${context.name}] loaded`);
   }
 
-  public onEnable(context: IPluginRuntimeContext): void {
+  public onEnable(context: IPluginContext): void {
     const cmd: Command = new Command('hello');
     cmd
       .description('Hello test command')
@@ -50,13 +50,13 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
     this.command = cmd;
   }
 
-  public onDisable(context: IPluginRuntimeContext): void {
+  public onDisable(context: IPluginContext): void {
     this.command?.unregister(context);
     this.command = null;
     context.logger.info(`[${context.name}] disabled`);
   }
 
-  public onUnload(context: IPluginRuntimeContext): void {
+  public onUnload(context: IPluginContext): void {
     context.logger.info(`[${context.name}] unloaded`);
   }
 }

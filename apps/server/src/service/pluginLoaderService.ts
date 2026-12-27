@@ -7,7 +7,7 @@ import type { IPluginLogger } from '../interfaces/IPluginLogger';
 import type { IPluginModule } from '../interfaces/IPluginModule';
 import type { IPluginRecord } from '../interfaces/IPluginRecord';
 import type { IPluginReloadResult } from '../interfaces/IPluginReloadResult';
-import type { IPluginRuntimeContext } from '../interfaces/IPluginRuntimeContext';
+import type { IPluginContext } from '../interfaces/IPluginContext';
 import type { IPluginState } from '../interfaces/IPluginState';
 import type { TPluginHook } from '../types/TPluginHook';
 import { LOGGER } from '../utils/logger';
@@ -312,7 +312,7 @@ class PluginLoaderService {
     }
 
     const pluginModule: IPluginModule = await loadPluginModule(descriptor);
-    const context: IPluginRuntimeContext = {
+    const context: IPluginContext = {
       name: descriptor.name,
       version: descriptor.version,
       rootPath: descriptor.rootPath,
