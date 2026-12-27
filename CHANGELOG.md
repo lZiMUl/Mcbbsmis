@@ -8,7 +8,6 @@ feat(app): startup hardening, config panel reliability and cleanup
 - Fail plugin loading with an explicit error when the manifest entry file is missing instead of silently succeeding
 - Wire `bilibili.userid` through the config template (`[bilibili] userid`), the options generator, `GET /api/config` / `POST /api/save` (validated as an integer with a `0` fallback when missing), locale, and add a controlled BiliBili User ID input to the client config panel
 - Config panel: make `/api/locale` failures non-fatal with a built-in English fallback so the page never renders blank; support `?language=<code>` on `/api/locale` and switch language immediately when the language dropdown changes; replace the native form POST with a controlled `onSubmit` that validates inputs client-side and submits a JSON payload via `fetch`, showing a visible error on failure
-- Startup: run the update check and startup notification as non-blocking background tasks so directory initialization, plugin loading and the live room connection are not delayed
 - Handle `$send` with `null` content safely without an `as string` cast (skip sending)
 - Profile manager: load faker from `@faker-js/faker`, rename `DataSever` to `DataServer`, and unify the profiles directory root so load and save resolve the same `profiles.json`
 - Add a distinct `#30024` Xbox Username locale key across all seven languages and remove unused locale keys and dead config statics (`STARTUP_TIMESTAMP`, `PROJECT_ROOT_PATH`)
