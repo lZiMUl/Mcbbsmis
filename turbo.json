@@ -53,7 +53,7 @@
     },
     "test": {
       "description": "Vitest 单元测试",
-      "inputs": ["$TURBO_DEFAULT$", "vitest.config.ts", "tests/**"],
+      "inputs": ["$TURBO_DEFAULT$", "vitest.config.mts", "tests/**"],
       "outputs": [],
       "env": ["NODE_ENV", "LOG_LEVEL", "LOG_DIR"],
       "cache": true

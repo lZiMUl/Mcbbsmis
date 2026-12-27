@@ -1,7 +1,8 @@
 import Router from '@koa/router';
 import type { Context } from 'koa';
 
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, copyFileSync, existsSync } from 'node:fs';
+import { parse } from 'toml';
 import Config from '../../config';
 import BaseUtils from '../../utils/base';
 import type { IConfigurationTemplate } from '../../interfaces/IConfigurationTemplate';
@@ -32,6 +33,9 @@ function readInteger(
   const raw: unknown = body[key];
   if (raw === void 0 || raw === '') {
     return fallback;
+  }
+  if (raw === null) {
+    return null;
   }
   const value: number = Number(raw);
   if (!Number.isInteger(value) || value < min || value > max) {
@@ -68,9 +72,15 @@ function normalizeConfig(body: unknown): IConfigurationTemplate | null {
     1,
     2147483647
   );
+  const userid: number | null = readInteger(data, 'userid', 0, 0, 2147483647);
   const language: ELanguage | null = readLanguage(data);
 
-  if (port === null || roomid === null || language === null) {
+  if (
+    port === null ||
+    roomid === null ||
+    userid === null ||
+    language === null
+  ) {
     return null;
   }
 
@@ -88,12 +98,21 @@ function normalizeConfig(body: unknown): IConfigurationTemplate | null {
     danmaku: readBoolean(data, 'danmaku'),
     gift: readBoolean(data, 'gift'),
     roomid,
+    userid,
     username_bili: readString(data, 'username_bili', 'lZiMUl'),
     username_xbox: readString(data, 'username_xbox', 'lZiMUl'),
     resourcePack: readBoolean(data, 'resourcePack'),
     geyser: readBoolean(data, 'geyser'),
     floodgate: readBoolean(data, 'floodgate')
   };
+}
+
+function backupProfile(profilePath: string): void {
+  if (!existsSync(profilePath)) {
+    return;
+  }
+  const timestamp: string = new Date().toISOString().replace(/[:.]/g, '-');
+  copyFileSync(profilePath, `${profilePath}.${timestamp}.bak`);
 }
 
 router.post('/', async (ctx: Context): Promise<void> => {
@@ -110,14 +129,26 @@ router.post('/', async (ctx: Context): Promise<void> => {
     return;
   }
 
+  const profilePath: string = Config.getProfilePath;
+  let validated: string;
   try {
-    writeFileSync(
-      Config.getProfilePath,
-      BaseUtils.formatConfigurationTemplate(configuration),
-      { encoding: 'utf-8' }
-    );
+    validated = BaseUtils.formatConfigurationTemplate(configuration);
+    parse(validated);
   } catch (error: unknown) {
-    LOGGER.error({ err: error }, 'Failed to save configuration');
+    LOGGER.error({ err: error }, Config.LANGUAGE.translate('119'));
+    ctx.status = 400;
+    ctx.type = 'application/json';
+    ctx.body = JSON.stringify({
+      error: 'Invalid configuration payload.'
+    });
+    return;
+  }
+
+  try {
+    backupProfile(profilePath);
+    writeFileSync(profilePath, validated, { encoding: 'utf-8' });
+  } catch (error: unknown) {
+    LOGGER.error({ err: error }, Config.LANGUAGE.translate('120'));
     ctx.status = 500;
     ctx.type = 'application/json';
     ctx.body = JSON.stringify({

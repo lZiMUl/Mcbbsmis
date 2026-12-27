@@ -28,7 +28,9 @@ describe('PluginCommandService', (): void => {
     for (const name of reserved) {
       expect((): void => {
         service.register('alpha', name);
-      }).toThrow('reserved');
+      }).toThrow(
+        `Plugin "alpha" cannot register reserved command name "${name}". Reserved command names: help, send, config, keyword, plugin (aliases: h, s, c, k, p).`
+      );
     }
 
     expect((): void => {

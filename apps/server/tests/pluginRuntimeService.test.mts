@@ -1,8 +1,42 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted((): { warn: ReturnType<typeof vi.fn> } => ({
+  warn: vi.fn()
+}));
+
+vi.mock('../src/config', () => ({
+  default: {
+    LANGUAGE: {
+      translate: (key: string): string => {
+        const translations: Record<string, string> = {
+          '133':
+            '[plugin] Re-entrant danmaku send intercepted; dropped the nested send.',
+          '134': '[plugin] Send interceptor failed for %s: %s',
+          '135': '[plugin] Listen interceptor failed for %s: %s',
+          '136': '[plugin] Dropped danmaku from inactive owner %s.',
+          '137': '[plugin] Dropped re-entrant danmaku from %s.',
+          '138': '[plugin] Dropped danmaku from %s: rate limit exceeded.',
+          '139': '[plugin] Danmaku listener failed for %s: %s',
+          '140':
+            '[plugin] %s returned a Promise for %s; async handlers are not supported and the result was ignored.',
+          '141': '[plugin] %s rejected asynchronously for %s: %s'
+        };
+        return translations[key] ?? key;
+      }
+    }
+  }
+}));
+
+vi.mock('../src/utils/logger', () => ({
+  LOGGER: {
+    warn: mocks.warn
+  }
+}));
 
 import type { IInterceptedListen } from '../src/interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../src/interfaces/IInterceptedSend';
 import type { ISendDanmaku } from '../src/interfaces/ISendDanmaku';
+import type { ISendInterceptEvent } from '../src/interfaces/ISendInterceptEvent';
 import PluginRuntimeService from '../src/service/pluginRuntimeService';
 
 describe('PluginRuntimeService', (): void => {
@@ -10,6 +44,11 @@ describe('PluginRuntimeService', (): void => {
 
   beforeEach((): void => {
     runtime = new PluginRuntimeService();
+    mocks.warn.mockReset();
+  });
+
+  afterEach((): void => {
+    vi.restoreAllMocks();
   });
 
   it('rewrites send content through interceptors in registration order', (): void => {
@@ -194,5 +233,210 @@ describe('PluginRuntimeService', (): void => {
     });
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs send interceptors by descending priority with stable ties', (): void => {
+    const calls: string[] = [];
+    const alpha = runtime.createInterceptorRegistry('alpha');
+    alpha.send((event: ISendInterceptEvent): { content: string } => {
+      calls.push('default');
+      return { content: `${event.content}-default` };
+    });
+    alpha.send(
+      (event: ISendInterceptEvent): { content: string } => {
+        calls.push('low');
+        return { content: `${event.content}-low` };
+      },
+      { priority: -1 }
+    );
+    runtime.createInterceptorRegistry('beta').send(
+      (event: ISendInterceptEvent): { content: string } => {
+        calls.push('high-first');
+        return { content: `${event.content}-high1` };
+      },
+      { priority: 10 }
+    );
+    runtime.createInterceptorRegistry('gamma').send(
+      (event: ISendInterceptEvent): { content: string } => {
+        calls.push('high-second');
+        return { content: `${event.content}-high2` };
+      },
+      { priority: 10 }
+    );
+
+    const result: IInterceptedSend = runtime.interceptSend({
+      target: 'message',
+      content: 'start'
+    });
+
+    expect(calls).toEqual(['high-first', 'high-second', 'default', 'low']);
+    expect(result).toEqual({
+      cancelled: false,
+      content: 'start-high1-high2-default-low'
+    });
+  });
+
+  it('runs listen interceptors by descending priority with stable ties', (): void => {
+    const calls: string[] = [];
+    runtime.createInterceptorRegistry('alpha').listen(
+      (event: { data: unknown }): { data: unknown } => {
+        calls.push('low');
+        return { data: `${String(event.data)}-low` };
+      },
+      { priority: 1 }
+    );
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen((event): { data: unknown } => {
+        calls.push('default');
+        return { data: `${String(event.data)}-default` };
+      });
+    runtime.createInterceptorRegistry('gamma').listen(
+      (event: { data: unknown }): { data: unknown } => {
+        calls.push('high');
+        return { data: `${String(event.data)}-high` };
+      },
+      { priority: 5 }
+    );
+
+    const result: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'start'
+    });
+
+    expect(calls).toEqual(['high', 'low', 'default']);
+    expect(result).toEqual({
+      cancelled: false,
+      data: 'start-high-low-default'
+    });
+  });
+
+  it('ignores thenable interceptor results, warns, and keeps other interceptors running', async (): Promise<void> => {
+    runtime
+      .createInterceptorRegistry('resolving')
+      .send(((): Promise<{ content: string }> =>
+        Promise.resolve({ content: 'ignored' })) as never);
+    runtime
+      .createInterceptorRegistry('rejecting')
+      .send(((): Promise<never> =>
+        Promise.reject(new Error('async boom'))) as never);
+    runtime
+      .createInterceptorRegistry('alpha')
+      .send((event: ISendInterceptEvent): { content: string } => ({
+        content: `${event.content}-fixed`
+      }));
+
+    const result: IInterceptedSend = runtime.interceptSend({
+      target: 'message',
+      content: 'hello'
+    });
+
+    expect(result).toEqual({ cancelled: false, content: 'hello-fixed' });
+    await new Promise<void>((resolve: () => void): void => {
+      setTimeout(resolve, 0);
+    });
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('async handlers are not supported')
+    );
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('async boom')
+    );
+  });
+
+  it('ignores thenable listen interceptor results and keeps other interceptors running', async (): Promise<void> => {
+    runtime
+      .createInterceptorRegistry('rejecting')
+      .listen(((): Promise<never> =>
+        Promise.reject(new Error('listen boom'))) as never);
+    runtime
+      .createInterceptorRegistry('alpha')
+      .listen((): { data: unknown } => ({
+        data: 'fixed'
+      }));
+
+    const result: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+
+    expect(result).toEqual({ cancelled: false, data: 'fixed' });
+    await new Promise<void>((resolve: () => void): void => {
+      setTimeout(resolve, 0);
+    });
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('async handlers are not supported')
+    );
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('listen boom')
+    );
+  });
+
+  it('drops danmaku from inactive or unknown owners after unregister', async (): Promise<void> => {
+    const send = vi.fn((): Promise<boolean> => Promise.resolve(true));
+    runtime.attachBiliSender({ send } as never);
+    const api = runtime.createDanmakuApi('alpha');
+    runtime.unregisterOwner('alpha');
+
+    await expect(api.send('hello')).resolves.toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('inactive owner alpha')
+    );
+
+    await expect(runtime.sendDanmaku('ghost', 'ghost-owner')).resolves.toBe(
+      false
+    );
+    expect(send).not.toHaveBeenCalled();
+
+    runtime.registerOwner('gamma');
+    await expect(runtime.sendDanmaku('hi', 'gamma')).resolves.toBe(true);
+    expect(send).toHaveBeenCalledWith('hi');
+  });
+
+  it('rate limits danmaku per owner and allows sending again after the window', async (): Promise<void> => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    const send = vi.fn((): Promise<boolean> => Promise.resolve(true));
+    runtime.attachBiliSender({ send } as never);
+    const alpha = runtime.createDanmakuApi('alpha');
+    const beta = runtime.createDanmakuApi('beta');
+
+    for (let index: number = 0; index < 5; index += 1) {
+      await expect(alpha.send(`msg-${index}`)).resolves.toBe(true);
+    }
+    await expect(alpha.send('over-limit')).resolves.toBe(false);
+    expect(send).toHaveBeenCalledTimes(5);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('rate limit exceeded')
+    );
+
+    await expect(beta.send('beta-msg')).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(6);
+
+    nowSpy.mockReturnValue(100_000 + 10_001);
+    await expect(alpha.send('after-window')).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(7);
+  });
+
+  it('drops re-entrant danmaku sends from inside a danmaku interceptor', async (): Promise<void> => {
+    const send = vi.fn((): Promise<boolean> => Promise.resolve(true));
+    runtime.attachBiliSender({ send } as never);
+    const api = runtime.createDanmakuApi('alpha');
+    let nestedResult: Promise<boolean> | undefined = void 0;
+    runtime
+      .createInterceptorRegistry('alpha')
+      .send((event: ISendInterceptEvent): { content: string } => {
+        nestedResult = api.send('nested');
+        return { content: `${event.content}!` };
+      });
+
+    await expect(api.send('outer')).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith('outer!');
+    await expect(nestedResult).resolves.toBe(false);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('re-entrant danmaku')
+    );
   });
 });

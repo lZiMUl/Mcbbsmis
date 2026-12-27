@@ -1,11 +1,56 @@
+import type { Server } from 'node:http';
 import { clearInterval, setInterval } from 'node:timers';
 import { Command, OptionValues } from 'commander';
 import open from 'open';
 import Config from './config';
+import ShutdownService from './service/shutdownService';
 import WebService from './service/webService';
 import WebsocketService from './service/webSocketService';
 import AuthUtils from './utils/auth';
+import { formatMessage } from './utils/formatMessage';
 import { LOGGER } from './utils/logger';
+
+function closeHttpServer(server: Server): Promise<void> {
+  return new Promise<void>((resolve: () => void): void => {
+    try {
+      server.close((error?: Error): void => {
+        if (error !== void 0) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('107'), [error.message])
+          );
+        }
+        resolve();
+      });
+      if (typeof server.closeIdleConnections === 'function') {
+        server.closeIdleConnections();
+      }
+    } catch (error: unknown) {
+      LOGGER.warn(
+        formatMessage(Config.LANGUAGE.translate('107'), [
+          error instanceof Error ? error.message : String(error)
+        ])
+      );
+      resolve();
+    }
+  });
+}
+
+function isLoopbackHost(host: string): boolean {
+  return host === '127.0.0.1' || host === '::1' || host === 'localhost';
+}
+
+function resolveWebHost(): string {
+  const configured: string | undefined =
+    process.env.MCBBSMIS_WEB_HOST ?? Config.get('global', 'host');
+  if (!configured) {
+    return '127.0.0.1';
+  }
+  if (!isLoopbackHost(configured)) {
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('108'), [configured]));
+    return '127.0.0.1';
+  }
+  return configured;
+}
 
 function App(uuid: string): void {
   const program: Command = new Command(Config.APP_NAME);
@@ -19,24 +64,23 @@ function App(uuid: string): void {
   const options: OptionValues = program.opts();
 
   const auth: AuthUtils = AuthUtils.create(uuid);
+  const shutdown: ShutdownService = ShutdownService.getInstance();
 
   const checkLogin: NodeJS.Timeout = setInterval((): void => {
     if (auth.has(uuid)) {
       clearInterval(checkLogin);
-      LOGGER.info(Config.LANGUAGE.translate('#15'));
+      LOGGER.info(Config.LANGUAGE.translate('15'));
 
       if (options.configurePanel) {
-        const [host, port] = [
-          Config.get('global', 'host'),
-          Config.get('global', 'port') + 1
-        ];
-        WebService.listen(
+        const host: string = resolveWebHost();
+        const port: number = Config.get('global', 'port') + 1;
+        const server: Server = WebService.listen(
           {
             host,
             port
           },
           async (): Promise<void> => {
-            const API_URL: string = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
+            const API_URL: string = `http://${host === '::1' ? '[::1]' : host}:${port}`;
             const CLIENT_URL: string =
               process.env.MCBBSMIS_CLIENT_URL ?? 'http://127.0.0.1:3000';
             try {
@@ -49,11 +93,22 @@ function App(uuid: string): void {
             }
           }
         );
+        shutdown.register({
+          name: 'config-panel-server',
+          run: (): Promise<void> => closeHttpServer(server)
+        });
       } else {
         WebsocketService.create();
       }
     }
   }, 2000);
+
+  shutdown.register({
+    name: 'login-watcher',
+    run: (): void => {
+      clearInterval(checkLogin);
+    }
+  });
 }
 
 export default App;

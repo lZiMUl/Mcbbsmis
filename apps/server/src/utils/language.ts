@@ -7,6 +7,7 @@ import { parse } from 'toml';
 
 import { ELanguage } from '../enums/ELanguage';
 import type { IGlobalConfig } from '../interfaces/IGlobalConfig';
+import { formatMessage } from './formatMessage';
 import InitUtils from './init';
 import ProfileManager from './profileManager';
 import {
@@ -14,6 +15,10 @@ import {
   PROFILES_DIR_PATH as SHARED_PROFILES_DIR_PATH
 } from './paths';
 import { LOGGER } from './logger';
+
+function resolveLookupKey(key: string): string {
+  return key.startsWith('#') ? key : `#${key}`;
+}
 
 class LanguageConfig {
   public static readonly CONFIG_ROOT_PATH: string = SHARED_CONFIG_ROOT_PATH;
@@ -38,7 +43,7 @@ class LanguageConfig {
     V extends keyof IGlobalConfig[T]
   >(root: T, key: V): IGlobalConfig[T][V] {
     if (!existsSync(LanguageConfig.CONFIG_FILE_PATH)) {
-      InitUtils();
+      void InitUtils();
     }
 
     const CONFIG_CONTENT: IGlobalConfig = parse(
@@ -55,6 +60,7 @@ class LanguageUtils {
   private static readonly DEFAULT_LANGUAGE: ELanguage = ELanguage.EN_US;
   private readonly rootPath: string;
   private readonly i18n: i18n;
+  private readonly loadFailures: Map<ELanguage, string> = new Map();
 
   public constructor(rootPath: string) {
     this.rootPath = rootPath;
@@ -71,6 +77,7 @@ class LanguageUtils {
       initAsync: false,
       load: 'currentOnly'
     });
+    this.logLoadFailures(language);
   }
 
   public reload(): void {
@@ -90,10 +97,15 @@ class LanguageUtils {
     }
     const language: ELanguage = this.resolveLanguage(resources);
     void this.i18n.changeLanguage(language);
+    this.logLoadFailures(language);
   }
 
   public translate(key: string): string {
-    return this.i18n.t(key);
+    return this.i18n.t(resolveLookupKey(key));
+  }
+
+  public translateIn(language: ELanguage, key: string): string {
+    return this.i18n.getFixedT(language, 'translation')(resolveLookupKey(key));
   }
 
   private resolveLanguage(resources: Resource): ELanguage {
@@ -109,6 +121,7 @@ class LanguageUtils {
   }
 
   private loadResources(): Resource {
+    this.loadFailures.clear();
     const resources: Resource = {};
     for (const language of Object.values(ELanguage)) {
       try {
@@ -119,14 +132,25 @@ class LanguageUtils {
         if (language === LanguageUtils.DEFAULT_LANGUAGE) {
           throw error;
         }
-        LOGGER.warn(
-          `Failed to load language file for ${language}: ${
-            error instanceof Error ? error.message : String(error)
-          }`
+        this.loadFailures.set(
+          language,
+          error instanceof Error ? error.message : String(error)
         );
       }
     }
     return resources;
+  }
+
+  private logLoadFailures(language: ELanguage): void {
+    for (const [failedLanguage, message] of this.loadFailures) {
+      LOGGER.warn(
+        formatMessage(this.translateIn(language, '126'), [
+          failedLanguage,
+          message
+        ])
+      );
+    }
+    this.loadFailures.clear();
   }
 
   private parseLanguageFile(language: ELanguage): Record<string, string> {

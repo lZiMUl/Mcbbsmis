@@ -1,11 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 
 import I18nUtils from '../utils/i18nUtils';
 import { LOGGER } from '../utils/loggerUtils';
+import { loadConfigPanel } from '../utils/configPanelLoader';
+import { buildConfigPayload, validateConfig } from '../utils/configPayload';
+import type { IErrorResponse } from '../interfaces/IErrorResponse';
+import type { IConfigPanelLoaderResult } from '../interfaces/IConfigPanelLoaderResult';
+import type { IConfigSavePayload } from '../interfaces/IConfigSavePayload';
+import type { IConfigValidationResult } from '../interfaces/IConfigValidationResult';
+import type { TLocale } from '../types/TLocale';
 import BilibiliProfileCard from './configuration/bilibiliProfileCard';
 import CrossPlatformCard from './configuration/crossPlatformCard';
 import FeatureOptionsCard from './configuration/featureOptionsCard';
@@ -13,53 +19,57 @@ import GlobalSettingsCard from './configuration/globalSettingsCard';
 import XboxCard from './configuration/xboxCard';
 import type { IConfig } from '../interfaces/IConfig';
 import type { ILanguage } from '../interfaces/ILanguage';
-import type { TLocale } from '../types/TLocale';
 
 export default function ConfigPanel(): ReactNode {
-  const { t } = useTranslation();
   const [config, setConfig] = useState<IConfig | null>(null);
+  const [, setLocaleRevision] = useState<number>(0);
   const [languages, setLanguages] = useState<ILanguage[]>([]);
   const [languageError, setLanguageError] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const mountedRef: RefObject<boolean> = useRef<boolean>(true);
+  const languageRequestIdRef: RefObject<number> = useRef<number>(0);
+
+  useEffect((): (() => void) => {
+    mountedRef.current = true;
+    return (): void => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect((): (() => void) => {
     const controller: AbortController = new AbortController();
     let cancelled: boolean = false;
 
     async function loadConfig(): Promise<void> {
-      try {
-        const [localeResponse, configResponse]: [Response, Response] =
-          await Promise.all([
-            fetch('/api/locale', { signal: controller.signal }),
-            fetch('/api/config', { signal: controller.signal })
-          ]);
-        if (!localeResponse.ok) {
-          throw new Error('HTTP ' + localeResponse.status);
-        }
-        if (!configResponse.ok) {
-          throw new Error('Failed to fetch config');
-        }
-        const [localeData, configData]: [TLocale, IConfig] = await Promise.all([
-          localeResponse.json(),
-          configResponse.json()
-        ]);
-
-        if (!cancelled) {
-          I18nUtils.addResourceBundle(
-            configData.language,
-            'translation',
-            localeData,
-            true,
-            true
-          );
-          await I18nUtils.changeLanguage(configData.language);
+      const result: IConfigPanelLoaderResult = await loadConfigPanel(
+        fetch,
+        controller.signal
+      );
+      if (cancelled) {
+        return;
+      }
+      if (result.configError !== null) {
+        LOGGER.error({ err: result.configError }, I18nUtils.translate('102'));
+      }
+      if (result.localeError !== null) {
+        LOGGER.error({ err: result.localeError }, I18nUtils.translate('103'));
+      }
+      if (result.config === null) {
+        return;
+      }
+      if (result.localeData !== null && result.localeLanguage !== null) {
+        try {
+          I18nUtils.applyLanguage(result.localeLanguage, result.localeData);
           if (!cancelled) {
-            setConfig(configData);
+            setLocaleRevision((previous: number): number => previous + 1);
           }
+        } catch (error: unknown) {
+          LOGGER.error({ err: error }, I18nUtils.translate('104'));
         }
-      } catch (error) {
-        if (!cancelled) {
-          LOGGER.error({ err: error }, 'Error loading config');
-        }
+      }
+      if (!cancelled) {
+        setConfig(result.config);
       }
     }
 
@@ -99,13 +109,42 @@ export default function ConfigPanel(): ReactNode {
   }, []);
 
   function translate(key: string): string {
-    return config ? t(key) : '';
+    return config ? I18nUtils.translate(key) : '';
+  }
+
+  async function applyLanguage(language: string): Promise<void> {
+    const requestId: number = languageRequestIdRef.current + 1;
+    languageRequestIdRef.current = requestId;
+    try {
+      const response: Response = await fetch(
+        `/api/locale?language=${encodeURIComponent(language)}`
+      );
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      const data: unknown = await response.json();
+      if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('Invalid locale response');
+      }
+      if (!mountedRef.current || languageRequestIdRef.current !== requestId) {
+        return;
+      }
+      I18nUtils.applyLanguage(language, data as TLocale);
+      setLocaleRevision((previous: number): number => previous + 1);
+    } catch (error: unknown) {
+      if (mountedRef.current && languageRequestIdRef.current === requestId) {
+        LOGGER.error({ err: error }, I18nUtils.translate('103'));
+      }
+    }
   }
 
   function updateConfig(patch: Partial<IConfig>): void {
     setConfig((previous: IConfig | null): IConfig | null =>
       previous ? { ...previous, ...patch } : previous
     );
+    if (typeof patch.language === 'string') {
+      void applyLanguage(patch.language);
+    }
   }
 
   function toggleFeature(
@@ -126,10 +165,76 @@ export default function ConfigPanel(): ReactNode {
     });
   }
 
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ): Promise<void> {
+    event.preventDefault();
+    if (!config || isSaving) {
+      return;
+    }
+    const validation: IConfigValidationResult = validateConfig(config);
+    if (!validation.valid) {
+      setSaveError('Invalid configuration: ' + validation.errors.join(' '));
+      return;
+    }
+    setSaveError(null);
+    setIsSaving(true);
+    try {
+      const payload: IConfigSavePayload = buildConfigPayload(config);
+      const response: Response = await fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (response.ok) {
+        if (typeof window !== typeof void 0) {
+          window.location.replace(window.location.origin);
+        }
+        return;
+      }
+      let message: string = 'Failed to save configuration.';
+      try {
+        const data: unknown = await response.json();
+        if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
+          const errorResponse: IErrorResponse = data as IErrorResponse;
+          if (typeof errorResponse.error === 'string') {
+            message = errorResponse.error;
+          }
+        }
+      } catch {
+        // Keep the default message when the error body is not JSON.
+      }
+      LOGGER.error(
+        { status: response.status, error: message },
+        I18nUtils.translate('105')
+      );
+      if (mountedRef.current) {
+        setSaveError(message);
+      }
+    } catch (error: unknown) {
+      LOGGER.error({ err: error }, I18nUtils.translate('106'));
+      if (mountedRef.current) {
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : 'Failed to save configuration.'
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        setIsSaving(false);
+      }
+    }
+  }
+
   return (
     <>
       <h1 id="title">Mcbbsmis {translate('title')}</h1>
-      <form action="/api/save" method="post">
+      <form
+        onSubmit={(event: FormEvent<HTMLFormElement>): void => {
+          void handleSubmit(event);
+        }}
+      >
         <GlobalSettingsCard
           config={config}
           languages={languages}
@@ -158,7 +263,20 @@ export default function ConfigPanel(): ReactNode {
           translate={translate}
           onToggleFeature={toggleFeature}
         />
-        <button className="submit-btn" id="save-configuration" type="submit">
+        <div
+          className="error"
+          id="save-error"
+          role="alert"
+          style={{ display: saveError ? 'block' : 'none' }}
+        >
+          {saveError ?? ''}
+        </div>
+        <button
+          className="submit-btn"
+          disabled={config === null || isSaving}
+          id="save-configuration"
+          type="submit"
+        >
           💾 {translate('save-configuration')}
         </button>
       </form>

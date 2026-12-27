@@ -7,6 +7,7 @@ import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
 import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
+import { LOGGER } from '../utils/logger';
 import {
   colorizeMinecraftText,
   MINECRAFT_SECTION_SIGN,
@@ -28,16 +29,60 @@ const PREFIX_FORMATS: ReadonlyArray<EMinecraftFormat> = [
 
 const PREFIX_STYLE: string = minecraftFormats(PREFIX_FORMATS);
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isEventResultBody(value: unknown): value is IEventResult['body'] {
+  return (
+    isRecord(value) &&
+    typeof value.message === 'string' &&
+    typeof value.sender === 'string' &&
+    value.type === 'chat'
+  );
+}
+
+function isIgnorableEventBody(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+  if (typeof value.type === 'string' && value.type !== 'chat') {
+    return true;
+  }
+  if (
+    typeof value.statusCode === 'number' &&
+    typeof value.statusMessage === 'string'
+  ) {
+    return true;
+  }
+  return (
+    typeof value.statusCode === 'number' &&
+    typeof value.message === 'string' &&
+    Array.isArray(value.recipient) &&
+    value.recipient.every(
+      (entry: unknown): boolean => typeof entry === 'string'
+    )
+  );
+}
+
 class MinecraftService {
   private readonly identifier: string = Config.get('global', 'identifier');
   private readonly identifierRegExp: RegExp = new RegExp(
     '^(.)(\\S+)(?:\\s(.*))?$',
     'im'
   );
-  private player: string = Config.get('xbox', 'username');
+  private readonly configuredPlayer: string = Config.get('xbox', 'username');
   private readonly resourcePack: boolean = Config.get('xbox', 'resourcePack');
-  private geyserSupport: boolean = Config.get('crossPlatform', 'geyser');
-  private floodgateSupport: boolean = Config.get('crossPlatform', 'floodgate');
+  private readonly geyserSupport: boolean = Config.get(
+    'crossPlatform',
+    'geyser'
+  );
+  private readonly floodgateSupport: boolean = Config.get(
+    'crossPlatform',
+    'floodgate'
+  );
+  private readonly player: string = this.derivePlayerName();
+  private readonly playerNames: ReadonlySet<string> = this.derivePlayerNames();
   private socket: WebSocket;
   private readonly pluginRuntime: PluginRuntimeService;
 
@@ -107,6 +152,25 @@ class MinecraftService {
     this.sendCommandRaw(intercepted.content);
   }
 
+  private derivePlayerName(): string {
+    if (
+      this.geyserSupport &&
+      this.floodgateSupport &&
+      this.configuredPlayer.charAt(0) !== '.'
+    ) {
+      return `.${this.configuredPlayer}`;
+    }
+    return this.configuredPlayer;
+  }
+
+  private derivePlayerNames(): ReadonlySet<string> {
+    const names: Set<string> = new Set([this.player, this.configuredPlayer]);
+    if (this.configuredPlayer.charAt(0) !== '.') {
+      names.add(`.${this.configuredPlayer}`);
+    }
+    return names;
+  }
+
   private sendCommandRaw(content: string): void {
     const commandLine: string = `/${content.replace(new RegExp('^/', 'im'), '')}`;
     const packetCommandLine: string =
@@ -114,19 +178,31 @@ class MinecraftService {
         ? commandLine.replaceAll(MINECRAFT_SECTION_SIGN, '&')
         : commandLine;
     this.socket.send(createCommandPacket(packetCommandLine, Config.APP_UUID));
-    if (
-      this.geyserSupport &&
-      this.floodgateSupport &&
-      this.player.charAt(0) !== '.'
-    ) {
-      this.player = `.${Config.get('xbox', 'username')}`;
-    }
   }
 
   public parseEventResult(rawData: string, bili: BiliSender): void {
-    const {
-      body: { message, sender, type }
-    }: IEventResult = JSON.parse(rawData);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawData);
+    } catch (error: unknown) {
+      LOGGER.warn({ err: error }, Config.LANGUAGE.translate('122'));
+      return;
+    }
+
+    if (!isRecord(parsed)) {
+      LOGGER.warn(Config.LANGUAGE.translate('123'));
+      return;
+    }
+
+    const body: unknown = parsed.body;
+    if (!isEventResultBody(body)) {
+      if (!isIgnorableEventBody(body)) {
+        LOGGER.warn({ body }, Config.LANGUAGE.translate('124'));
+      }
+      return;
+    }
+
+    const { message, sender, type } = body;
 
     switch (type) {
       case 'chat':
@@ -140,10 +216,15 @@ class MinecraftService {
           if (intercepted.cancelled) {
             break;
           }
-          const body: IEventResult['body'] =
-            intercepted.data as IEventResult['body'];
-          if (body.sender === this.player) {
-            const result: ICommandResult = this.parseCommand(body.message);
+          const interceptedBody: unknown = intercepted.data;
+          if (!isEventResultBody(interceptedBody)) {
+            LOGGER.warn(Config.LANGUAGE.translate('125'));
+            break;
+          }
+          if (this.playerNames.has(interceptedBody.sender)) {
+            const result: ICommandResult = this.parseCommand(
+              interceptedBody.message
+            );
             if (result.identifier === this.identifier) {
               handleChatCommand(result, bili, {
                 resourcePack: this.resourcePack,

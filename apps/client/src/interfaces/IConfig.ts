@@ -1,4 +1,6 @@
+import type { IBilibiliConfig } from './IBilibiliConfig';
 import type { IFeatureOptions } from './IFeatureOptions';
+import type { IXboxConfig } from './IXboxConfig';
 
 export interface IConfig {
   host: string;
@@ -6,11 +8,6 @@ export interface IConfig {
   language: string;
   identifier: string;
   options: IFeatureOptions;
-  bilibili: {
-    roomid: number;
-    username: string;
-  };
-  xbox: {
-    username: string;
-  };
+  bilibili: IBilibiliConfig;
+  xbox: IXboxConfig;
 }

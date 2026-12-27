@@ -8,7 +8,7 @@ interface IRewriteRule {
 const ORIGINAL_API_ORIGIN: string | undefined = process.env.MCBBSMIS_API_ORIGIN;
 
 afterEach((): void => {
-  if (ORIGINAL_API_ORIGIN === undefined) {
+  if (ORIGINAL_API_ORIGIN === void 0) {
     delete process.env.MCBBSMIS_API_ORIGIN;
   } else {
     process.env.MCBBSMIS_API_ORIGIN = ORIGINAL_API_ORIGIN;
@@ -23,7 +23,7 @@ async function resolveRewrites(): Promise<IRewriteRule[] | null | undefined> {
     Promise<IRewriteRule[] | null> | IRewriteRule[] | null | undefined =
     nextConfigModule.default.rewrites?.();
 
-  if (rewrites === undefined) {
+  if (rewrites === void 0) {
     return rewrites;
   }
 

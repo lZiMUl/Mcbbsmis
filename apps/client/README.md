@@ -7,7 +7,7 @@
 - `src/app/`: Next.js App Router layout and page entry.
 - `src/components/`: configuration panel and configuration card components.
 - `src/interfaces/`, `src/types/`: interfaces and type definitions.
-- `src/utils/`: internationalization and logging utilities.
+- `src/utils/`: internationalization (`i18nUtils.ts`), logging (`loggerUtils.ts`), and configuration panel loading/payload helpers.
 - `src/scss/`: stylesheets.
 - `tests/`: Vitest tests.
 
@@ -27,13 +27,21 @@ The root `npm run config` starts the configuration panel together with the serve
 
 ## API Proxy
 
-The client sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the server API. The default server API origin is `http://127.0.0.1:5701` (the server's `--configure-panel` web service listens on the configured profile port + 1, default `5700 + 1`).
+The client sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the server API. The default server API origin is `http://127.0.0.1:5701` (the server's `--configure-panel` web service binds to loopback on the configured profile port + 1, default `5700 + 1`).
 
 - `MCBBSMIS_API_ORIGIN`: override the server API origin.
 
+## Internationalization
+
+The client has no local language folder and does not depend on a client-side i18n library. All translations come from the server's `/api/locale` endpoint:
+
+- `I18nUtils.applyLanguage(language, messages)` stores the messages returned by `/api/locale` (unprefixed keys such as `title`, `save-configuration`, and the client logger keys `100`–`106`); changing the language fetches `/api/locale?language=<code>` and applies the response.
+- `I18nUtils.translate(key)` looks up a key in the active messages and returns the key itself when no message is available; there is no bundled local fallback.
+- Server language files keep the `#` prefix in their JSON keys, but `/api/locale` strips it, so client call sites pass unprefixed keys.
+
 ## Logging
 
-When running in the Node.js runtime, the client writes structured logs to `~/.local/state/mcbbsmis/logs/` by default. In the browser the logger only writes to the console.
+When running in the Node.js runtime, the client writes structured logs to the console and to `~/.local/state/mcbbsmis/logs/` by default, creating one `mcbbsmis.client-<timestamp>.log` file per process start. In the browser the logger only writes to the console. Client LOGGER messages are localized through `I18nUtils.translate` using keys `100`–`106` from `/api/locale`.
 
 - `LOG_DIR`: override the client log directory (resolved from the current working directory when relative).
 - `LOG_LEVEL`: override the client log level (default `info`).

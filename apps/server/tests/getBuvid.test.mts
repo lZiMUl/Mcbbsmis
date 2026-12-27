@@ -18,6 +18,15 @@ vi.mock('axios', () => ({
   }
 }));
 
+vi.mock('../src/config', () => ({
+  default: {
+    LANGUAGE: {
+      translate: (key: string): string =>
+        key === '113' ? 'Failed to fetch buvid' : key
+    }
+  }
+}));
+
 vi.mock('../src/utils/logger', () => ({
   LOGGER: {
     warn: mocks.warn

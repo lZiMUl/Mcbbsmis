@@ -1,9 +1,11 @@
 import type { IConfig } from './IConfig';
 import type { TToggleFeature } from '../types/TToggleFeature';
+import type { TTranslate } from '../types/TTranslate';
+import type { TUpdateConfig } from '../types/TUpdateConfig';
 
 export interface IXboxCardProps {
   config: IConfig | null;
-  translate: (key: string) => string;
-  onUpdateConfig: (patch: Partial<IConfig>) => void;
+  translate: TTranslate;
+  onUpdateConfig: TUpdateConfig;
   onToggleFeature: TToggleFeature;
 }

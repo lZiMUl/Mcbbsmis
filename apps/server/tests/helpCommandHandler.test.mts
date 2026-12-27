@@ -23,27 +23,27 @@ describe('handleHelpCommand', (): void => {
 
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       1,
-      '§9Helper §atranslated:#57'
+      '§9Helper §atranslated:57'
     );
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       2,
-      '§9Helper §atranslated:#58'
+      '§9Helper §atranslated:58'
     );
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       3,
-      '§9Helper §atranslated:#43'
+      '§9Helper §atranslated:43'
     );
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       4,
-      '§9Helper §atranslated:#59'
+      '§9Helper §atranslated:59'
     );
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       5,
-      '§9Helper §atranslated:#35'
+      '§9Helper §atranslated:35'
     );
     expect(context.sendMessage).toHaveBeenNthCalledWith(
       6,
-      '§9Helper §atranslated:#76'
+      '§9Helper §atranslated:76'
     );
   });
 

@@ -15,15 +15,15 @@ The repository root is the directory that holds the root `package.json` with `wo
 | `apps/plugin-sdk/`                                                   | The plugin SDK workspace (`@lzimul/mcbbsmis-plugin`): plugin-facing contracts, `example/` example plugin          | Yes                         |
 | `packages/typescript-config/`                                        | The shared `tsconfig` presets (`@lzimul/mcbbsmis-typescript-config`)                                              | Yes                         |
 | `apps/plugin-sdk/example/`                                           | The plugin authoring reference and example plugin; runtime plugins load from `~/.local/share/mcbbsmis/plugins`          | Yes                         |
-| `scripts/`                                                           | The deployment packer (`scripts/deployment.mts`): `production/` copy and `production/deployment.tar.gz` archive   | Yes                         |
+| `scripts/`                                                           | The deployment packer (`scripts/deployment.mts`): stages `productions/cli` and `productions/plugin-sdk` from `templates/productions/` | Yes                         |
 | `assets/`                                                            | Raster design source (`assets/resourcepack.zip`)                                                                  | Yes                         |
-| `templates/`                                                         | Production staging templates copied by the deployment packer                                                      | Yes                         |
+| `templates/`                                                         | Production staging templates (`templates/productions/{cli,plugin-sdk}`) copied by the deployment packer           | Yes                         |
 | `apps/client/src/interfaces/`, `src/types/`                          | Extracted declarations for the client, see `typescript/type-extraction.md`                                        | Yes                         |
 | `apps/server/src/interfaces/`, `src/types/`, `src/enums/`            | Extracted declarations for the server, see `typescript/type-extraction.md`                                        | Yes                         |
 | `apps/client/tests/`, `apps/server/tests/`, `apps/plugin-sdk/tests/` | The Vitest suites of each workspace                                                                               | Yes                         |
 | `logs/`                                                              | Legacy repository-root log directory (runtime logs live in `~/.local/state/mcbbsmis/logs`)                              | Directory only (`.gitkeep`) |
 | `config/`                                                            | Legacy repository-root config directory (runtime config lives in `~/.config/mcbbsmis`)                            | No                          |
-| `production/` (holds the archive), `deployment.tar.gz`               | Deployment staging: the copy plus the produced archive `deployment.tar.gz`, left in place after a successful pack | No                          |
+| `productions/cli`, `productions/plugin-sdk`                          | Deployment staging output of the deployment packer (not committed, gitignored)                                    | No                          |
 
 Rules:
 

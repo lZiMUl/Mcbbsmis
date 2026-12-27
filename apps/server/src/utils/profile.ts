@@ -32,18 +32,15 @@ async function CreateProfileUnit(): Promise<void> {
       }
     });
 
-    OptionsUtils().then((result: IOptionsGenerator | void): void => {
-      if (result) {
-        BaseUtils.saveFile(
-          profileManager.buildProfilePath(profileName),
-          BaseUtils.formatConfigurationTemplate(result)
-        );
-        LOGGER.info(
-          '✅ Configuration completed. Please restart the project to take effect.'
-        );
-        BaseUtils.exitWithMessage(Config.MESSAGE.AUTO_EXIT, 2);
-      }
-    });
+    const result: IOptionsGenerator | void = await OptionsUtils();
+    if (result) {
+      BaseUtils.saveFile(
+        profileManager.buildProfilePath(profileName),
+        BaseUtils.formatConfigurationTemplate(result)
+      );
+      LOGGER.info(Config.LANGUAGE.translate('164'));
+      BaseUtils.exitWithMessage(Config.MESSAGE.AUTO_EXIT, 2);
+    }
   } catch {
     BaseUtils.exitWithMessage(Config.MESSAGE.FORCE_EXIT);
   }
@@ -51,8 +48,8 @@ async function CreateProfileUnit(): Promise<void> {
 
 async function SelectProfile(
   profileManager: ProfileManager,
-  onBack: () => void
-): Promise<void> {
+  onBack: () => Promise<boolean>
+): Promise<boolean> {
   try {
     stepBar('Mcbbsmis Profile Menu');
     const selectProfileMenu: ESelectProfileMenu | string = await select({
@@ -79,61 +76,58 @@ async function SelectProfile(
     switch (selectProfileMenu) {
       case ESelectProfileMenu.CREATE:
         await CreateProfileUnit();
-        break;
+        return false;
       case ESelectProfileMenu.BACK:
-        onBack();
-        break;
+        return await onBack();
 
       default:
         profileManager.setProfile(selectProfileMenu);
         Config.reload();
-        onBack();
+        return await onBack();
+    }
+  } catch {
+    BaseUtils.exitWithMessage(Config.MESSAGE.FORCE_EXIT);
+    return false;
+  }
+}
+
+async function ProfileUtils(): Promise<boolean> {
+  const profileManager: ProfileManager = ProfileManager.create();
+
+  try {
+    // Menu
+    stepBar('Mcbbsmis Main Menu');
+    const menu: EMenu = await select({
+      message: 'Menu: ',
+      choices: [
+        {
+          name: `Continue? (${profileManager.getNameById(profileManager.getLastUsed)})`,
+          value: EMenu.CONTINUE
+        },
+        {
+          name: 'Select an profile',
+          value: EMenu.PROFILE
+        },
+        {
+          name: 'Exit',
+          value: EMenu.EXIT
+        }
+      ]
+    });
+    switch (menu) {
+      case EMenu.CONTINUE:
+        App(profileManager.getLastUsed);
+        return true;
+      case EMenu.PROFILE:
+        return await SelectProfile(profileManager, ProfileUtils);
+      case EMenu.EXIT:
+        BaseUtils.exitWithMessage();
+        return false;
     }
   } catch {
     BaseUtils.exitWithMessage(Config.MESSAGE.FORCE_EXIT);
   }
-}
-
-function ProfileUtils(): void {
-  const profileManager: ProfileManager = ProfileManager.create();
-
-  void new Promise((): void => {
-    try {
-      // Menu
-      stepBar('Mcbbsmis Main Menu');
-      select({
-        message: 'Menu: ',
-        choices: [
-          {
-            name: `Continue? (${profileManager.getNameById(profileManager.getLastUsed)})`,
-            value: EMenu.CONTINUE
-          },
-          {
-            name: 'Select an profile',
-            value: EMenu.PROFILE
-          },
-          {
-            name: 'Exit',
-            value: EMenu.EXIT
-          }
-        ]
-      }).then((menu: EMenu): void => {
-        switch (menu) {
-          case EMenu.CONTINUE:
-            App(profileManager.getLastUsed);
-            break;
-          case EMenu.PROFILE:
-            SelectProfile(profileManager, ProfileUtils);
-            break;
-          case EMenu.EXIT:
-            BaseUtils.exitWithMessage();
-            break;
-        }
-      });
-    } catch {
-      BaseUtils.exitWithMessage(Config.MESSAGE.FORCE_EXIT);
-    }
-  });
+  return false;
 }
 
 export default ProfileUtils;

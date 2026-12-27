@@ -63,7 +63,7 @@ export function handleChatCommand(
           context.sendMessage(message);
         });
       } else {
-        context.sendMessage(Config.LANGUAGE.translate('#20'));
+        context.sendMessage(Config.LANGUAGE.translate('20'));
       }
     }
   }

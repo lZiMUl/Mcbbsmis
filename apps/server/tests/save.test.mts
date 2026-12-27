@@ -16,6 +16,7 @@ interface IConfigurationTemplate {
   danmaku: boolean;
   gift: boolean;
   roomid: number;
+  userid: number;
   username_bili: string;
   username_xbox: string;
   resourcePack: boolean;
@@ -29,21 +30,27 @@ const mocks = vi.hoisted(
     postPaths: Array<string>;
     handlers: Array<(ctx: Record<string, unknown>) => Promise<void>>;
     writeFileSync: ReturnType<typeof vi.fn>;
+    copyFileSync: ReturnType<typeof vi.fn>;
+    existsSync: ReturnType<typeof vi.fn>;
     profilePath: string;
     reload: ReturnType<typeof vi.fn>;
     formatConfigurationTemplate: ReturnType<typeof vi.fn>;
     logError: ReturnType<typeof vi.fn>;
+    parse: ReturnType<typeof vi.fn>;
   } => ({
     prefixes: [],
     postPaths: [],
     handlers: [],
     writeFileSync: vi.fn(),
+    copyFileSync: vi.fn(),
+    existsSync: vi.fn(() => true),
     profilePath: '/virtual/config/profile.toml',
     reload: vi.fn(),
     formatConfigurationTemplate: vi.fn(
       (config: unknown): string => `TOML:${JSON.stringify(config)}`
     ),
-    logError: vi.fn()
+    logError: vi.fn(),
+    parse: vi.fn(() => ({}))
   })
 );
 
@@ -65,13 +72,31 @@ vi.mock('@koa/router', () => ({
 }));
 
 vi.mock('node:fs', () => ({
-  writeFileSync: mocks.writeFileSync
+  writeFileSync: mocks.writeFileSync,
+  copyFileSync: mocks.copyFileSync,
+  existsSync: mocks.existsSync,
+  readFileSync: vi.fn(() => 'previous')
+}));
+
+vi.mock('toml', () => ({
+  parse: mocks.parse
 }));
 
 vi.mock('../src/config', () => ({
   default: {
     get getProfilePath(): string {
       return mocks.profilePath;
+    },
+    LANGUAGE: {
+      translate: (key: string): string => {
+        if (key === '119') {
+          return 'Failed to serialize configuration';
+        }
+        if (key === '120') {
+          return 'Failed to save configuration';
+        }
+        return key;
+      }
     },
     reload: mocks.reload
   }
@@ -113,6 +138,7 @@ const DEFAULT_CONFIG: IConfigurationTemplate = {
   danmaku: false,
   gift: false,
   roomid: 9329583,
+  userid: 0,
   username_bili: 'lZiMUl',
   username_xbox: 'lZiMUl',
   resourcePack: false,
@@ -124,8 +150,11 @@ describe('router/api/save', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     mocks.writeFileSync.mockReset().mockImplementation((): void => void 0);
+    mocks.copyFileSync.mockReset().mockImplementation((): void => void 0);
+    mocks.existsSync.mockReset().mockReturnValue(true);
     mocks.reload.mockReset();
     mocks.logError.mockReset();
+    mocks.parse.mockReset().mockImplementation((): object => ({}));
     mocks.formatConfigurationTemplate
       .mockReset()
       .mockImplementation(
@@ -155,6 +184,7 @@ describe('router/api/save', (): void => {
       danmaku: true,
       gift: true,
       roomid: 123456,
+      userid: 987654,
       username_bili: 'Alice',
       username_xbox: 'Bob',
       resourcePack: true,
@@ -175,6 +205,7 @@ describe('router/api/save', (): void => {
       danmaku: 'on',
       gift: true,
       roomid: '123456',
+      userid: '987654',
       username_bili: 'Alice',
       username_xbox: 'Bob',
       resourcePack: 'on',
@@ -188,6 +219,10 @@ describe('router/api/save', (): void => {
       '<script>window.location.replace(window.location.origin)</script>'
     );
     expect(mocks.formatConfigurationTemplate).toHaveBeenCalledWith(expected);
+    expect(mocks.copyFileSync).toHaveBeenCalledWith(
+      mocks.profilePath,
+      expect.stringMatching(/\.bak$/)
+    );
     expect(mocks.writeFileSync).toHaveBeenCalledWith(
       mocks.profilePath,
       `TOML:${JSON.stringify(expected)}`,
@@ -223,7 +258,8 @@ describe('router/api/save', (): void => {
       username_bili: '',
       username_xbox: '',
       port: '',
-      roomid: ''
+      roomid: '',
+      userid: ''
     });
     await post({
       host: 123,
@@ -279,35 +315,45 @@ describe('router/api/save', (): void => {
     {
       label: 'minimum numeric boundaries',
       port: 1,
-      roomid: 1
+      roomid: 1,
+      userid: 0
     },
     {
       label: 'maximum numeric boundaries',
       port: 65535,
-      roomid: 2147483647
+      roomid: 2147483647,
+      userid: 2147483647
     },
     {
       label: 'numeric strings',
       port: '8080',
-      roomid: '42'
+      roomid: '42',
+      userid: '789'
     }
   ])(
     'accepts valid numeric values: $label',
     async ({
       port,
-      roomid
+      roomid,
+      userid
     }: {
       label: string;
       port: unknown;
       roomid: unknown;
+      userid: unknown;
     }): Promise<void> => {
-      const ctx: Record<string, unknown> = await post({ port, roomid });
+      const ctx: Record<string, unknown> = await post({
+        port,
+        roomid,
+        userid
+      });
 
       expect(ctx.status).toBe(200);
       expect(mocks.formatConfigurationTemplate).toHaveBeenCalledWith({
         ...DEFAULT_CONFIG,
         port: Number(port),
-        roomid: Number(roomid)
+        roomid: Number(roomid),
+        userid: Number(userid)
       });
       expect(mocks.writeFileSync).toHaveBeenCalledTimes(1);
       expect(mocks.reload).toHaveBeenCalledTimes(1);
@@ -328,6 +374,11 @@ describe('router/api/save', (): void => {
     ['roomid non-integer', { roomid: 1.5 }],
     ['roomid non-numeric', { roomid: 'xyz' }],
     ['roomid null', { roomid: null }],
+    ['userid negative', { userid: -1 }],
+    ['userid above maximum', { userid: 2147483648 }],
+    ['userid non-integer', { userid: 1.5 }],
+    ['userid non-numeric', { userid: 'abc' }],
+    ['userid null', { userid: null }],
     ['invalid language', { language: 'xx_XX' }],
     ['wrong-case language', { language: 'EN_US' }],
     ['non-string language', { language: 123 }],

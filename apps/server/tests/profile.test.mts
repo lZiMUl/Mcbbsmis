@@ -58,6 +58,12 @@ vi.mock('../src/config', () => ({
       FORCE_EXIT: 'force-exit',
       AUTO_EXIT: 'auto-exit'
     },
+    LANGUAGE: {
+      translate: (key: string): string =>
+        key === '164'
+          ? '✅ Configuration completed. Please restart the project to take effect.'
+          : key
+    },
     reload: mocks.configReload
   }
 }));
@@ -182,6 +188,14 @@ describe('ProfileUtils', (): void => {
       }
     ]);
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
+  });
+
+  it('resolves true after continuing and false after exiting', async (): Promise<void> => {
+    mocks.select.mockResolvedValueOnce(EMenu.CONTINUE);
+    await expect(ProfileUtils()).resolves.toBe(true);
+
+    mocks.select.mockResolvedValueOnce(EMenu.EXIT);
+    await expect(ProfileUtils()).resolves.toBe(false);
   });
 
   it('exits from the main menu', async (): Promise<void> => {
@@ -324,6 +338,7 @@ describe('ProfileUtils', (): void => {
         language: ELanguage.EN_US,
         identifier: '$',
         roomid: 9329583,
+        userid: 0,
         username_bili: 'lZiMUl',
         username_xbox: 'lZiMUl',
         resourcePack: false,

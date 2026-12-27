@@ -1,18 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  scheduleInterval: vi.fn()
+  scheduleInterval: vi.fn(),
+  cancelInterval: vi.fn()
 }));
 
 vi.mock('../src/service/ticker/tickerScheduler', () => ({
-  scheduleInterval: mocks.scheduleInterval
+  scheduleInterval: mocks.scheduleInterval,
+  cancelInterval: mocks.cancelInterval
 }));
 
 import TickerService from '../src/service/tickerService';
 
 describe('TickerService', (): void => {
+  const handle = { id: 'ticker-handle' };
+
   beforeEach((): void => {
     mocks.scheduleInterval.mockReset();
+    mocks.scheduleInterval.mockReturnValue(handle);
+    mocks.cancelInterval.mockReset();
   });
 
   it('returns null for unknown keys', (): void => {
@@ -73,5 +79,49 @@ describe('TickerService', (): void => {
     service.tick(callback);
 
     expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('does not schedule a second timer while one is running', (): void => {
+    const service = new TickerService<string>();
+    const callback = vi.fn();
+    const otherCallback = vi.fn();
+
+    service.tick(callback);
+    service.tick(otherCallback);
+
+    expect(mocks.scheduleInterval).toHaveBeenCalledTimes(1);
+    expect(mocks.scheduleInterval).toHaveBeenCalledWith(callback, 1);
+  });
+
+  it('cancels the active timer when stopped', (): void => {
+    const service = new TickerService<string>();
+    const callback = vi.fn();
+
+    service.tick(callback);
+    service.stop();
+
+    expect(mocks.cancelInterval).toHaveBeenCalledTimes(1);
+    expect(mocks.cancelInterval).toHaveBeenCalledWith(handle);
+  });
+
+  it('does nothing when stopped without an active timer', (): void => {
+    const service = new TickerService<string>();
+
+    service.stop();
+
+    expect(mocks.cancelInterval).not.toHaveBeenCalled();
+  });
+
+  it('can schedule a new timer after stopping', (): void => {
+    const service = new TickerService<string>();
+    const callback = vi.fn();
+    const nextCallback = vi.fn();
+
+    service.tick(callback);
+    service.stop();
+    service.tick(nextCallback);
+
+    expect(mocks.scheduleInterval).toHaveBeenCalledTimes(2);
+    expect(mocks.scheduleInterval).toHaveBeenLastCalledWith(nextCallback, 1);
   });
 });

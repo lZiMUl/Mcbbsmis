@@ -21,8 +21,10 @@ export class Command {
   private readonly options: ICommandOptionConfig[] = [];
   private readonly subcommands: ICommandSubcommandConfig[] = [];
   private handler: TPluginCommandHandler | null = null;
-  private readonly registrations: WeakMap<IPluginContext, IPluginCommand> =
-    new WeakMap();
+  private readonly registrations: WeakMap<
+    IPluginContext,
+    IPluginCommand
+  > = new WeakMap();
 
   public constructor(name: string) {
     this.name = name;
@@ -61,9 +63,16 @@ export class Command {
     return this;
   }
 
-  private static getRegistry(context: IPluginContext): IPluginCommandRegistry {
-    const registry: unknown = Reflect.get(context, 'command');
-    return registry as IPluginCommandRegistry;
+  private static getRegistry(
+    context: IPluginContext
+  ): IPluginCommandRegistry {
+    const registry: IPluginCommandRegistry | undefined = context.command;
+    if (!registry) {
+      throw new Error(
+        'Command requires a plugin context with a command registry.'
+      );
+    }
+    return registry;
   }
 
   public register(context: IPluginContext): IPluginCommand {

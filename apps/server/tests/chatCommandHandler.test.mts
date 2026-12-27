@@ -131,8 +131,8 @@ describe('handleChatCommand', (): void => {
       context
     );
 
-    expect(context.sendMessage).toHaveBeenNthCalledWith(1, 'translated:#20');
-    expect(context.sendMessage).toHaveBeenNthCalledWith(2, 'translated:#20');
+    expect(context.sendMessage).toHaveBeenNthCalledWith(1, 'translated:20');
+    expect(context.sendMessage).toHaveBeenNthCalledWith(2, 'translated:20');
     expect(bili.send).not.toHaveBeenCalled();
   });
 
@@ -280,6 +280,6 @@ describe('handleChatCommand', (): void => {
       context,
       commandService
     );
-    expect(context.sendMessage).toHaveBeenCalledWith('translated:#20');
+    expect(context.sendMessage).toHaveBeenCalledWith('translated:20');
   });
 });

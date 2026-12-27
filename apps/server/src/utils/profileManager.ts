@@ -3,21 +3,25 @@ import type { IProfileTemplate } from '../interfaces/IProfileTemplate';
 import Config from '../config';
 import BaseUtils from './base';
 import fs from 'node:fs';
-import { faker } from '@faker-js/faker/locale/ar';
+import { faker } from '@faker-js/faker';
 import { join } from 'node:path';
 import CookieUtils from './cookie';
 
-class DataSever {
+class DataServer {
   protected readonly root: string;
 
   public constructor(root: string) {
     this.root = root;
   }
 
+  protected get profilesFilePath(): string {
+    return join(this.root, '..', 'profiles.json');
+  }
+
   public load(): IProfileTemplate {
     try {
       return JSON.parse(
-        fs.readFileSync(join(this.root, '../profiles.json'), {
+        fs.readFileSync(this.profilesFilePath, {
           encoding: 'utf-8'
         })
       ) as IProfileTemplate;
@@ -31,13 +35,13 @@ class DataSever {
 
   public save(profileTemplate: IProfileTemplate): void {
     BaseUtils.saveFile(
-      Config.PROFILES_FILE_PATH,
+      this.profilesFilePath,
       BaseUtils.formatProfileTemplate(profileTemplate)
     );
   }
 }
 
-class ProfileManager extends DataSever {
+class ProfileManager extends DataServer {
   private static INSTANCE: ProfileManager;
   private content: IProfileTemplate;
 

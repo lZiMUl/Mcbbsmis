@@ -48,13 +48,13 @@ export function handleKeywordCommand(
         const keyword: string = tokens[1] ?? '';
         const actionText: string = tokens.slice(2).join(' ').trim();
         if (keyword.length === 0 || actionText.length === 0) {
-          sendMessage(context, '#59');
+          sendMessage(context, '59');
           break;
         }
         if (service.add(keyword, actionText)) {
-          sendMessage(context, '#62', keyword, actionText);
+          sendMessage(context, '62', keyword, actionText);
         } else {
-          sendMessage(context, '#63', keyword);
+          sendMessage(context, '63', keyword);
         }
         break;
       }
@@ -63,25 +63,25 @@ export function handleKeywordCommand(
       case 'delete': {
         const keyword: string = tokens.slice(1).join(' ').trim();
         if (keyword.length === 0) {
-          sendMessage(context, '#59');
+          sendMessage(context, '59');
           break;
         }
         if (service.remove(keyword)) {
-          sendMessage(context, '#64', keyword);
+          sendMessage(context, '64', keyword);
         } else {
-          sendMessage(context, '#65', keyword);
+          sendMessage(context, '65', keyword);
         }
         break;
       }
       case 'list': {
         const list: IKeywordTrigger[] = service.list();
         if (list.length === 0) {
-          sendMessage(context, '#60');
+          sendMessage(context, '60');
           break;
         }
         sendMessage(
           context,
-          '#61',
+          '61',
           list.length,
           list
             .map(
@@ -93,10 +93,10 @@ export function handleKeywordCommand(
         break;
       }
       default: {
-        sendMessage(context, '#59');
+        sendMessage(context, '59');
       }
     }
   } catch (error: unknown) {
-    sendMessage(context, '#66', getErrorMessage(error));
+    sendMessage(context, '66', getErrorMessage(error));
   }
 }

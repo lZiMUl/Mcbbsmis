@@ -13,17 +13,25 @@ export function attachMinecraftConnection(
   getMinecraft: () => MinecraftService | undefined,
   setMinecraft: (minecraft: MinecraftService) => void
 ): void {
-  LOGGER.info(Config.LANGUAGE.translate('#22'));
+  LOGGER.info(Config.LANGUAGE.translate('19'));
+  LOGGER.info(Config.LANGUAGE.translate('22'));
   const minecraft: MinecraftService = new MinecraftService(socket);
   setMinecraft(minecraft);
   minecraft.sendMessage(
     minecraftTemplate(
-      `%cStatus %c${Config.LANGUAGE.translate('#22')}`,
+      `%cStatus %c${Config.LANGUAGE.translate('22')}`,
       EMinecraftColor.BLUE,
       EMinecraftColor.GREEN
     )
   );
   socket.addListener('message', (rawData: RawData): void => {
-    getMinecraft()?.parseEventResult(rawData.toString(), bili);
+    try {
+      getMinecraft()?.parseEventResult(rawData.toString(), bili);
+    } catch (error: unknown) {
+      LOGGER.warn({ err: error }, Config.LANGUAGE.translate('161'));
+    }
+  });
+  socket.addListener('error', (error: unknown): void => {
+    LOGGER.error({ err: error }, Config.LANGUAGE.translate('162'));
   });
 }
