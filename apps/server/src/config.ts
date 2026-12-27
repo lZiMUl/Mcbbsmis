@@ -20,7 +20,7 @@ import { LOGGER } from './utils/logger';
 import { formatMessage } from './utils/formatMessage';
 
 const serverPackage: { name: string; version: string } = JSON.parse(
-  readFileSync(resolve(__dirname, '..', 'package.json'), {
+  readFileSync(resolve(__dirname, '..', '..', '..', 'package.json'), {
     encoding: 'utf-8',
     flag: 'r'
   })
