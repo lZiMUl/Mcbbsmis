@@ -48,7 +48,7 @@ function findByName(node: ReactNode, name: string): TTestElement {
       element.props.name === name
   );
   const element: TTestElement | undefined = elements.at(0);
-  if (element === undefined) {
+  if (element === void 0) {
     throw new Error(`Field not found: ${name}`);
   }
   return element;
@@ -60,7 +60,7 @@ function findById(node: ReactNode, id: string): TTestElement {
     (element: TTestElement): boolean => element.props.id === id
   );
   const element: TTestElement | undefined = elements.at(0);
-  if (element === undefined) {
+  if (element === void 0) {
     throw new Error(`Element not found: ${id}`);
   }
   return element;

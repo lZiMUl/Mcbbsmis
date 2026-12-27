@@ -36,7 +36,7 @@ const ORIGINAL_GET_BUILTIN_MODULE_DESCRIPTOR: PropertyDescriptor | undefined =
   Object.getOwnPropertyDescriptor(process, 'getBuiltinModule');
 
 function restoreGetBuiltinModule(): void {
-  if (ORIGINAL_GET_BUILTIN_MODULE_DESCRIPTOR === undefined) {
+  if (ORIGINAL_GET_BUILTIN_MODULE_DESCRIPTOR === void 0) {
     delete (process as unknown as { getBuiltinModule?: unknown })
       .getBuiltinModule;
     return;

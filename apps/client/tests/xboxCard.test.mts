@@ -47,7 +47,7 @@ function findInput(node: ReactNode, name: string): TTestElement {
       element.type === 'input' && element.props.name === name
   );
   const input: TTestElement | undefined = inputs.at(0);
-  if (input === undefined) {
+  if (input === void 0) {
     throw new Error(`Input not found: ${name}`);
   }
   return input;
