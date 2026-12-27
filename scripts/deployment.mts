@@ -4,9 +4,11 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   renameSync,
-  rmSync
+  rmSync,
+  writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
@@ -44,6 +46,11 @@ interface ICopyEntry {
   destination: string;
   optional: boolean;
   skippedRootEntries: string[];
+}
+
+interface IWorkspaceManifest {
+  devDependencies?: Record<string, string>;
+  [key: string]: unknown;
 }
 
 function shouldCopyEntry(
@@ -105,6 +112,14 @@ function stageTemplate(stagingDirectory: string): void {
   console.log('Copied templates/productions/cli -> staging');
 }
 
+function stripDevDependencies(manifestPath: string): void {
+  const manifest: IWorkspaceManifest = JSON.parse(
+    readFileSync(manifestPath, 'utf8')
+  ) as IWorkspaceManifest;
+  delete manifest.devDependencies;
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+}
+
 function copyWorkspaceManifests(stagingDirectory: string): void {
   const entries: ICopyEntry[] = [
     {
@@ -130,6 +145,13 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
   for (const entry of entries) {
     copyEntry(stagingDirectory, entry);
   }
+
+  stripDevDependencies(
+    join(stagingDirectory, 'apps', 'server', 'package.json')
+  );
+  stripDevDependencies(
+    join(stagingDirectory, 'apps', 'client', 'package.json')
+  );
 }
 
 function stageArtifacts(stagingDirectory: string): void {
