@@ -7,6 +7,7 @@ import type { ICommandResult } from '../interfaces/ICommandResult';
 import type { IEventResult } from '../interfaces/IEventResult';
 import type { IInterceptedListen } from '../interfaces/IInterceptedListen';
 import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
+import { LOGGER } from '../utils/logger';
 import {
   colorizeMinecraftText,
   MINECRAFT_SECTION_SIGN,
@@ -38,6 +39,19 @@ function isEventResultBody(value: unknown): value is IEventResult['body'] {
     typeof value.message === 'string' &&
     typeof value.sender === 'string' &&
     value.type === 'chat'
+  );
+}
+
+function isIgnorableEventBody(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+  if (typeof value.type === 'string' && value.type !== 'chat') {
+    return true;
+  }
+  return (
+    typeof value.statusCode === 'number' &&
+    typeof value.statusMessage === 'string'
   );
 }
 
@@ -160,16 +174,21 @@ class MinecraftService {
     let parsed: unknown;
     try {
       parsed = JSON.parse(rawData);
-    } catch {
+    } catch (error: unknown) {
+      LOGGER.warn({ err: error }, Config.LANGUAGE.translate('122'));
       return;
     }
 
     if (!isRecord(parsed)) {
+      LOGGER.warn(Config.LANGUAGE.translate('123'));
       return;
     }
 
     const body: unknown = parsed.body;
     if (!isEventResultBody(body)) {
+      if (!isIgnorableEventBody(body)) {
+        LOGGER.warn({ body }, Config.LANGUAGE.translate('124'));
+      }
       return;
     }
 
@@ -189,6 +208,7 @@ class MinecraftService {
           }
           const interceptedBody: unknown = intercepted.data;
           if (!isEventResultBody(interceptedBody)) {
+            LOGGER.warn(Config.LANGUAGE.translate('125'));
             break;
           }
           if (this.playerNames.has(interceptedBody.sender)) {

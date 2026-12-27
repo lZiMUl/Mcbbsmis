@@ -298,6 +298,7 @@ describe('MinecraftService', (): void => {
     );
 
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
   });
 
   it('ignores commands with a different identifier', (): void => {
@@ -318,35 +319,69 @@ describe('MinecraftService', (): void => {
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
   });
 
-  it('ignores malformed JSON and invalid event payload shapes', (): void => {
+  it('warns on malformed JSON', (): void => {
     const { service } = createService();
-    const invalidMessages: string[] = [
-      'not json',
-      'null',
-      '123',
-      '"text"',
-      '[]',
+
+    expect((): void => {
+      service.parseEventResult('not json', {} as never);
+    }).not.toThrow();
+
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalledTimes(1);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      { err: expect.any(SyntaxError) },
+      'Failed to parse Minecraft event JSON'
+    );
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it('warns on non-object event payloads', (): void => {
+    const { service } = createService();
+    const nonObjectMessages: string[] = ['null', '123', '"text"', '[]'];
+
+    for (const message of nonObjectMessages) {
+      mocks.warn.mockClear();
+      expect((): void => {
+        service.parseEventResult(message, {} as never);
+      }).not.toThrow();
+      expect(mocks.warn).toHaveBeenCalledTimes(1);
+      expect(mocks.warn).toHaveBeenCalledWith(
+        'Ignoring non-object Minecraft event payload'
+      );
+    }
+
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it('warns on invalid event bodies', (): void => {
+    const { service } = createService();
+    const invalidBodyMessages: string[] = [
       '{}',
       '{"body":null}',
       '{"body":[]}',
       '{"body":{}}',
       '{"body":{"message":"!help","sender":"Steve"}}',
       '{"body":{"message":123,"sender":"Steve","type":"chat"}}',
-      '{"body":{"message":"!help","sender":null,"type":"chat"}}',
-      JSON.stringify({
-        body: { message: '!help', sender: 'Steve', type: 'other' }
-      })
+      '{"body":{"message":"!help","sender":null,"type":"chat"}}'
     ];
 
-    for (const message of invalidMessages) {
+    for (const message of invalidBodyMessages) {
+      mocks.warn.mockClear();
       expect((): void => {
         service.parseEventResult(message, {} as never);
       }).not.toThrow();
+      expect(mocks.warn).toHaveBeenCalledTimes(1);
+      expect(mocks.warn).toHaveBeenCalledWith(
+        expect.any(Object),
+        'Ignoring Minecraft event with invalid body'
+      );
     }
 
     expect(mocks.parseCommand).not.toHaveBeenCalled();
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
-    expect(mocks.warn).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
   });
 
@@ -379,6 +414,29 @@ describe('MinecraftService', (): void => {
     expect(mocks.debug).not.toHaveBeenCalled();
   });
 
+  it('silently drops command response payloads without logging', (): void => {
+    const { service } = createService();
+
+    expect((): void => {
+      service.parseEventResult(
+        JSON.stringify({
+          body: {
+            statusCode: 0,
+            statusMessage: 'Title command successfully executed'
+          }
+        }),
+        {} as never
+      );
+    }).not.toThrow();
+
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.debug).not.toHaveBeenCalled();
+  });
+
   it('ignores chat events rejected or malformed by a plugin interceptor', (): void => {
     const runtime = new PluginRuntimeService();
     runtime.createInterceptorRegistry('alpha').listen(
@@ -399,7 +457,9 @@ describe('MinecraftService', (): void => {
 
     expect(mocks.parseCommand).not.toHaveBeenCalled();
     expect(mocks.handleChatCommand).not.toHaveBeenCalled();
-    expect(mocks.warn).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalledWith(
+      'Ignoring Minecraft event with invalid intercepted body'
+    );
   });
 
   it('lets plugins rewrite and cancel outbound sends', (): void => {
