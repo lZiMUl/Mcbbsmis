@@ -11,6 +11,19 @@ import markdown from '@eslint/markdown';
 
 const clientFiles: string[] = ['apps/client/**/*.{js,jsx,mjs,ts,tsx,mts,cts}'];
 
+const restrictedAreas: string[] = [
+  '**/tests/**',
+  '**/scripts/**',
+  '**/templates/**'
+];
+
+function withRestrictedAreas(configs: Linter.Config[]): Linter.Config[] {
+  return configs.map((config: Linter.Config): Linter.Config => ({
+    ...config,
+    ignores: [...(config.ignores ?? []), ...restrictedAreas]
+  }));
+}
+
 const nextConfigs: Linter.Config[] = [];
 
 for (const config of [...nextVitals, ...nextTs] as Linter.Config[]) {
@@ -20,7 +33,8 @@ for (const config of [...nextVitals, ...nextTs] as Linter.Config[]) {
 
   nextConfigs.push({
     ...config,
-    files: clientFiles
+    files: clientFiles,
+    ignores: [...(config.ignores ?? []), ...restrictedAreas]
   });
 }
 
@@ -28,6 +42,7 @@ export default defineConfig([
   ...nextConfigs,
   {
     files: clientFiles,
+    ignores: restrictedAreas,
     languageOptions: {
       globals: { ...globals.browser }
     },
@@ -44,9 +59,6 @@ export default defineConfig([
       '**/docs/**',
       '**/build/**',
       '**/lib/**',
-      '**/productions/**',
-      '**/scripts/**',
-      '**/tests/**',
       '**/config/**',
       '**/public/**',
       '**/next-env.d.ts',
@@ -58,6 +70,7 @@ export default defineConfig([
   ),
   {
     files: ['**/*.{ts,tsx,mts,cts}'],
+    ignores: restrictedAreas,
     plugins: {
       js
     },
@@ -105,9 +118,10 @@ export default defineConfig([
       'no-implied-eval': 2
     }
   },
-  tseslint.configs.recommended,
+  ...withRestrictedAreas(tseslint.configs.recommended as Linter.Config[]),
   {
     files: ['**/*.{ts,tsx,mts,cts}'],
+    ignores: restrictedAreas,
     rules: {
       '@typescript-eslint/typedef': [
         'error',
@@ -120,6 +134,29 @@ export default defineConfig([
         }
       ],
       '@typescript-eslint/explicit-function-return-type': 'error'
+    }
+  },
+  {
+    files: [
+      '**/tests/**/*.{ts,tsx,mts,cts}',
+      '**/scripts/**/*.{ts,mts,cts,js,mjs,cjs}',
+      '**/templates/**/*.{ts,mts,cts,js,mjs,cjs,tsx,jsx}'
+    ],
+    languageOptions: {
+      parser: tseslint.parser,
+      ecmaVersion: 'latest',
+      sourceType: 'module'
+    },
+    rules: {
+      'no-undefined': 2,
+      'no-undef-init': 2
+    }
+  },
+  {
+    files: ['**/*.{js,jsx,mjs,cjs}'],
+    rules: {
+      'no-undefined': 2,
+      'no-undef-init': 2
     }
   },
   {
