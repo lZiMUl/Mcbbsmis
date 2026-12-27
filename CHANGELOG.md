@@ -1,3 +1,20 @@
+## [1.6.0] - 2026-12-26
+
+feat(app): startup hardening, config panel reliability and cleanup
+
+- WebSocket service: accept only a single Minecraft client connection and reject non-local/non-LAN addresses (`isLocalOrLanAddress`, close code `1008`), clearing the client when its socket closes
+- Start the action bar ticker when a Minecraft client connects and stop it on disconnect so it restarts on reconnect
+- Harden `DANMU_MSG` parsing with array/type guards so malformed events do not throw
+- Fail plugin loading with an explicit error when the manifest entry file is missing instead of silently succeeding
+- Wire `bilibili.userid` through the config template (`[bilibili] userid`), the options generator, `GET /api/config` / `POST /api/save` (validated as an integer with a `0` fallback when missing), locale, and add a controlled BiliBili User ID input to the client config panel
+- Config panel: make `/api/locale` failures non-fatal with a built-in English fallback so the page never renders blank; support `?language=<code>` on `/api/locale` and switch language immediately when the language dropdown changes; replace the native form POST with a controlled `onSubmit` that validates inputs client-side and submits a JSON payload via `fetch`, showing a visible error on failure
+- Startup: run the update check and startup notification as non-blocking background tasks so directory initialization, plugin loading and the live room connection are not delayed
+- Handle `$send` with `null` content safely without an `as string` cast (skip sending)
+- Profile manager: load faker from `@faker-js/faker`, rename `DataSever` to `DataServer`, and unify the profiles directory root so load and save resolve the same `profiles.json`
+- Add a distinct `#30024` Xbox Username locale key across all seven languages and remove unused locale keys and dead config statics (`STARTUP_TIMESTAMP`, `PROJECT_ROOT_PATH`)
+- Fix Turbo test cache inputs (`vitest.config.mts`) and correct the deployment directory layout documentation
+- Bump production template versions: `templates/productions/cli` to `1.6.0` and `templates/productions/plugin-sdk` to `1.0.5`
+
 ## [1.5.5] - 2026-12-24
 
 feat(app): plugin base class, reserved commands and unified help output
