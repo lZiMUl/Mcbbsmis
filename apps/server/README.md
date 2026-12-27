@@ -83,7 +83,7 @@ Plugins use `onLoad`, `onEnable`, `onDisable` and `onUnload` hooks; the plugin c
 
 ## Configuration Panel API and Security
 
-Configuration panel mode (`--configure-panel`) serves the HTTP API at the configured host and `port + 1` (the default profile port is `5700`, so the API listens on `5701`). The Next.js client proxies `/api/*` to `http://127.0.0.1:5701` by default. The server name and version are read from `templates/productions/cli/package.json`.
+Configuration panel mode (`--configure-panel`) serves the HTTP API at the configured host and `port + 1` (the default profile port is `5700`, so the API listens on `5701`). The Next.js client proxies `/api/*` to `http://127.0.0.1:5701` by default. The server name and version are read from the server's own `package.json` (`apps/server/package.json` in the workspace; in production deployments the manifest is copied from `templates/productions/cli/apps/server/package.json`).
 
 - The API binds to loopback only: `MCBBSMIS_WEB_HOST` or the profile `global.host` selects the bind address, but any non-loopback value logs a warning and falls back to `127.0.0.1`.
 - Middleware checks that the `Host` header is loopback and, when present, that `Origin` (or `Referer`) is same-origin over HTTP(S); requests that fail return `403`. Non-`GET`/`HEAD`/`OPTIONS` requests must be `POST` (otherwise `405`), and a `Sec-Fetch-Site` header other than `same-origin` or `none` returns `403`.
