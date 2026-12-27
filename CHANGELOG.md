@@ -1,3 +1,11 @@
+## [1.6.2] - 2026-12-27
+
+fix(logging): client console logger and deployment pino alias normalization
+
+- Client frontend now uses a console logger (`apps/client/src/utils/consoleLoggerUtils.ts`, `IConsoleLogger`, `TConsoleMethod`, config panel import and tests) instead of pino, while the client backend (`instrumentation.ts`, `loggerUtils.ts`) keeps pino
+- `scripts/deployment.mts` adds `normalizeClientExternals(stagingDirectory)` to normalize Next/Turbopack external module alias links (such as `pino-28069d5257187539` -> `pino`) during deployment, fixing `Cannot find module 'pino-28069d5257187539'` after install
+- Bump production CLI template version to `1.6.2` (plugin SDK stays `1.0.5`)
+
 ## [1.6.1] - 2026-12-26
 
 fix(deploy): production deployment packaging and version metadata
