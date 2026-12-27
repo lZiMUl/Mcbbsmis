@@ -18,7 +18,7 @@ feat(app): startup hardening, config panel reliability and cleanup
 - `MinecraftService` no longer mutates `this.player` after the first send; the effective player name (`.`-prefixed for geyser+floodgate Bedrock players) is derived once at construction and used consistently for command targets, `§`→`&` conversion and sender identity matching
 - Plugin interceptors accept an optional numeric priority (higher first, stable ties); thenable/async interceptor results are ignored with a warning and their rejections are caught; `sendDanmaku` passes the owner, rejects unknown/unregistered owners, enforces a per-owner rate limit (5 sends / 10 s) and drops re-entrant danmaku sends with a warning
 - Extract client config and callback types to match the TypeScript extraction rules: `IBilibiliConfig`/`IXboxConfig`, `TTranslate`/`TUpdateConfig`/`TPadNumber`, `IErrorResponse` and typed card props, and remove inline literal assertions in `configPanel.tsx` and `loggerUtils.ts`
-- Add and export `IPluginRuntimeContext` (extends `IPluginContext` with `command: IPluginCommandRegistry`) in the plugin SDK; `Command.register`/`unregister` and `TPluginHook` use it instead of `Reflect.get` and type casts, a missing registry throws a clear error, and the server `TPluginHook`/`ILoadedPlugin.context` use the same typed context
+- Type the plugin runtime context explicitly: `IPluginContext` extends the base `IPluginRuntimeContext` and declares `command: IPluginCommandRegistry`; `Command.register`/`unregister` and `TPluginHook` receive `IPluginContext` instead of `Reflect.get` and type casts, a missing registry throws a clear error, and the server mirrors the same typed context
 
 ## [1.5.5] - 2026-12-24
 
