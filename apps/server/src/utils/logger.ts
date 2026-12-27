@@ -1,7 +1,9 @@
+import { writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
 import pino, { DestinationStream, Logger, LoggerOptions } from 'pino';
+import { prettyFactory } from 'pino-pretty';
 
 import {
   createRotatingFileDestination,
@@ -100,14 +102,28 @@ function createLogger(): Logger {
     });
   }
 
-  const consoleDestination: DestinationStream = pino.transport({
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      ignore: 'pid,hostname',
-      translateTime: 'SYS:standard'
+  const formatConsoleLine: (line: string) => string = prettyFactory({
+    colorize: true,
+    ignore: 'pid,hostname',
+    translateTime: 'SYS:standard'
+  });
+
+  // Write console logs synchronously so output emitted before an interactive
+  // prompt is fully rendered before the prompt appears.
+  const consoleDestination: DestinationStream = {
+    write(line: string): void {
+      let formatted: string;
+      try {
+        formatted = formatConsoleLine(line);
+      } catch {
+        formatted = line;
+      }
+      writeSync(
+        process.stdout.fd,
+        formatted.endsWith('\n') ? formatted : `${formatted}\n`
+      );
     }
-  }) as unknown as DestinationStream;
+  };
 
   // Async (sync: false) file writes keep high-frequency logs off the event loop.
   const fileDestination: IRotatingFileDestination =

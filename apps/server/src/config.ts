@@ -162,7 +162,7 @@ class Config {
       );
       if (!Config.CONFIG_CONTENT) {
         Config.backupCorruptConfig(profilePath);
-        InitUtils(true);
+        void InitUtils(true);
         try {
           Config.CONFIG_CONTENT = Config.parseConfigContent();
         } catch (retryError: unknown) {

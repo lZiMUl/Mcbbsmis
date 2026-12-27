@@ -29,9 +29,7 @@ function startShutdown(reason: string, exitCode: number): void {
     .shutdown(reason, exitCode)
     .catch((error: unknown): void => {
       LOGGER.error(
-        formatMessage(Config.LANGUAGE.translate('110'), [
-          describeReason(error)
-        ])
+        formatMessage(Config.LANGUAGE.translate('110'), [describeReason(error)])
       );
       process.exit(exitCode);
     });
@@ -92,27 +90,34 @@ function registerProcessHandlers(): void {
   process.on('uncaughtException', handleUncaughtException);
 }
 
+async function reloadPlugins(): Promise<void> {
+  try {
+    await PluginLoaderService.getInstance().reload();
+  } catch (error: unknown) {
+    const message: string = Config.LANGUAGE.translate('42').replace(
+      '%s',
+      getErrorMessage(error)
+    );
+    LOGGER.error(message);
+  }
+}
+
+async function start(): Promise<void> {
+  await LogoUtils(`${Config.APP_NAME}`, 50, 50);
+  LOGGER.info(Config.LANGUAGE.translate('0'));
+  LOGGER.info(Config.LANGUAGE.translate('3'));
+  await UpdateUtils();
+  LOGGER.info(Config.LANGUAGE.translate('8'));
+  const started: boolean = await InitUtils();
+  if (!started) {
+    return;
+  }
+  await reloadPlugins();
+}
+
 registerShutdownSteps();
 registerProcessHandlers();
 
-LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
-  LOGGER.info(Config.LANGUAGE.translate('0'));
-  LOGGER.info(Config.LANGUAGE.translate('3'));
-
-  LOGGER.info(Config.LANGUAGE.translate('8'));
-  InitUtils();
-  void PluginLoaderService.getInstance()
-    .reload()
-    .catch((error: unknown): void => {
-      const message: string = Config.LANGUAGE.translate('42').replace(
-        '%s',
-        getErrorMessage(error)
-      );
-      LOGGER.error(message);
-    });
-  // Update check runs in the background so a slow update server never blocks startup.
-  // UpdateUtils catches all errors internally and logs them via LOGGER.
-  void UpdateUtils();
-});
+void start().catch(handleUnhandledRejection);
 
 export default App;

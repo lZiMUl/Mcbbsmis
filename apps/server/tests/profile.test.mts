@@ -190,6 +190,14 @@ describe('ProfileUtils', (): void => {
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
 
+  it('resolves true after continuing and false after exiting', async (): Promise<void> => {
+    mocks.select.mockResolvedValueOnce(EMenu.CONTINUE);
+    await expect(ProfileUtils()).resolves.toBe(true);
+
+    mocks.select.mockResolvedValueOnce(EMenu.EXIT);
+    await expect(ProfileUtils()).resolves.toBe(false);
+  });
+
   it('exits from the main menu', async (): Promise<void> => {
     mocks.select.mockResolvedValueOnce(EMenu.EXIT);
 

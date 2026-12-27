@@ -260,6 +260,20 @@ describe('InitUtils', (): void => {
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
 
+  it('resolves true only when the profile menu starts the app', async (): Promise<void> => {
+    writeProfilesFile();
+    mkdirSync(mocks.profilesDir, { recursive: true });
+    const profileFile: string = join(mocks.profilesDir, 'last-uuid.toml');
+    writeFileSync(profileFile, 'host = "0.0.0.0"', 'utf-8');
+    createManager(profileFile);
+
+    mocks.profile.mockResolvedValueOnce(true);
+    await expect(InitUtils()).resolves.toBe(true);
+
+    mocks.profile.mockResolvedValueOnce(false);
+    await expect(InitUtils()).resolves.toBe(false);
+  });
+
   it('opens the profile menu when the profile exists', (): void => {
     process.argv = ['node', 'vitest', '-c'];
     writeProfilesFile();

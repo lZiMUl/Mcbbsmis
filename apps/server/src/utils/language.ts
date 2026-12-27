@@ -43,7 +43,7 @@ class LanguageConfig {
     V extends keyof IGlobalConfig[T]
   >(root: T, key: V): IGlobalConfig[T][V] {
     if (!existsSync(LanguageConfig.CONFIG_FILE_PATH)) {
-      InitUtils();
+      void InitUtils();
     }
 
     const CONFIG_CONTENT: IGlobalConfig = parse(
