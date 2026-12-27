@@ -1,0 +1,20 @@
+{
+  "extends": "@lzimul/mcbbsmis-typescript-config/library.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "types": ["node"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "composite": false,
+    "incremental": false,
+    "declaration": false,
+    "declarationMap": false,
+    "paths": {
+      "@lzimul/mcbbsmis-plugin-sdk": ["./src/index.ts"]
+    }
+  },
+  "include": ["./example/**/*.ts"],
+  "exclude": ["node_modules", "build", "lib", "tests", "src"]
+}

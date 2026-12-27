@@ -7,7 +7,24 @@ const mocks = vi.hoisted(() => {
   return {
     hideUserJoin,
     debounce,
-    translate: vi.fn((key: string): string => `translate:${key}`),
+    translate: vi.fn((key: string): string => {
+      if (key === '159') {
+        return 'Failed to handle live event %s';
+      }
+      if (key === '160') {
+        return 'Ignoring invalid live event %s';
+      }
+      if (key === '166') {
+        return '[%s]: %s';
+      }
+      if (key === '167') {
+        return '[%s%s]: %s';
+      }
+      if (key === '168') {
+        return '[%s]: %s %s * %s';
+      }
+      return `translate:${key}`;
+    }),
     getNameByCode: vi.fn((code: string): string => `emoji:${code}`),
     info: vi.fn(),
     error: vi.fn(),
@@ -292,5 +309,50 @@ describe('registerLiveEventHandlers', (): void => {
         medalName: ''
       });
     }).not.toThrow();
+  });
+
+  it('ignores malformed live event payloads and logs warnings', (): void => {
+    vi.clearAllMocks();
+    setup({ resourcePack: true });
+
+    const invalidPayloadsByEvent: Record<string, unknown[]> = {
+      [ELiveEvent.USER_JOIN]: [void 0, null, 'bad', {}, { uname: 123 }],
+      [ELiveEvent.USER_FOLLOW]: [void 0, null, {}, { uname: 123 }],
+      [ELiveEvent.USER_SHARE]: [void 0, null, {}, { uname: 123 }],
+      [ELiveEvent.VIEW_COUNT]: [void 0, null, {}, { num: 'many' }],
+      [ELiveEvent.ONLINE_COUNT]: [void 0, null, {}, { count: null }],
+      [ELiveEvent.USER_LIKE]: [void 0, null, {}, { uname: 123 }],
+      [ELiveEvent.SEND_DANMAKU]: [
+        void 0,
+        null,
+        {},
+        { uname: 'alice', danmu: 42, medalStatus: false },
+        { uname: 'alice', danmu: 'hi', medalStatus: 'yes' }
+      ],
+      [ELiveEvent.SEND_GIFT]: [
+        void 0,
+        null,
+        {},
+        { uname: 'alice', action: 1, giftName: 'x', num: 2 }
+      ]
+    };
+
+    for (const [event, payloads] of Object.entries(invalidPayloadsByEvent)) {
+      for (const payload of payloads) {
+        expect((): void => {
+          handler(event)(payload);
+        }).not.toThrow();
+      }
+    }
+
+    expect(tickerService.setData).not.toHaveBeenCalled();
+    expect(minecraft.sendMessage).not.toHaveBeenCalled();
+    expect(biliBiliService.giftDebounce).not.toHaveBeenCalled();
+    expect(mocks.hideUserJoin).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalled();
+    expect(mocks.warn.mock.calls[0][0]).toContain(
+      'Ignoring invalid live event'
+    );
+    expect(mocks.error).not.toHaveBeenCalled();
   });
 });

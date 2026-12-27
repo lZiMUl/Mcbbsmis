@@ -134,7 +134,7 @@ const createContext = (
     },
     configs: {},
     command: registry
-  } as unknown as IPluginContext;
+  };
   return { context, registry };
 };
 
@@ -202,5 +202,18 @@ describe('Command', (): void => {
     expect(first.registry.unregisterCalls).toEqual(['hello']);
     expect(command.unregister(first.context)).toBe(false);
     expect(first.registry.unregisterCalls).toEqual(['hello']);
+  });
+
+  it('rejects a context without a command registry', (): void => {
+    const { context } = createContext('plugin-a');
+    const brokenContext: IPluginContext = {
+      ...context,
+      command: void 0
+    } as unknown as IPluginContext;
+    const command: Command = new Command('hello');
+
+    expect(() => command.register(brokenContext)).toThrow(
+      'Command requires a plugin context with a command registry.'
+    );
   });
 });

@@ -6,7 +6,7 @@ import { ELanguage } from '../enums/ELanguage';
 import ProfileUtils, { CreateProfileUnit } from './profile';
 import ProfileManager from './profileManager';
 
-function InitUtils(force: boolean = false): void {
+async function InitUtils(force: boolean = false): Promise<boolean> {
   if (!existsSync(Config.CONFIG_ROOT_PATH)) {
     mkdirSync(Config.CONFIG_ROOT_PATH, { recursive: true });
   }
@@ -21,7 +21,7 @@ function InitUtils(force: boolean = false): void {
   }
 
   if (force) {
-    LOGGER.info(Config.LANGUAGE.translate('#2'));
+    LOGGER.info(Config.LANGUAGE.translate('2'));
     BaseUtils.saveFile(
       Config.getProfilePath,
       BaseUtils.formatConfigurationTemplate({
@@ -38,6 +38,7 @@ function InitUtils(force: boolean = false): void {
         danmaku: true,
         gift: true,
         roomid: 9329583,
+        userid: 0,
         username_bili: 'lZiMUl',
         username_xbox: 'lZiMUl',
         resourcePack: false,
@@ -45,14 +46,14 @@ function InitUtils(force: boolean = false): void {
         floodgate: false
       })
     );
-    return;
+    return false;
   }
 
   const profilesExists: boolean = existsSync(Config.PROFILES_FILE_PATH);
 
   if (!profilesExists) {
-    void CreateProfileUnit();
-    return;
+    await CreateProfileUnit();
+    return false;
   }
 
   const profileManager: ProfileManager = ProfileManager.create();
@@ -62,14 +63,14 @@ function InitUtils(force: boolean = false): void {
   );
 
   if (!profileExists) {
-    LOGGER.warn(Config.LANGUAGE.translate('#1'));
-    LOGGER.info(Config.LANGUAGE.translate('#2'));
+    LOGGER.warn(Config.LANGUAGE.translate('1'));
+    LOGGER.info(Config.LANGUAGE.translate('2'));
     profileManager.delete();
-    void CreateProfileUnit();
-    return;
+    await CreateProfileUnit();
+    return false;
   }
 
-  ProfileUtils();
+  return await ProfileUtils();
 }
 
 export default InitUtils;

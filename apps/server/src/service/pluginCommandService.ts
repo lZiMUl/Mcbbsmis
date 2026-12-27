@@ -1,3 +1,4 @@
+import Config from '../config';
 import type { IParsedCommandContent } from '../interfaces/IParsedCommandContent';
 import type { IPluginCommand } from '../interfaces/IPluginCommand';
 import type { IPluginCommandDefinition } from '../interfaces/IPluginCommandDefinition';
@@ -7,6 +8,7 @@ import type { IPluginCommandOwnerMetadata } from '../interfaces/IPluginCommandOw
 import type { IPluginCommandRegistry } from '../interfaces/IPluginCommandRegistry';
 import type { IRegisteredCommand } from '../interfaces/IRegisteredCommand';
 import type { TPluginCommandHandler } from '../types/TPluginCommandHandler';
+import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import { PluginCommandBuilder } from './plugin/pluginCommandBuilder';
 import {
@@ -68,7 +70,7 @@ class PluginCommandService {
     const key: string = trimmedName.toLowerCase();
     if (RESERVED_NAMES.includes(key)) {
       throw new Error(
-        `Plugin "${normalizedOwner}" cannot register reserved command name "${trimmedName}". Reserved command names: help, send, config, keyword, plugin.`
+        `Plugin "${normalizedOwner}" cannot register reserved command name "${trimmedName}". Reserved command names: help, send, config, keyword, plugin (aliases: h, s, c, k, p).`
       );
     }
     if (this.commands.has(key)) {
@@ -206,7 +208,10 @@ class PluginCommandService {
       await handler(invocation);
     } catch (error: unknown) {
       LOGGER.warn(
-        `[plugin-command] ${definition.name} failed: ${getErrorMessage(error)}`
+        formatMessage(Config.LANGUAGE.translate('127'), [
+          definition.name,
+          getErrorMessage(error)
+        ])
       );
     }
     return true;

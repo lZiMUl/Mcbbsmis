@@ -1,7 +1,9 @@
 import type { IConfig } from './IConfig';
+import type { TTranslate } from '../types/TTranslate';
+import type { TUpdateConfig } from '../types/TUpdateConfig';
 
 export interface IBilibiliProfileCardProps {
   config: IConfig | null;
-  translate: (key: string) => string;
-  onUpdateConfig: (patch: Partial<IConfig>) => void;
+  translate: TTranslate;
+  onUpdateConfig: TUpdateConfig;
 }

@@ -11,8 +11,33 @@ import type { TUserJoin } from '../../types/TUserJoin';
 import type { TUserLike } from '../../types/TUserLike';
 import type { TUserShare } from '../../types/TUserShare';
 import BaseUnit from '../../utils/base';
+import { formatMessage } from '../../utils/formatMessage';
 import { LOGGER } from '../../utils/logger';
 import { minecraftTemplate } from '../../utils/minecraftColor';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function safeHandler(
+  eventName: string,
+  handler: (payload: unknown) => void
+): (payload: unknown) => void {
+  return (payload: unknown): void => {
+    try {
+      handler(payload);
+    } catch (error: unknown) {
+      LOGGER.warn(
+        { err: error },
+        formatMessage(Config.LANGUAGE.translate('159'), [eventName])
+      );
+    }
+  };
+}
 
 export function registerLiveEventHandlers(context: ILiveEventContext): void {
   const {
@@ -33,17 +58,40 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
 
   biliBiliService.addService<TUserJoin>(
     ELiveEvent.USER_JOIN,
-    ({ uname }: TUserJoin): void => {
-      LOGGER.info(`${messages.join.replace('%s', `[${uname}]`)}`);
+    safeHandler(ELiveEvent.USER_JOIN, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.USER_JOIN
+          ])
+        );
+        return;
+      }
+      const { uname } = payload;
+      LOGGER.info(messages.join.replace('%s', `[${uname}]`));
       tickerService.setData(ELiveEvent.USER_JOIN, uname);
       hideUserJoin(null);
-    },
+    }),
     status.join
   );
   biliBiliService.addService<TUserFollow>(
     ELiveEvent.USER_FOLLOW,
-    ({ uname }: TUserFollow): void => {
-      LOGGER.info(`[${uname}]: ${messages.follow}`);
+    safeHandler(ELiveEvent.USER_FOLLOW, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.USER_FOLLOW
+          ])
+        );
+        return;
+      }
+      const { uname } = payload;
+      LOGGER.info(
+        formatMessage(Config.LANGUAGE.translate('166'), [
+          uname,
+          messages.follow
+        ])
+      );
       getMinecraft()?.sendMessage(
         minecraftTemplate(
           `%cFollow %c[%c${uname}%c]%c: §g${messages.follow}`,
@@ -54,13 +102,27 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.LIGHT_PURPLE
         )
       );
-    },
+    }),
     status.follow
   );
   biliBiliService.addService<TUserShare>(
     ELiveEvent.USER_SHARE,
-    ({ uname }: TUserShare): void => {
-      LOGGER.info(`[${uname}]: ${messages.share}`);
+    safeHandler(ELiveEvent.USER_SHARE, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.USER_SHARE
+          ])
+        );
+        return;
+      }
+      const { uname } = payload;
+      LOGGER.info(
+        formatMessage(Config.LANGUAGE.translate('166'), [
+          uname,
+          messages.share
+        ])
+      );
       getMinecraft()?.sendMessage(
         minecraftTemplate(
           `%cShare %c[%c${uname}%c]%c: §v${messages.share}`,
@@ -71,28 +133,55 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.LIGHT_PURPLE
         )
       );
-    },
+    }),
     status.share
   );
   biliBiliService.addService<IViewCount>(
     ELiveEvent.VIEW_COUNT,
-    ({ num }: IViewCount): void => {
-      tickerService.setData(ELiveEvent.VIEW_COUNT, num);
-    },
+    safeHandler(ELiveEvent.VIEW_COUNT, (payload: unknown): void => {
+      if (!isRecord(payload) || typeof payload.num !== 'number') {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.VIEW_COUNT
+          ])
+        );
+        return;
+      }
+      tickerService.setData(ELiveEvent.VIEW_COUNT, payload.num);
+    }),
     status.view
   );
   biliBiliService.addService<IOnlineCount>(
     ELiveEvent.ONLINE_COUNT,
-    ({ count }: IOnlineCount): void => {
-      tickerService.setData(ELiveEvent.ONLINE_COUNT, count);
-    },
+    safeHandler(ELiveEvent.ONLINE_COUNT, (payload: unknown): void => {
+      if (!isRecord(payload) || typeof payload.count !== 'number') {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.ONLINE_COUNT
+          ])
+        );
+        return;
+      }
+      tickerService.setData(ELiveEvent.ONLINE_COUNT, payload.count);
+    }),
     status.online
   );
 
   biliBiliService.addService<TUserLike>(
     ELiveEvent.USER_LIKE,
-    ({ uname }: TUserLike): void => {
-      LOGGER.info(`[${uname}]: ${messages.like}`);
+    safeHandler(ELiveEvent.USER_LIKE, (payload: unknown): void => {
+      if (!isRecord(payload) || !isString(payload.uname)) {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.USER_LIKE
+          ])
+        );
+        return;
+      }
+      const { uname } = payload;
+      LOGGER.info(
+        formatMessage(Config.LANGUAGE.translate('166'), [uname, messages.like])
+      );
       getMinecraft()?.sendMessage(
         minecraftTemplate(
           `%cLike %c[%c${uname}%c]%c: %c${messages.like}`,
@@ -104,27 +193,42 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.DARK_PURPLE
         )
       );
-    },
+    }),
     status.like
   );
 
   biliBiliService.addService<ISendDanmaku>(
     ELiveEvent.SEND_DANMAKU,
-    ({
-      uname,
-      danmu,
-      medalStatus,
-      medalLevel,
-      medalName
-    }: ISendDanmaku): void => {
+    safeHandler(ELiveEvent.SEND_DANMAKU, (payload: unknown): void => {
+      if (
+        !isRecord(payload) ||
+        !isString(payload.uname) ||
+        !isString(payload.danmu) ||
+        typeof payload.medalStatus !== 'boolean'
+      ) {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.SEND_DANMAKU
+          ])
+        );
+        return;
+      }
+      const { uname, danmu, medalStatus, medalLevel, medalName } = payload;
+      const safeMedalLevel: number =
+        typeof medalLevel === 'number' ? medalLevel : 0;
+      const safeMedalName: string = isString(medalName) ? medalName : '';
       const medal: string = medalStatus
         ? minecraftTemplate(
-            `%c(${medalName} ${medalLevel}) `,
+            `%c(${safeMedalName} ${safeMedalLevel}) `,
             EMinecraftColor.GOLD
           )
         : '';
       LOGGER.info(
-        `[${medal.replace(EMinecraftColor.GOLD, '')}${uname}]: ${danmu}`
+        formatMessage(Config.LANGUAGE.translate('167'), [
+          medal.replace(EMinecraftColor.GOLD, ''),
+          uname,
+          danmu
+        ])
       );
 
       getMinecraft()?.sendMessage(
@@ -144,15 +248,37 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           EMinecraftColor.AQUA
         )
       );
-    },
+    }),
     status.danmaku
   );
   biliBiliService.addService<ISendGift>(
     ELiveEvent.SEND_GIFT,
-    ({ uname, action, giftName, num }: ISendGift): void => {
+    safeHandler(ELiveEvent.SEND_GIFT, (payload: unknown): void => {
+      if (
+        !isRecord(payload) ||
+        !isString(payload.uname) ||
+        !isString(payload.action) ||
+        !isString(payload.giftName) ||
+        typeof payload.num !== 'number'
+      ) {
+        LOGGER.warn(
+          formatMessage(Config.LANGUAGE.translate('160'), [
+            ELiveEvent.SEND_GIFT
+          ])
+        );
+        return;
+      }
+      const { uname, action, giftName, num } = payload;
       biliBiliService.giftDebounce(
         ({ uname, action, giftName, num }: ISendGift): void => {
-          LOGGER.info(`[${uname}]: ${action} ${giftName} * ${num}`);
+          LOGGER.info(
+            formatMessage(Config.LANGUAGE.translate('168'), [
+              uname,
+              action,
+              giftName,
+              num
+            ])
+          );
           getMinecraft()?.sendMessage(
             minecraftTemplate(
               `%cGift %c[%c${uname}%c]%c: %c${action} %c${giftName} %c* %c${num}`,
@@ -170,7 +296,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         },
         { uname, action, giftName, num }
       );
-    },
+    }),
     status.gift
   );
 }

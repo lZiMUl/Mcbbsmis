@@ -1,21 +1,38 @@
-import i18next from 'i18next';
-import type { i18n, InitOptions } from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import type { II18nUtils } from '../interfaces/II18nUtils';
+import type { TLocale } from '../types/TLocale';
 
 const DEFAULT_LANGUAGE: string = 'en_US';
 
-const I18N_OPTIONS: InitOptions = {
-  lng: DEFAULT_LANGUAGE,
-  fallbackLng: DEFAULT_LANGUAGE,
-  resources: {},
-  keySeparator: false,
-  nsSeparator: false,
-  interpolation: { escapeValue: false },
-  initAsync: false,
-  react: { useSuspense: false }
+let currentLanguage: string = DEFAULT_LANGUAGE;
+let activeMessages: Record<string, string> = {};
+
+function translate(key: string): string {
+  const active: string | undefined = activeMessages[key];
+  if (typeof active === 'string') {
+    return active;
+  }
+  return key;
+}
+
+function applyLanguage(language: string, messages: TLocale): void {
+  const nextMessages: Record<string, string> = {};
+  for (const [key, value] of Object.entries(messages)) {
+    if (typeof value === 'string' && value !== key) {
+      nextMessages[key] = value;
+    }
+  }
+  currentLanguage = language;
+  activeMessages = nextMessages;
+}
+
+function getLanguage(): string {
+  return currentLanguage;
+}
+
+const I18nUtils: II18nUtils = {
+  translate,
+  applyLanguage,
+  getLanguage
 };
 
-const i18nInstance: i18n = i18next.createInstance();
-void i18nInstance.use(initReactI18next).init(I18N_OPTIONS);
-
-export default i18nInstance;
+export default I18nUtils;

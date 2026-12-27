@@ -1,6 +1,6 @@
+import type { IBuvidResponseData } from './IBuvidResponseData';
+
 export interface IBuvidResponse {
   code: number;
-  data: {
-    buvid: string;
-  };
+  data: IBuvidResponseData;
 }

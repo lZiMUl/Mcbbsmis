@@ -1,33 +1,13 @@
-import { ELanguage } from '../enums/ELanguage';
+import type { IGlobalConfigBilibili } from './IGlobalConfigBilibili';
+import type { IGlobalConfigCrossPlatform } from './IGlobalConfigCrossPlatform';
+import type { IGlobalConfigGlobal } from './IGlobalConfigGlobal';
+import type { IGlobalConfigOptions } from './IGlobalConfigOptions';
+import type { IGlobalConfigXbox } from './IGlobalConfigXbox';
 
 export interface IGlobalConfig {
-  global: {
-    host: string;
-    port: number;
-    language: ELanguage;
-    identifier: string;
-  };
-  options: {
-    join: boolean;
-    follow: boolean;
-    share: boolean;
-    view: boolean;
-    online: boolean;
-    like: boolean;
-    danmaku: boolean;
-    gift: boolean;
-  };
-  bilibili: {
-    roomid: number;
-    userid: number;
-    username: string;
-  };
-  xbox: {
-    username: string;
-    resourcePack: boolean;
-  };
-  crossPlatform: {
-    geyser: boolean;
-    floodgate: boolean;
-  };
+  global: IGlobalConfigGlobal;
+  options: IGlobalConfigOptions;
+  bilibili: IGlobalConfigBilibili;
+  xbox: IGlobalConfigXbox;
+  crossPlatform: IGlobalConfigCrossPlatform;
 }

@@ -1,13 +1,12 @@
-import { name, version } from '../../../package.json';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
 
 import { parse } from 'toml';
 
+import type { IExitMessage } from './interfaces/IExitMessage';
 import type { IGlobalConfig } from './interfaces/IGlobalConfig';
 import type { INetworkUrl } from './interfaces/INetworkUrl';
 
-import BaseUtils from './utils/base';
 import InitUtils from './utils/init';
 import LanguageUtils from './utils/language';
 import {
@@ -18,27 +17,38 @@ import {
 import ProfileManagerUtils from './utils/profileManager';
 import EmojiUtils from './utils/emoji';
 import { LOGGER } from './utils/logger';
+import { formatMessage } from './utils/formatMessage';
+
+const templatePackage: { name: string; version: string } = JSON.parse(
+  readFileSync(
+    resolve(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      'templates',
+      'productions',
+      'cli',
+      'package.json'
+    ),
+    { encoding: 'utf-8', flag: 'r' }
+  )
+) as { name: string; version: string };
 
 class Config {
   // App Config
-  public static readonly APP_NAME: string = name
+  public static readonly APP_NAME: string = templatePackage.name
     .split('')
     .map((item: string, index: number): string =>
       !index ? item.toUpperCase() : item.toLowerCase()
     )
     .join('');
-  public static readonly APP_VERSION: string = version;
+  public static readonly APP_VERSION: string = templatePackage.version;
   public static readonly APP_UUID: string =
     '9f7eb9ce-6a2a-4267-8923-494fd42ded83';
-  public static readonly STARTUP_TIMESTAMP: string =
-    BaseUtils.getCurrentTimestamp();
 
   // Path Config
   public static readonly ROOT_PATH: string = resolve('.');
-  public static readonly PROJECT_ROOT_PATH: string = resolve(
-    __dirname,
-    '../../..'
-  );
   public static readonly USER_HOME_PATH: string = SHARED_USER_HOME_PATH;
   public static readonly CONFIG_ROOT_PATH: string = SHARED_CONFIG_ROOT_PATH;
   public static readonly PROFILES_FILE_PATH: string = join(
@@ -89,7 +99,7 @@ class Config {
   );
 
   static readonly ProfileManager: ProfileManagerUtils =
-    ProfileManagerUtils.create(Config.PROFILES_FILE_PATH);
+    ProfileManagerUtils.create(Config.PROFILES_DIR_PATH);
 
   public static readonly NETWORK_URL: INetworkUrl = {
     BaseUrl: 'https://projects.lzimul.com',
@@ -103,10 +113,7 @@ class Config {
   );
 
   public static CONFIG_CONTENT: IGlobalConfig;
-  private static readonly EXIT_MESSAGE: Readonly<{
-    AUTO_EXIT: string;
-    FORCE_EXIT: string;
-  }> = {
+  private static readonly EXIT_MESSAGE: Readonly<IExitMessage> = {
     AUTO_EXIT: 'The program will exit automatically in 2 seconds...\n',
     FORCE_EXIT: 'Project was forcibly stopped by the user.'
   } as const;
@@ -119,27 +126,53 @@ class Config {
     );
   }
 
+  private static parseConfigContent(): IGlobalConfig {
+    const content: Partial<IGlobalConfig> = parse(
+      readFileSync(Config.getProfilePath, {
+        encoding: 'utf-8',
+        flag: 'r'
+      })
+    ) as Partial<IGlobalConfig>;
+    if (content.bilibili && content.bilibili.userid === void 0) {
+      content.bilibili.userid = 0;
+    }
+    return content as IGlobalConfig;
+  }
+
+  private static backupCorruptConfig(profilePath: string): string | null {
+    if (!existsSync(profilePath)) {
+      return null;
+    }
+    const timestamp: string = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupPath: string = `${profilePath}.${timestamp}.bak`;
+    writeFileSync(backupPath, readFileSync(profilePath), { flag: 'wx' });
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('109'), [backupPath]));
+    return backupPath;
+  }
+
   public static reload(): void {
+    const profilePath: string = Config.getProfilePath;
     try {
-      Config.CONFIG_CONTENT = parse(
-        readFileSync(Config.getProfilePath, {
-          encoding: 'utf-8',
-          flag: 'r'
-        })
+      Config.CONFIG_CONTENT = Config.parseConfigContent();
+    } catch (error: unknown) {
+      const message: string =
+        error instanceof Error ? error.message : String(error);
+      LOGGER.error(
+        `${Config.LANGUAGE.translate('7')}: ${message} (${profilePath})`
       );
-    } catch {
-      LOGGER.error(Config.LANGUAGE.translate('#7'));
       if (!Config.CONFIG_CONTENT) {
-        InitUtils(true);
+        Config.backupCorruptConfig(profilePath);
+        void InitUtils(true);
         try {
-          Config.CONFIG_CONTENT = parse(
-            readFileSync(Config.getProfilePath, {
-              encoding: 'utf-8',
-              flag: 'r'
-            })
+          Config.CONFIG_CONTENT = Config.parseConfigContent();
+        } catch (retryError: unknown) {
+          const retryMessage: string =
+            retryError instanceof Error
+              ? retryError.message
+              : String(retryError);
+          LOGGER.error(
+            `${Config.LANGUAGE.translate('7')}: ${retryMessage} (${profilePath})`
           );
-        } catch {
-          LOGGER.error(Config.LANGUAGE.translate('#7'));
         }
       }
       return;
@@ -148,7 +181,7 @@ class Config {
     try {
       Config.LANGUAGE.reload();
     } catch {
-      LOGGER.error(Config.LANGUAGE.translate('#7'));
+      LOGGER.error(Config.LANGUAGE.translate('7'));
     }
   }
 
@@ -167,11 +200,11 @@ class Config {
         );
       }
       LOGGER.debug(
-        `${Config.LANGUAGE.translate('#6')}: [${root} -> ${key as string}] => ${data}`
+        `${Config.LANGUAGE.translate('6')}: [${root} -> ${key as string}] => ${data}`
       );
       return data;
     } catch (error: unknown) {
-      LOGGER.error(Config.LANGUAGE.translate('#7'));
+      LOGGER.error(Config.LANGUAGE.translate('7'));
       throw error;
     }
   }

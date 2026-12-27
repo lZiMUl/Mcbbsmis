@@ -7,6 +7,8 @@ import GlobalSettingsCard from '../src/components/configuration/globalSettingsCa
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IGlobalSettingsCardProps } from '../src/interfaces/IGlobalSettingsCardProps';
 import type { ILanguage } from '../src/interfaces/ILanguage';
+import type { TTranslate } from '../src/types/TTranslate';
+import type { TUpdateConfig } from '../src/types/TUpdateConfig';
 
 type TTestElement = ReactElement<{
   children?: ReactNode;
@@ -46,7 +48,7 @@ function findByName(node: ReactNode, name: string): TTestElement {
       element.props.name === name
   );
   const element: TTestElement | undefined = elements.at(0);
-  if (element === undefined) {
+  if (element === void 0) {
     throw new Error(`Field not found: ${name}`);
   }
   return element;
@@ -58,7 +60,7 @@ function findById(node: ReactNode, id: string): TTestElement {
     (element: TTestElement): boolean => element.props.id === id
   );
   const element: TTestElement | undefined = elements.at(0);
-  if (element === undefined) {
+  if (element === void 0) {
     throw new Error(`Element not found: ${id}`);
   }
   return element;
@@ -85,6 +87,7 @@ function createConfig(): IConfig {
     },
     bilibili: {
       roomid: 12345,
+      userid: 0,
       username: 'alice'
     },
     xbox: {
@@ -93,14 +96,14 @@ function createConfig(): IConfig {
   };
 }
 
-function createTranslate(): (key: string) => string {
+function createTranslate(): TTranslate {
   return vi.fn((key: string): string => `[${key}]`);
 }
 
 describe('GlobalSettingsCard', (): void => {
   it('should render empty fields with loading language option when config is null', (): void => {
-    const translate: (key: string) => string = createTranslate();
-    const onUpdateConfig = vi.fn<(patch: Partial<IConfig>) => void>();
+    const translate: TTranslate = createTranslate();
+    const onUpdateConfig = vi.fn<TUpdateConfig>();
     const props: IGlobalSettingsCardProps = {
       config: null,
       languages: [],
@@ -179,7 +182,7 @@ describe('GlobalSettingsCard', (): void => {
       languages: [],
       languageError: true,
       translate: createTranslate(),
-      onUpdateConfig: vi.fn<(patch: Partial<IConfig>) => void>()
+      onUpdateConfig: vi.fn<TUpdateConfig>()
     };
     const tree: ReactNode = GlobalSettingsCard(props);
     const html: string = renderToStaticMarkup(
@@ -209,7 +212,7 @@ describe('GlobalSettingsCard', (): void => {
       languages,
       languageError: false,
       translate: createTranslate(),
-      onUpdateConfig: vi.fn<(patch: Partial<IConfig>) => void>()
+      onUpdateConfig: vi.fn<TUpdateConfig>()
     };
     const tree: ReactNode = GlobalSettingsCard(props);
     const html: string = renderToStaticMarkup(

@@ -24,7 +24,7 @@ vi.mock('../src/config', () => ({
       return join(mocks.root, 'profiles');
     },
     get PROFILES_FILE_PATH(): string {
-      return join(mocks.root, 'profiles.json');
+      throw new Error('ProfileManager must not read Config.PROFILES_FILE_PATH');
     },
     get COOKIES_DIR_PATH(): string {
       return join(mocks.root, 'cookies');

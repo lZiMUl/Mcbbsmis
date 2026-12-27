@@ -70,6 +70,7 @@ describe('router/api/config', (): void => {
       'crossPlatform.geyser': true,
       'crossPlatform.floodgate': false,
       'bilibili.roomid': 123456,
+      'bilibili.userid': 789,
       'bilibili.username': 'bili-user',
       'xbox.username': 'xbox-user'
     };
@@ -102,6 +103,7 @@ describe('router/api/config', (): void => {
       },
       bilibili: {
         roomid: 123456,
+        userid: 789,
         username: 'bili-user'
       },
       xbox: {
@@ -125,6 +127,7 @@ describe('router/api/config', (): void => {
       ['crossPlatform', 'geyser'],
       ['crossPlatform', 'floodgate'],
       ['bilibili', 'roomid'],
+      ['bilibili', 'userid'],
       ['bilibili', 'username'],
       ['xbox', 'username']
     ]);

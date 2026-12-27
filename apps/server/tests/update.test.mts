@@ -37,6 +37,7 @@ vi.mock('../src/config', () => ({
       BaseUrl: 'https://projects.lzimul.com',
       UpdatePath: '/mcbbsmis/api/update_info'
     },
+    APP_VERSION: '1.6.0',
     LANGUAGE: {
       translate: mocks.translate
     }
@@ -68,17 +69,17 @@ describe('UpdateUtils', (): void => {
       method: 'GET',
       timeout: 5000
     });
-    expect(mocks.warn).toHaveBeenCalledWith('T(#4)');
+    expect(mocks.warn).toHaveBeenCalledWith('T(4)');
     expect(mocks.info).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
   });
 
   it('logs info when the remote version is equal to the local version', async (): Promise<void> => {
-    mocks.axios.mockResolvedValueOnce({ data: { version: '1.0.0' } });
+    mocks.axios.mockResolvedValueOnce({ data: { version: '1.6.0' } });
 
     await UpdateUtils();
 
-    expect(mocks.info).toHaveBeenCalledWith('T(#31)');
+    expect(mocks.info).toHaveBeenCalledWith('T(31)');
     expect(mocks.warn).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
   });
@@ -88,17 +89,17 @@ describe('UpdateUtils', (): void => {
 
     await UpdateUtils();
 
-    expect(mocks.info).toHaveBeenCalledWith('T(#31)');
+    expect(mocks.info).toHaveBeenCalledWith('T(31)');
     expect(mocks.warn).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
   });
 
   it('treats a newer prerelease as newer than the local release', async (): Promise<void> => {
-    mocks.axios.mockResolvedValueOnce({ data: { version: '1.0.1-beta.1' } });
+    mocks.axios.mockResolvedValueOnce({ data: { version: '1.6.1-beta.1' } });
 
     await UpdateUtils();
 
-    expect(mocks.warn).toHaveBeenCalledWith('T(#4)');
+    expect(mocks.warn).toHaveBeenCalledWith('T(4)');
     expect(mocks.info).not.toHaveBeenCalled();
   });
 
@@ -107,7 +108,7 @@ describe('UpdateUtils', (): void => {
 
     await UpdateUtils();
 
-    expect(mocks.error).toHaveBeenCalledWith('T(#5)');
+    expect(mocks.error).toHaveBeenCalledWith('T(5)');
     expect(mocks.warn).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
   });
@@ -117,7 +118,7 @@ describe('UpdateUtils', (): void => {
 
     await UpdateUtils();
 
-    expect(mocks.error).toHaveBeenCalledWith('T(#5)');
+    expect(mocks.error).toHaveBeenCalledWith('T(5)');
     expect(mocks.warn).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
   });

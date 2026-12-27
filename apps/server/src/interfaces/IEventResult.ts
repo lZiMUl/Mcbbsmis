@@ -1,8 +1,7 @@
+import type { IEventResultBody } from './IEventResultBody';
+import type { IEventResultHeader } from './IEventResultHeader';
+
 export interface IEventResult {
-  body: { message: string; sender: string; type: 'chat' };
-  header: {
-    eventName: 'PlayerMessage';
-    messagePurpose: 'event';
-    version: number;
-  };
+  body: IEventResultBody;
+  header: IEventResultHeader;
 }

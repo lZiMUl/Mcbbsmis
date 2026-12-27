@@ -1,13 +1,15 @@
 import pino from 'pino';
 import type { DestinationStream, Logger, LoggerOptions } from 'pino';
 
+import type { TPadNumber } from '../types/TPadNumber';
+
 const LOG_LEVEL: string =
-  (typeof process !== 'undefined' && process.env.LOG_LEVEL?.trim()) || 'info';
+  (typeof process !== typeof void 0 && process.env.LOG_LEVEL?.trim()) || 'info';
 const IS_TEST_ENVIRONMENT: boolean =
-  typeof process !== 'undefined' && Boolean(process.env.VITEST);
+  typeof process !== typeof void 0 && Boolean(process.env.VITEST);
 
 function formatStartupTimestamp(date: Date): string {
-  const pad: (value: number) => string = (value: number): string =>
+  const pad: TPadNumber = (value: number): string =>
     String(value).padStart(2, '0');
 
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
@@ -54,7 +56,7 @@ const CONSOLE_IGNORED_KEYS: Set<string> = new Set([
 
 function formatTimestamp(timestamp: number): string {
   const date: Date = new Date(timestamp);
-  const pad: (value: number) => string = (value: number): string =>
+  const pad: TPadNumber = (value: number): string =>
     String(value).padStart(2, '0');
 
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
@@ -81,7 +83,7 @@ function formatConsoleLine(line: string): string {
       ? rawMessage
       : rawMessage === null
         ? ''
-        : typeof rawMessage === 'undefined'
+        : typeof rawMessage === typeof void 0
           ? ''
           : JSON.stringify(rawMessage);
   const extraRecord: Record<string, unknown> = Object.fromEntries(
@@ -129,12 +131,12 @@ function createLogger(): Logger {
   }
 
   const getBuiltinModule: typeof process.getBuiltinModule | undefined =
-    typeof process !== 'undefined' &&
+    typeof process !== typeof void 0 &&
     typeof process.getBuiltinModule === 'function'
       ? process.getBuiltinModule
       : void 0;
 
-  if (typeof window !== 'undefined' || getBuiltinModule === void 0) {
+  if (typeof window !== typeof void 0 || getBuiltinModule === void 0) {
     return pino({
       ...LOGGER_OPTIONS,
       browser: {

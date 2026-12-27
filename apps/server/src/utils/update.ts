@@ -1,7 +1,6 @@
 import axios, { AxiosResponse } from 'axios';
 import semver from 'semver';
 
-import { version as localVersion } from '../../package.json';
 import Config from '../config';
 import { LOGGER } from './logger';
 import type { IVersionResult } from '../interfaces/IVersionResult';
@@ -18,13 +17,13 @@ async function UpdateUtils(): Promise<void> {
     );
 
     const { version: remoteVersion }: IVersionResult = data;
-    if (semver.gt(remoteVersion, localVersion)) {
-      LOGGER.warn(Config.LANGUAGE.translate('#4'));
+    if (semver.gt(remoteVersion, Config.APP_VERSION)) {
+      LOGGER.warn(Config.LANGUAGE.translate('4'));
     } else {
-      LOGGER.info(Config.LANGUAGE.translate('#31'));
+      LOGGER.info(Config.LANGUAGE.translate('31'));
     }
   } catch {
-    LOGGER.error(Config.LANGUAGE.translate('#5'));
+    LOGGER.error(Config.LANGUAGE.translate('5'));
   }
 }
 

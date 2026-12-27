@@ -9,7 +9,11 @@ describe('ConfigPanel', (): void => {
     const html: string = renderToStaticMarkup(createElement(ConfigPanel));
 
     expect(html).toContain('Mcbbsmis');
-    expect(html).toContain('action="/api/save"');
+    expect(html).toContain('<form');
+    expect(html).not.toContain('action="/api/save"');
     expect(html).toContain('name="host"');
+    expect(html).toContain('id="save-error"');
+    expect(html).toContain('id="save-configuration"');
+    expect(html).toContain('type="submit"');
   });
 });

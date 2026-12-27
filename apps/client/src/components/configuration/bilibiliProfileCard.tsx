@@ -9,9 +9,7 @@ export default function BilibiliProfileCard({
 }: IBilibiliProfileCardProps): ReactNode {
   return (
     <div className="card">
-      <h2 id="bilibiliProfile">
-        🎬 Bilibili {translate('bilibiliProfile')}
-      </h2>
+      <h2 id="bilibiliProfile">🎬 Bilibili {translate('bilibiliProfile')}</h2>
       <div className="grid-2" id="bilibili-fields">
         <div>
           <label htmlFor="roomid-input" id="bili-roomid">
@@ -26,7 +24,9 @@ export default function BilibiliProfileCard({
             onChange={(event: ChangeEvent<HTMLInputElement>): void =>
               onUpdateConfig({
                 bilibili: {
-                  ...(config ? config.bilibili : { roomid: 0, username: '' }),
+                  ...(config
+                    ? config.bilibili
+                    : { roomid: 0, userid: 0, username: '' }),
                   roomid: Number(event.target.value)
                 }
               })
@@ -42,6 +42,17 @@ export default function BilibiliProfileCard({
             name="userid"
             placeholder="Bilibili user ID"
             type="number"
+            value={config ? config.bilibili.userid : ''}
+            onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+              onUpdateConfig({
+                bilibili: {
+                  ...(config
+                    ? config.bilibili
+                    : { roomid: 0, userid: 0, username: '' }),
+                  userid: Number(event.target.value)
+                }
+              })
+            }
           />
         </div>
         <div>
@@ -57,7 +68,9 @@ export default function BilibiliProfileCard({
             onChange={(event: ChangeEvent<HTMLInputElement>): void =>
               onUpdateConfig({
                 bilibili: {
-                  ...(config ? config.bilibili : { roomid: 0, username: '' }),
+                  ...(config
+                    ? config.bilibili
+                    : { roomid: 0, userid: 0, username: '' }),
                   username: event.target.value
                 }
               })

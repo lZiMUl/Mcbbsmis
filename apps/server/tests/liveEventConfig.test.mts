@@ -27,23 +27,23 @@ describe('liveEventConfig', (): void => {
 
   it('translates every live event message key', (): void => {
     expect(createLiveEventMessages()).toEqual({
-      loading: 'translate:#24',
-      join: 'translate:#27',
-      follow: 'translate:#28',
-      share: 'translate:#29',
-      view: 'translate:#25',
-      online: 'translate:#26',
-      like: 'translate:#30'
+      loading: 'translate:24',
+      join: 'translate:27',
+      follow: 'translate:28',
+      share: 'translate:29',
+      view: 'translate:25',
+      online: 'translate:26',
+      like: 'translate:30'
     });
 
     expect(mocks.translate.mock.calls.map(([key]) => key)).toEqual([
-      '#24',
-      '#27',
-      '#28',
-      '#29',
-      '#25',
-      '#26',
-      '#30'
+      '24',
+      '27',
+      '28',
+      '29',
+      '25',
+      '26',
+      '30'
     ]);
   });
 

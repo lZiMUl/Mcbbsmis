@@ -1,3 +1,39 @@
+## [1.6.0] - 2026-12-26
+
+feat(app): startup hardening, config panel reliability and cleanup
+
+- WebSocket service: accept only a single Minecraft client connection and reject non-local/non-LAN addresses (`isLocalOrLanAddress`, close code `1008`), clearing the client when its socket closes
+- Start the action bar ticker when a Minecraft client connects and stop it on disconnect so it restarts on reconnect
+- Harden `DANMU_MSG` parsing with array/type guards so malformed events do not throw
+- Fail plugin loading with an explicit error when the manifest entry file is missing instead of silently succeeding
+- Wire `bilibili.userid` through the config template (`[bilibili] userid`), the options generator, `GET /api/config` / `POST /api/save` (validated as an integer with a `0` fallback when missing), locale, and add a controlled BiliBili User ID input to the client config panel
+- Config panel: make `/api/locale` failures non-fatal with a built-in English fallback so the page never renders blank; support `?language=<code>` on `/api/locale` and switch language immediately when the language dropdown changes; replace the native form POST with a controlled `onSubmit` that validates inputs client-side and submits a JSON payload via `fetch`, showing a visible error on failure
+- Handle `$send` with `null` content safely without an `as string` cast (skip sending)
+- Profile manager: load faker from `@faker-js/faker`, rename `DataSever` to `DataServer`, and unify the profiles directory root so load and save resolve the same `profiles.json`
+- Add a distinct `#30024` Xbox Username locale key across all seven languages and remove unused locale keys and dead config statics (`STARTUP_TIMESTAMP`, `PROJECT_ROOT_PATH`)
+- Fix Turbo test cache inputs (`vitest.config.mts`) and correct the deployment directory layout documentation
+- Bump production template versions: `templates/productions/cli` to `1.6.0` and `templates/productions/plugin-sdk` to `1.0.5`
+- Reserved plugin command name error now lists the built-in aliases `h`, `s`, `c`, `k`, `p` alongside the long reserved names
+- `MinecraftService` no longer mutates `this.player` after the first send; the effective player name (`.`-prefixed for geyser+floodgate Bedrock players) is derived once at construction and used consistently for command targets, `§`→`&` conversion and sender identity matching
+- Plugin interceptors accept an optional numeric priority (higher first, stable ties); thenable/async interceptor results are ignored with a warning and their rejections are caught; `sendDanmaku` passes the owner, rejects unknown/unregistered owners, enforces a per-owner rate limit (5 sends / 10 s) and drops re-entrant danmaku sends with a warning
+- Extract client config and callback types to match the TypeScript extraction rules: `IBilibiliConfig`/`IXboxConfig`, `TTranslate`/`TUpdateConfig`/`TPadNumber`, `IErrorResponse` and typed card props, and remove inline literal assertions in `configPanel.tsx` and `loggerUtils.ts`
+- Type the plugin runtime context explicitly: `IPluginContext` extends the base `IPluginRuntimeContext` and declares `command: IPluginCommandRegistry`; `Command.register`/`unregister` and `TPluginHook` receive `IPluginContext` instead of `Reflect.get` and type casts, a missing registry throws a clear error, and the server mirrors the same typed context
+- Publish workflows (`npm-publish.yml` and `plugin-sdk-publish.yml`) now check whether the target version is already published on npm and skip `npm publish` with exit 0 when it is, with a concurrency group to avoid overlapping publishes
+- `release.yml` uses `templates/productions/cli/package.json` as the single version source, validates that the `release/*` branch name and the `CHANGELOG.md` `## [$VERSION]` section match (failing instead of silently falling back), and guards against an existing `v$VERSION` tag
+- Align `apps/plugin-sdk/package.json` with the publish template (`types`/`exports`, version `1.0.5`), sync `package-lock.json`, and add an example typecheck config and script so `example/` is typechecked
+- Server hardening: validate inbound Minecraft and Bilibili messages (guarded parsing and socket error handling) so malformed payloads cannot crash handlers; add a 10 s Bilibili connection timeout with capped exponential backoff retry (1 s to 30 s); switch QR login polling to recursive `setTimeout` with a max failure count and request timeouts
+- Silently ignore expected non-chat inbound Minecraft event and response payloads (such as `title` events and `{"statusCode":0,...}` command responses) without logging, while still warning on malformed JSON, non-object payloads, invalid event bodies and invalid intercepted plugin results
+- Async rotating file logging (10 MB × 5 files by default, configurable via `LOG_MAX_SIZE_BYTES`/`LOG_MAX_FILES`) with file-stream error handling
+- Serialize plugin lifecycle operations through a FIFO queue, time out plugin hooks after 10 s, and clear ESM reload cache entries so changed plugin modules are reloaded
+- Add an idempotent graceful shutdown coordinator (10 s timeout) that stops the WebSocket/Bilibili connections, HTTP servers, plugins and logger in order, wired to `SIGINT`, `SIGTERM`, `unhandledRejection` and `uncaughtException`
+- Harden the config panel server: bind to loopback only, enforce Origin and CSRF checks, validate and back up saves, escape TOML strings, back up unreadable configs and fall back to defaults, and read the app version from `templates/productions/cli/package.json`
+- Localize all server and client `LOGGER` messages through language keys `#100`–`#168` across the seven language files (`#100`–`#106` for client logs) using a new `formatMessage` `%s` helper
+- Use unprefixed translation keys at all server and client call sites while language files keep `#NNN` keys; `LanguageUtils.translate`/`translateIn` prepend `#` centrally (still accepting `#`-prefixed keys), and `/api/locale` exposes the `100`–`106` keys unprefixed
+- Client i18n: remove `i18next`/`react-i18next` and the local `apps/client/lang` fallback folder; translations now come exclusively from the server `/api/locale` store, and `I18nUtils.t` is renamed to `I18nUtils.translate`
+- Tooling: extend `no-undefined`/`no-undef-init` coverage to tests, scripts, templates and JavaScript files, replace remaining `undefined` identifiers with `void 0`, bump `@lzimul/mcbbsmis-typescript-config` to `1.0.0`, and continue nested/inline type extraction cleanup with matching test updates
+- Make console logging synchronous/blocking (pretty-colored, no worker-thread transport) and run startup sequentially around the interactive prompts — logo → awaited startup/update check → server start → awaited main menu → plugin loading → connection — so log lines no longer interleave with the inquirer menu
+- Refresh the root English and Chinese READMEs plus the server and client READMEs for the 1.6.0 architecture, documenting the localization convention, server-supplied `/api/locale`, async rotating logging, connection timeout/backoff, graceful shutdown, config panel security and plugin lifecycle queue/hook timeouts
+
 ## [1.5.5] - 2026-12-24
 
 feat(app): plugin base class, reserved commands and unified help output
