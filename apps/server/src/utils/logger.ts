@@ -1,32 +1,41 @@
-import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
 import pino, { DestinationStream, Logger, LoggerOptions } from 'pino';
 
-const DEFAULT_LOG_DIR_PATH: string = resolve(
-  homedir(),
-  '.local',
-  'state',
-  'mcbbsmis',
-  'logs'
-);
+import {
+  createRotatingFileDestination,
+  IRotatingFileDestination
+} from './rotatingFileDestination';
+
 const CONFIGURED_LOG_DIR: string | undefined = process.env.LOG_DIR?.trim();
 const LOG_DIR_PATH: string =
   CONFIGURED_LOG_DIR && CONFIGURED_LOG_DIR.length > 0
     ? resolve(CONFIGURED_LOG_DIR)
-    : DEFAULT_LOG_DIR_PATH;
+    : resolve(homedir(), '.local', 'state', 'mcbbsmis', 'logs');
 const LOG_LEVEL: string = process.env.LOG_LEVEL?.trim() || 'info';
 const IS_TEST_ENVIRONMENT: boolean = Boolean(process.env.VITEST);
 
-function formatStartupTimestamp(date: Date): string {
-  const pad: (value: number) => string = (value: number): string =>
-    String(value).padStart(2, '0');
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
+function parsePositiveInteger(
+  value: string | undefined,
+  fallback: number
+): number {
+  if (!value) {
+    return fallback;
+  }
+  const parsed: number = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-const LOG_FILE_NAME: string = `mcbbsmis.server-${formatStartupTimestamp(new Date())}.log`;
+const LOG_MAX_SIZE_BYTES: number = parsePositiveInteger(
+  process.env.LOG_MAX_SIZE_BYTES,
+  10 * 1024 * 1024
+);
+const LOG_MAX_FILES: number = parsePositiveInteger(
+  process.env.LOG_MAX_FILES,
+  5
+);
+const LOG_BASE_NAME: string = 'mcbbsmis.server';
 const REDACT_PATHS: string[] = [
   'password',
   'token',
@@ -52,6 +61,30 @@ const LOGGER_OPTIONS: LoggerOptions = {
   }
 };
 
+function handleFileLoggerError(error: Error): void {
+  console.error('[mcbbsmis-server] file logger error', error);
+}
+
+function registerShutdownFlush(
+  fileDestination: IRotatingFileDestination
+): void {
+  function flushOnExit(): void {
+    fileDestination.flush();
+  }
+  process.once('beforeExit', flushOnExit);
+
+  let closing: boolean = false;
+  function closeOnSignal(): void {
+    if (closing) {
+      return;
+    }
+    closing = true;
+    fileDestination.close();
+  }
+  process.once('SIGINT', closeOnSignal);
+  process.once('SIGTERM', closeOnSignal);
+}
+
 function createLogger(): Logger {
   if (IS_TEST_ENVIRONMENT) {
     return pino({
@@ -59,8 +92,6 @@ function createLogger(): Logger {
       level: 'silent'
     });
   }
-
-  mkdirSync(LOG_DIR_PATH, { recursive: true });
 
   const consoleDestination: DestinationStream = pino.transport({
     target: 'pino-pretty',
@@ -71,19 +102,43 @@ function createLogger(): Logger {
     }
   }) as unknown as DestinationStream;
 
-  const fileDestination: DestinationStream = pino.destination({
-    dest: resolve(LOG_DIR_PATH, LOG_FILE_NAME),
-    sync: true,
-    mkdir: true
-  });
+  // Async (sync: false) file writes keep high-frequency logs off the event loop.
+  const fileDestination: IRotatingFileDestination =
+    createRotatingFileDestination({
+      dir: LOG_DIR_PATH,
+      baseName: LOG_BASE_NAME,
+      maxSizeBytes: LOG_MAX_SIZE_BYTES,
+      maxFiles: LOG_MAX_FILES,
+      sync: false
+    });
+  (fileDestination.stream as IRotatingFileDestination['stream'] & { on: (event: string, listener: (error: Error) => void) => void }).on('error', handleFileLoggerError);
 
-  return pino(
+  const logger: Logger = pino(
     LOGGER_OPTIONS,
     pino.multistream([
       { level: 'trace', stream: consoleDestination },
-      { level: 'trace', stream: fileDestination }
+      { level: 'trace', stream: fileDestination.stream }
     ])
   );
+
+  // Pino's flush() walks the multistream's flushSync(), which does not reach
+  // SonicBoom's async flush(); wire the file destination into flush/close instead.
+  const originalFlush: (callback?: (error?: Error) => void) => void =
+    logger.flush.bind(logger);
+  logger.flush = function flush(callback?: (error?: Error) => void): void {
+    fileDestination.flush((error?: Error): void => {
+      if (error) {
+        if (callback) {
+          callback(error);
+        }
+        return;
+      }
+      originalFlush(callback);
+    });
+  };
+
+  registerShutdownFlush(fileDestination);
+  return logger;
 }
 
 export const LOGGER: Logger = createLogger();
