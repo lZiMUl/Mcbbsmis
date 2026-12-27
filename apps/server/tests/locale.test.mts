@@ -86,7 +86,6 @@ describe('router/api/locale', (): void => {
       gift: 'T(#30014)',
       bilibiliProfile: 'T(#30015)',
       'bili-roomid': 'T(#30016)',
-      'bili-userid': 'T(#30017)',
       'bili-username': 'T(#30018)',
       'xbox-username': 'T(#30018)',
       resourcePack: 'T(#30019)',
@@ -95,7 +94,7 @@ describe('router/api/locale', (): void => {
       floodgate: 'T(#30022)',
       'save-configuration': 'T(#30023)'
     });
-    expect(mocks.translate).toHaveBeenCalledTimes(25);
+    expect(mocks.translate).toHaveBeenCalledTimes(24);
     expect(
       mocks.translate.mock.calls.map((call: Array<unknown>): unknown => call[0])
     ).toEqual([
@@ -116,7 +115,6 @@ describe('router/api/locale', (): void => {
       '#30014',
       '#30015',
       '#30016',
-      '#30017',
       '#30018',
       '#30018',
       '#30019',

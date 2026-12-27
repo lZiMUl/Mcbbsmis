@@ -101,11 +101,12 @@ describe('BilibiliProfileCard', (): void => {
     expect(html).toContain('id="roomid-input"');
     expect(html).toContain('name="roomid"');
     expect(html).toContain('placeholder="Live room ID"');
-    expect(html).toContain('name="userid"');
+    expect(html).not.toContain('name="userid"');
+    expect(html).not.toContain('bili_userid-input');
     expect(html).toContain('name="username_bili"');
     expect(translate).toHaveBeenCalledWith('bilibiliProfile');
     expect(translate).toHaveBeenCalledWith('bili-roomid');
-    expect(translate).toHaveBeenCalledWith('bili-userid');
+    expect(translate).not.toHaveBeenCalledWith('bili-userid');
     expect(translate).toHaveBeenCalledWith('bili-username');
     expect(findInput(tree, 'roomid').props.value).toBe('');
     expect(findInput(tree, 'username_bili').props.value).toBe('');

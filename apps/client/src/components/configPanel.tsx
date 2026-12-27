@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import I18nUtils from '../utils/i18nUtils';
 import { LOGGER } from '../utils/loggerUtils';
+import { loadConfigPanel } from '../utils/configPanelLoader';
+import type { IConfigPanelLoaderResult } from '../interfaces/IConfigPanelLoaderResult';
 import BilibiliProfileCard from './configuration/bilibiliProfileCard';
 import CrossPlatformCard from './configuration/crossPlatformCard';
 import FeatureOptionsCard from './configuration/featureOptionsCard';
@@ -13,7 +15,6 @@ import GlobalSettingsCard from './configuration/globalSettingsCard';
 import XboxCard from './configuration/xboxCard';
 import type { IConfig } from '../interfaces/IConfig';
 import type { ILanguage } from '../interfaces/ILanguage';
-import type { TLocale } from '../types/TLocale';
 
 export default function ConfigPanel(): ReactNode {
   const { t } = useTranslation();
@@ -26,40 +27,38 @@ export default function ConfigPanel(): ReactNode {
     let cancelled: boolean = false;
 
     async function loadConfig(): Promise<void> {
-      try {
-        const [localeResponse, configResponse]: [Response, Response] =
-          await Promise.all([
-            fetch('/api/locale', { signal: controller.signal }),
-            fetch('/api/config', { signal: controller.signal })
-          ]);
-        if (!localeResponse.ok) {
-          throw new Error('HTTP ' + localeResponse.status);
-        }
-        if (!configResponse.ok) {
-          throw new Error('Failed to fetch config');
-        }
-        const [localeData, configData]: [TLocale, IConfig] = await Promise.all([
-          localeResponse.json(),
-          configResponse.json()
-        ]);
-
-        if (!cancelled) {
+      const result: IConfigPanelLoaderResult = await loadConfigPanel(
+        fetch,
+        controller.signal
+      );
+      if (cancelled) {
+        return;
+      }
+      if (result.configError !== null) {
+        LOGGER.error({ err: result.configError }, 'Error loading config');
+      }
+      if (result.localeError !== null) {
+        LOGGER.error({ err: result.localeError }, 'Error loading locale');
+      }
+      if (result.config === null) {
+        return;
+      }
+      if (result.localeData !== null && result.localeLanguage !== null) {
+        try {
           I18nUtils.addResourceBundle(
-            configData.language,
+            result.localeLanguage,
             'translation',
-            localeData,
+            result.localeData,
             true,
             true
           );
-          await I18nUtils.changeLanguage(configData.language);
-          if (!cancelled) {
-            setConfig(configData);
-          }
+          await I18nUtils.changeLanguage(result.localeLanguage);
+        } catch (error: unknown) {
+          LOGGER.error({ err: error }, 'Error applying locale');
         }
-      } catch (error) {
-        if (!cancelled) {
-          LOGGER.error({ err: error }, 'Error loading config');
-        }
+      }
+      if (!cancelled) {
+        setConfig(result.config);
       }
     }
 

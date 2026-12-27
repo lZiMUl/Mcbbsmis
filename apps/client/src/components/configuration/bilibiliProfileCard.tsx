@@ -9,9 +9,7 @@ export default function BilibiliProfileCard({
 }: IBilibiliProfileCardProps): ReactNode {
   return (
     <div className="card">
-      <h2 id="bilibiliProfile">
-        🎬 Bilibili {translate('bilibiliProfile')}
-      </h2>
+      <h2 id="bilibiliProfile">🎬 Bilibili {translate('bilibiliProfile')}</h2>
       <div className="grid-2" id="bilibili-fields">
         <div>
           <label htmlFor="roomid-input" id="bili-roomid">
@@ -31,17 +29,6 @@ export default function BilibiliProfileCard({
                 }
               })
             }
-          />
-        </div>
-        <div>
-          <label htmlFor="bili_userid-input" id="bili-userid">
-            {translate('bili-userid')}
-          </label>
-          <input
-            id="bili_userid-input"
-            name="userid"
-            placeholder="Bilibili user ID"
-            type="number"
           />
         </div>
         <div>
