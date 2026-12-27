@@ -2,6 +2,8 @@
 
 Minecraft 与 BiliBili 直播间消息同步与互动服务：将直播间事件转发到 Minecraft，并通过聊天命令发送弹幕、管理配置、关键词和插件。
 
+专为 Minecraft 基岩版客户端打造，不支持 Minecraft Java 版客户端。
+
 [English](README.md) | 简体中文
 
 ## 项目状态
