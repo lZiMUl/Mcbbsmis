@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import XboxCard from '../src/components/configuration/xboxCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IXboxCardProps } from '../src/interfaces/IXboxCardProps';
+import type { TToggleFeature } from '../src/types/TToggleFeature';
+import type { TTranslate } from '../src/types/TTranslate';
+import type { TUpdateConfig } from '../src/types/TUpdateConfig';
 
 type TTestElement = ReactElement<{
   children?: ReactNode;
@@ -80,16 +83,15 @@ function createConfig(): IConfig {
   };
 }
 
-function createTranslate(): (key: string) => string {
+function createTranslate(): TTranslate {
   return vi.fn((key: string): string => `[${key}]`);
 }
 
 describe('XboxCard', (): void => {
   it('should render empty fields when config is null', (): void => {
-    const translate: (key: string) => string = createTranslate();
-    const onUpdateConfig = vi.fn<(patch: Partial<IConfig>) => void>();
-    const onToggleFeature =
-      vi.fn<(feature: keyof IConfig['options'], checked: boolean) => void>();
+    const translate: TTranslate = createTranslate();
+    const onUpdateConfig = vi.fn<TUpdateConfig>();
+    const onToggleFeature = vi.fn<TToggleFeature>();
     const props: IXboxCardProps = {
       config: null,
       translate,
@@ -128,9 +130,8 @@ describe('XboxCard', (): void => {
 
   it('should reflect configured xbox username and resource pack option', (): void => {
     const config: IConfig = createConfig();
-    const onUpdateConfig = vi.fn<(patch: Partial<IConfig>) => void>();
-    const onToggleFeature =
-      vi.fn<(feature: keyof IConfig['options'], checked: boolean) => void>();
+    const onUpdateConfig = vi.fn<TUpdateConfig>();
+    const onToggleFeature = vi.fn<TToggleFeature>();
     const tree: ReactNode = XboxCard({
       config,
       translate: createTranslate(),

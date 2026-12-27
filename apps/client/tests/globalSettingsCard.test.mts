@@ -7,6 +7,8 @@ import GlobalSettingsCard from '../src/components/configuration/globalSettingsCa
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IGlobalSettingsCardProps } from '../src/interfaces/IGlobalSettingsCardProps';
 import type { ILanguage } from '../src/interfaces/ILanguage';
+import type { TTranslate } from '../src/types/TTranslate';
+import type { TUpdateConfig } from '../src/types/TUpdateConfig';
 
 type TTestElement = ReactElement<{
   children?: ReactNode;
@@ -94,14 +96,14 @@ function createConfig(): IConfig {
   };
 }
 
-function createTranslate(): (key: string) => string {
+function createTranslate(): TTranslate {
   return vi.fn((key: string): string => `[${key}]`);
 }
 
 describe('GlobalSettingsCard', (): void => {
   it('should render empty fields with loading language option when config is null', (): void => {
-    const translate: (key: string) => string = createTranslate();
-    const onUpdateConfig = vi.fn<(patch: Partial<IConfig>) => void>();
+    const translate: TTranslate = createTranslate();
+    const onUpdateConfig = vi.fn<TUpdateConfig>();
     const props: IGlobalSettingsCardProps = {
       config: null,
       languages: [],
@@ -180,7 +182,7 @@ describe('GlobalSettingsCard', (): void => {
       languages: [],
       languageError: true,
       translate: createTranslate(),
-      onUpdateConfig: vi.fn<(patch: Partial<IConfig>) => void>()
+      onUpdateConfig: vi.fn<TUpdateConfig>()
     };
     const tree: ReactNode = GlobalSettingsCard(props);
     const html: string = renderToStaticMarkup(
@@ -210,7 +212,7 @@ describe('GlobalSettingsCard', (): void => {
       languages,
       languageError: false,
       translate: createTranslate(),
-      onUpdateConfig: vi.fn<(patch: Partial<IConfig>) => void>()
+      onUpdateConfig: vi.fn<TUpdateConfig>()
     };
     const tree: ReactNode = GlobalSettingsCard(props);
     const html: string = renderToStaticMarkup(

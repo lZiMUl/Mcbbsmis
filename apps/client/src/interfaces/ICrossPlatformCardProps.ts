@@ -1,8 +1,9 @@
 import type { IConfig } from './IConfig';
 import type { TToggleFeature } from '../types/TToggleFeature';
+import type { TTranslate } from '../types/TTranslate';
 
 export interface ICrossPlatformCardProps {
   config: IConfig | null;
-  translate: (key: string) => string;
+  translate: TTranslate;
   onToggleFeature: TToggleFeature;
 }

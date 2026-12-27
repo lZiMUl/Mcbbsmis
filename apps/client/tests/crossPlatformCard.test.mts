@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import CrossPlatformCard from '../src/components/configuration/crossPlatformCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { ICrossPlatformCardProps } from '../src/interfaces/ICrossPlatformCardProps';
+import type { TToggleFeature } from '../src/types/TToggleFeature';
+import type { TTranslate } from '../src/types/TTranslate';
 
 type TTestElement = ReactElement<{
   children?: ReactNode;
@@ -80,15 +82,14 @@ function createConfig(): IConfig {
   };
 }
 
-function createTranslate(): (key: string) => string {
+function createTranslate(): TTranslate {
   return vi.fn((key: string): string => `[${key}]`);
 }
 
 describe('CrossPlatformCard', (): void => {
   it('should render unchecked boxes when config is null', (): void => {
-    const translate: (key: string) => string = createTranslate();
-    const onToggleFeature =
-      vi.fn<(feature: keyof IConfig['options'], checked: boolean) => void>();
+    const translate: TTranslate = createTranslate();
+    const onToggleFeature = vi.fn<TToggleFeature>();
     const props: ICrossPlatformCardProps = {
       config: null,
       translate,
@@ -127,8 +128,7 @@ describe('CrossPlatformCard', (): void => {
 
   it('should reflect config options and toggle features', (): void => {
     const config: IConfig = createConfig();
-    const onToggleFeature =
-      vi.fn<(feature: keyof IConfig['options'], checked: boolean) => void>();
+    const onToggleFeature = vi.fn<TToggleFeature>();
     const tree: ReactNode = CrossPlatformCard({
       config,
       translate: createTranslate(),

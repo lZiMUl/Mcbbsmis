@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import FeatureOptionsCard from '../src/components/configuration/featureOptionsCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IFeatureOptionsCardProps } from '../src/interfaces/IFeatureOptionsCardProps';
+import type { TToggleFeature } from '../src/types/TToggleFeature';
+import type { TTranslate } from '../src/types/TTranslate';
 
 type TTestElement = ReactElement<{
   children?: ReactNode;
@@ -94,8 +96,7 @@ function createConfig(): IConfig {
 describe('FeatureOptionsCard', (): void => {
   it('should render eight unchecked feature options when config is null', (): void => {
     const translate = vi.fn((key: string): string => `[${key}]`);
-    const onToggleFeature =
-      vi.fn<(feature: keyof IConfig['options'], checked: boolean) => void>();
+    const onToggleFeature = vi.fn<TToggleFeature>();
     const props: IFeatureOptionsCardProps = {
       config: null,
       translate,
@@ -131,11 +132,8 @@ describe('FeatureOptionsCard', (): void => {
 
   it('should reflect config feature options and toggle features', (): void => {
     const config: IConfig = createConfig();
-    const translate: (key: string) => string = vi.fn(
-      (key: string): string => `[${key}]`
-    );
-    const onToggleFeature =
-      vi.fn<(feature: keyof IConfig['options'], checked: boolean) => void>();
+    const translate: TTranslate = vi.fn((key: string): string => `[${key}]`);
+    const onToggleFeature = vi.fn<TToggleFeature>();
     const tree: ReactNode = FeatureOptionsCard({
       config,
       translate,

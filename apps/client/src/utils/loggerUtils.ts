@@ -1,13 +1,15 @@
 import pino from 'pino';
 import type { DestinationStream, Logger, LoggerOptions } from 'pino';
 
+import type { TPadNumber } from '../types/TPadNumber';
+
 const LOG_LEVEL: string =
   (typeof process !== 'undefined' && process.env.LOG_LEVEL?.trim()) || 'info';
 const IS_TEST_ENVIRONMENT: boolean =
   typeof process !== 'undefined' && Boolean(process.env.VITEST);
 
 function formatStartupTimestamp(date: Date): string {
-  const pad: (value: number) => string = (value: number): string =>
+  const pad: TPadNumber = (value: number): string =>
     String(value).padStart(2, '0');
 
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
@@ -54,7 +56,7 @@ const CONSOLE_IGNORED_KEYS: Set<string> = new Set([
 
 function formatTimestamp(timestamp: number): string {
   const date: Date = new Date(timestamp);
-  const pad: (value: number) => string = (value: number): string =>
+  const pad: TPadNumber = (value: number): string =>
     String(value).padStart(2, '0');
 
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;

@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import BilibiliProfileCard from '../src/components/configuration/bilibiliProfileCard';
 import type { IConfig } from '../src/interfaces/IConfig';
 import type { IBilibiliProfileCardProps } from '../src/interfaces/IBilibiliProfileCardProps';
+import type { TTranslate } from '../src/types/TTranslate';
+import type { TUpdateConfig } from '../src/types/TUpdateConfig';
 
 type TTestElement = ReactElement<{
   children?: ReactNode;
@@ -80,14 +82,14 @@ function createConfig(): IConfig {
   };
 }
 
-function createTranslate(): (key: string) => string {
+function createTranslate(): TTranslate {
   return vi.fn((key: string): string => `[${key}]`);
 }
 
 describe('BilibiliProfileCard', (): void => {
   it('should render labels and empty fields when config is null', (): void => {
-    const translate: (key: string) => string = createTranslate();
-    const onUpdateConfig = vi.fn<(patch: Partial<IConfig>) => void>();
+    const translate: TTranslate = createTranslate();
+    const onUpdateConfig = vi.fn<TUpdateConfig>();
     const props: IBilibiliProfileCardProps = {
       config: null,
       translate,
@@ -146,7 +148,7 @@ describe('BilibiliProfileCard', (): void => {
 
   it('should render config values and patch bilibili fields', (): void => {
     const config: IConfig = createConfig();
-    const onUpdateConfig = vi.fn<(patch: Partial<IConfig>) => void>();
+    const onUpdateConfig = vi.fn<TUpdateConfig>();
     const tree: ReactNode = BilibiliProfileCard({
       config,
       translate: createTranslate(),

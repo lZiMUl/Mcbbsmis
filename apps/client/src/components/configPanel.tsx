@@ -8,6 +8,7 @@ import I18nUtils from '../utils/i18nUtils';
 import { LOGGER } from '../utils/loggerUtils';
 import { loadConfigPanel } from '../utils/configPanelLoader';
 import { buildConfigPayload, validateConfig } from '../utils/configPayload';
+import type { IErrorResponse } from '../interfaces/IErrorResponse';
 import type { IConfigPanelLoaderResult } from '../interfaces/IConfigPanelLoaderResult';
 import type { IConfigSavePayload } from '../interfaces/IConfigSavePayload';
 import type { IConfigValidationResult } from '../interfaces/IConfigValidationResult';
@@ -205,13 +206,11 @@ export default function ConfigPanel(): ReactNode {
       let message: string = 'Failed to save configuration.';
       try {
         const data: unknown = await response.json();
-        if (
-          data !== null &&
-          typeof data === 'object' &&
-          !Array.isArray(data) &&
-          typeof (data as { error?: unknown }).error === 'string'
-        ) {
-          message = (data as { error: string }).error;
+        if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
+          const errorResponse: IErrorResponse = data as IErrorResponse;
+          if (typeof errorResponse.error === 'string') {
+            message = errorResponse.error;
+          }
         }
       } catch {
         // Keep the default message when the error body is not JSON.
