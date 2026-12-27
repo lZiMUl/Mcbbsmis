@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import i18next from 'i18next';
 import type { i18n, Resource } from 'i18next';
@@ -8,7 +8,6 @@ import { parse } from 'toml';
 import { ELanguage } from '../enums/ELanguage';
 import type { IGlobalConfig } from '../interfaces/IGlobalConfig';
 import { formatMessage } from './formatMessage';
-import InitUtils from './init';
 import ProfileManager from './profileManager';
 import {
   CONFIG_ROOT_PATH as SHARED_CONFIG_ROOT_PATH,
@@ -42,10 +41,6 @@ class LanguageConfig {
     T extends keyof IGlobalConfig,
     V extends keyof IGlobalConfig[T]
   >(root: T, key: V): IGlobalConfig[T][V] {
-    if (!existsSync(LanguageConfig.CONFIG_FILE_PATH)) {
-      void InitUtils();
-    }
-
     const CONFIG_CONTENT: IGlobalConfig = parse(
       readFileSync(LanguageConfig.CONFIG_FILE_PATH, {
         encoding: 'utf-8',
