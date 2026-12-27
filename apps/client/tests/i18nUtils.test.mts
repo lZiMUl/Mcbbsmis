@@ -20,7 +20,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.getLanguage()).toBe('en_US');
     expect(I18nUtils.translate('title')).toBe('title');
     expect(I18nUtils.translate('save-configuration')).toBe('save-configuration');
-    expect(I18nUtils.translate('#100')).toBe('#100');
+    expect(I18nUtils.translate('100')).toBe('100');
     expect(I18nUtils.translate('unknown-key')).toBe('unknown-key');
   });
 
@@ -31,7 +31,7 @@ describe('I18nUtils', (): void => {
     const messages: Record<string, string> = {
       title: '控制面板',
       'save-configuration': '保存配置',
-      '#100': '启动中...'
+      '100': '启动中...'
     };
 
     I18nUtils.applyLanguage('zh_CN', messages);
@@ -39,7 +39,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.getLanguage()).toBe('zh_CN');
     expect(I18nUtils.translate('title')).toBe('控制面板');
     expect(I18nUtils.translate('save-configuration')).toBe('保存配置');
-    expect(I18nUtils.translate('#100')).toBe('启动中...');
+    expect(I18nUtils.translate('100')).toBe('启动中...');
   });
 
   it('should return the key itself when no server translation exists', async (): Promise<void> => {
@@ -50,7 +50,7 @@ describe('I18nUtils', (): void => {
     I18nUtils.applyLanguage('zh_CN', { title: '控制面板' });
 
     expect(I18nUtils.translate('host')).toBe('host');
-    expect(I18nUtils.translate('#106')).toBe('#106');
+    expect(I18nUtils.translate('106')).toBe('106');
     expect(I18nUtils.translate('missing-key')).toBe('missing-key');
   });
 
@@ -75,15 +75,15 @@ describe('I18nUtils', (): void => {
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;
     const messages: Record<string, string> = {
-      '#102': '#102',
-      '#106': '#106',
+      '102': '102',
+      '106': '106',
       title: 'Titre'
     };
 
     I18nUtils.applyLanguage('fr_FR', messages);
 
-    expect(I18nUtils.translate('#102')).toBe('#102');
-    expect(I18nUtils.translate('#106')).toBe('#106');
+    expect(I18nUtils.translate('102')).toBe('102');
+    expect(I18nUtils.translate('106')).toBe('106');
     expect(I18nUtils.translate('title')).toBe('Titre');
   });
 

@@ -28,22 +28,22 @@ function createPluginLogger(pluginName: string): IPluginLogger {
   return {
     debug: (message: string): void => {
       LOGGER.debug(
-        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+        formatMessage(Config.LANGUAGE.translate('118'), [prefix, message])
       );
     },
     info: (message: string): void => {
       LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+        formatMessage(Config.LANGUAGE.translate('118'), [prefix, message])
       );
     },
     warn: (message: string): void => {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+        formatMessage(Config.LANGUAGE.translate('118'), [prefix, message])
       );
     },
     error: (message: string): void => {
       LOGGER.error(
-        formatMessage(Config.LANGUAGE.translate('#118'), [prefix, message])
+        formatMessage(Config.LANGUAGE.translate('118'), [prefix, message])
       );
     }
   };
@@ -135,7 +135,7 @@ class PluginLoaderService {
     for (const errorInfo of discovery.errors) {
       const message: string = `${errorInfo.path}: ${errorInfo.message}`;
       errors.push(message);
-      LOGGER.warn(formatMessage(Config.LANGUAGE.translate('#165'), [message]));
+      LOGGER.warn(formatMessage(Config.LANGUAGE.translate('165'), [message]));
     }
 
     let loaded: number = 0;
@@ -168,7 +168,7 @@ class PluginLoaderService {
         const message: string = `${descriptor.name}: ${errorMessage}`;
         errors.push(message);
         LOGGER.error(
-          formatMessage(Config.LANGUAGE.translate('#130'), [message])
+          formatMessage(Config.LANGUAGE.translate('130'), [message])
         );
       }
     }
@@ -183,13 +183,13 @@ class PluginLoaderService {
       );
     if (loadedPluginLabels.length > 0) {
       LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('#128'), [
+        formatMessage(Config.LANGUAGE.translate('128'), [
           loadedPluginLabels.length,
           loadedPluginLabels.join(', ')
         ])
       );
     } else {
-      LOGGER.info(Config.LANGUAGE.translate('#129'));
+      LOGGER.info(Config.LANGUAGE.translate('129'));
     }
 
     return {
@@ -350,7 +350,7 @@ class PluginLoaderService {
       await invokeHookWithTimeout(hook, loaded.context, pluginName, hookName);
     } catch (error: unknown) {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#131'), [
+        formatMessage(Config.LANGUAGE.translate('131'), [
           hookName,
           pluginName,
           getErrorMessage(error)
@@ -416,7 +416,7 @@ class PluginLoaderService {
           );
         } catch (cleanupError: unknown) {
           LOGGER.warn(
-            formatMessage(Config.LANGUAGE.translate('#132'), [
+            formatMessage(Config.LANGUAGE.translate('132'), [
               descriptor.name,
               getErrorMessage(cleanupError)
             ])

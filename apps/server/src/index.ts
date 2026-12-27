@@ -29,7 +29,7 @@ function startShutdown(reason: string, exitCode: number): void {
     .shutdown(reason, exitCode)
     .catch((error: unknown): void => {
       LOGGER.error(
-        formatMessage(Config.LANGUAGE.translate('#110'), [
+        formatMessage(Config.LANGUAGE.translate('110'), [
           describeReason(error)
         ])
       );
@@ -39,7 +39,7 @@ function startShutdown(reason: string, exitCode: number): void {
 
 function handleUnhandledRejection(reason: unknown): void {
   LOGGER.error(
-    formatMessage(Config.LANGUAGE.translate('#111'), [describeReason(reason)])
+    formatMessage(Config.LANGUAGE.translate('111'), [describeReason(reason)])
   );
 }
 
@@ -48,7 +48,7 @@ function handleUncaughtException(
   origin: NodeJS.UncaughtExceptionOrigin
 ): void {
   LOGGER.error(
-    formatMessage(Config.LANGUAGE.translate('#112'), [
+    formatMessage(Config.LANGUAGE.translate('112'), [
       origin,
       error.stack ?? error.message
     ])
@@ -96,15 +96,15 @@ registerShutdownSteps();
 registerProcessHandlers();
 
 LogoUtils(`${Config.APP_NAME}`, 50, 50).then(() => {
-  LOGGER.info(Config.LANGUAGE.translate('#0'));
-  LOGGER.info(Config.LANGUAGE.translate('#3'));
+  LOGGER.info(Config.LANGUAGE.translate('0'));
+  LOGGER.info(Config.LANGUAGE.translate('3'));
 
-  LOGGER.info(Config.LANGUAGE.translate('#8'));
+  LOGGER.info(Config.LANGUAGE.translate('8'));
   InitUtils();
   void PluginLoaderService.getInstance()
     .reload()
     .catch((error: unknown): void => {
-      const message: string = Config.LANGUAGE.translate('#42').replace(
+      const message: string = Config.LANGUAGE.translate('42').replace(
         '%s',
         getErrorMessage(error)
       );

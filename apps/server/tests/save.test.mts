@@ -89,10 +89,10 @@ vi.mock('../src/config', () => ({
     },
     LANGUAGE: {
       translate: (key: string): string => {
-        if (key === '#119') {
+        if (key === '119') {
           return 'Failed to serialize configuration';
         }
-        if (key === '#120') {
+        if (key === '120') {
           return 'Failed to save configuration';
         }
         return key;

@@ -38,7 +38,7 @@ async function CreateProfileUnit(): Promise<void> {
           profileManager.buildProfilePath(profileName),
           BaseUtils.formatConfigurationTemplate(result)
         );
-        LOGGER.info(Config.LANGUAGE.translate('#164'));
+        LOGGER.info(Config.LANGUAGE.translate('164'));
         BaseUtils.exitWithMessage(Config.MESSAGE.AUTO_EXIT, 2);
       }
     });

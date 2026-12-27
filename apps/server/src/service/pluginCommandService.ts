@@ -208,7 +208,7 @@ class PluginCommandService {
       await handler(invocation);
     } catch (error: unknown) {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#127'), [
+        formatMessage(Config.LANGUAGE.translate('127'), [
           definition.name,
           getErrorMessage(error)
         ])

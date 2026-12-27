@@ -146,7 +146,7 @@ class Config {
     const timestamp: string = new Date().toISOString().replace(/[:.]/g, '-');
     const backupPath: string = `${profilePath}.${timestamp}.bak`;
     writeFileSync(backupPath, readFileSync(profilePath), { flag: 'wx' });
-    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('#109'), [backupPath]));
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('109'), [backupPath]));
     return backupPath;
   }
 
@@ -158,7 +158,7 @@ class Config {
       const message: string =
         error instanceof Error ? error.message : String(error);
       LOGGER.error(
-        `${Config.LANGUAGE.translate('#7')}: ${message} (${profilePath})`
+        `${Config.LANGUAGE.translate('7')}: ${message} (${profilePath})`
       );
       if (!Config.CONFIG_CONTENT) {
         Config.backupCorruptConfig(profilePath);
@@ -171,7 +171,7 @@ class Config {
               ? retryError.message
               : String(retryError);
           LOGGER.error(
-            `${Config.LANGUAGE.translate('#7')}: ${retryMessage} (${profilePath})`
+            `${Config.LANGUAGE.translate('7')}: ${retryMessage} (${profilePath})`
           );
         }
       }
@@ -181,7 +181,7 @@ class Config {
     try {
       Config.LANGUAGE.reload();
     } catch {
-      LOGGER.error(Config.LANGUAGE.translate('#7'));
+      LOGGER.error(Config.LANGUAGE.translate('7'));
     }
   }
 
@@ -200,11 +200,11 @@ class Config {
         );
       }
       LOGGER.debug(
-        `${Config.LANGUAGE.translate('#6')}: [${root} -> ${key as string}] => ${data}`
+        `${Config.LANGUAGE.translate('6')}: [${root} -> ${key as string}] => ${data}`
       );
       return data;
     } catch (error: unknown) {
-      LOGGER.error(Config.LANGUAGE.translate('#7'));
+      LOGGER.error(Config.LANGUAGE.translate('7'));
       throw error;
     }
   }

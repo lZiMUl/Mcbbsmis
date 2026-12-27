@@ -39,7 +39,7 @@ function describeError(error: unknown): string {
 }
 
 export function formatBilibiliError(event: string, error: unknown): string {
-  return formatMessage(Config.LANGUAGE.translate('#163'), [
+  return formatMessage(Config.LANGUAGE.translate('163'), [
     event,
     describeError(error)
   ]);

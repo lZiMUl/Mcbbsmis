@@ -28,15 +28,15 @@ import PluginLoaderService from '../src/service/pluginLoaderService';
 import ToolService from '../src/service/toolService';
 
 const translations: Record<string, string> = {
-  '#35': 'usage',
-  '#36': 'reloaded:%s,%s,%s,%s',
-  '#37': 'empty',
-  '#38': 'plugins:%s:%s',
-  '#39': 'disabled:%s',
-  '#40': 'enabled:%s',
-  '#41': 'missing:%s',
-  '#42': 'failed:%s',
-  '#78': ' (suffix)'
+  '35': 'usage',
+  '36': 'reloaded:%s,%s,%s,%s',
+  '37': 'empty',
+  '38': 'plugins:%s:%s',
+  '39': 'disabled:%s',
+  '40': 'enabled:%s',
+  '41': 'missing:%s',
+  '42': 'failed:%s',
+  '78': ' (suffix)'
 };
 
 describe('handlePluginCommand', (): void => {

@@ -37,7 +37,7 @@ const mocks = vi.hoisted(
     logInfo: vi.fn(),
     logDebug: vi.fn(),
     translate: vi.fn((key: string): string =>
-      key === '#109' ? 'T(#109): %s' : `T(${key})`
+      key === '109' ? 'T(109): %s' : `T(${key})`
     ),
     init: vi.fn(),
     reloadLanguage: vi.fn()
@@ -171,7 +171,7 @@ describe('Config recovery', (): void => {
     expect(readFileSync(join(tempRoot, backups[0]), 'utf-8')).toBe(corrupt);
     expect(mocks.init).toHaveBeenCalledWith(true);
     expect(mocks.logError).toHaveBeenCalledTimes(2);
-    expect(mocks.logError.mock.calls[0][0]).toContain('T(#7)');
+    expect(mocks.logError.mock.calls[0][0]).toContain('T(7)');
     expect(mocks.logError.mock.calls[0][0]).toContain(profilePath);
     expect(mocks.logWarn.mock.calls[0][0]).toContain(backups[0]);
     expect(Config.CONFIG_CONTENT).toBe(void 0);

@@ -32,10 +32,10 @@ const mocks = vi.hoisted(() => {
     debug: vi.fn(),
     translate: vi.fn((key: string): string => {
       const translations: Record<string, string> = {
-        '#122': 'Failed to parse Minecraft event JSON',
-        '#123': 'Ignoring non-object Minecraft event payload',
-        '#124': 'Ignoring Minecraft event with invalid body',
-        '#125': 'Ignoring Minecraft event with invalid intercepted body'
+        '122': 'Failed to parse Minecraft event JSON',
+        '123': 'Ignoring non-object Minecraft event payload',
+        '124': 'Ignoring Minecraft event with invalid body',
+        '125': 'Ignoring Minecraft event with invalid intercepted body'
       };
       return translations[key] ?? key;
     })

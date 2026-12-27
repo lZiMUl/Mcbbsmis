@@ -56,7 +56,7 @@ describe('instrumentation', (): void => {
       await register();
 
       expect(loggerMocks.LOGGER.info).toHaveBeenCalledTimes(1);
-      expect(loggerMocks.LOGGER.info).toHaveBeenCalledWith(I18nUtils.translate('#100'));
+      expect(loggerMocks.LOGGER.info).toHaveBeenCalledWith(I18nUtils.translate('100'));
     });
   });
 
@@ -110,7 +110,7 @@ describe('instrumentation', (): void => {
             routeType: 'route'
           }
         },
-        I18nUtils.translate('#101')
+        I18nUtils.translate('101')
       );
     });
   });

@@ -37,7 +37,7 @@ function safeHandler(
     } catch (error: unknown) {
       LOGGER.warn(
         { err: error },
-        formatMessage(Config.LANGUAGE.translate('#121'), [eventName])
+        formatMessage(Config.LANGUAGE.translate('121'), [eventName])
       );
     }
   };

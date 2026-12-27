@@ -12,7 +12,7 @@ export async function getBuvid(): Promise<string> {
     });
     return data.data.buvid ?? '';
   } catch (error: unknown) {
-    LOGGER.warn({ err: error }, Config.LANGUAGE.translate('#113'));
+    LOGGER.warn({ err: error }, Config.LANGUAGE.translate('113'));
     return '';
   }
 }

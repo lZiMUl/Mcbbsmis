@@ -22,7 +22,7 @@ vi.mock('../src/config', () => ({
   default: {
     LANGUAGE: {
       translate: (key: string): string =>
-        key === '#113' ? 'Failed to fetch buvid' : key
+        key === '113' ? 'Failed to fetch buvid' : key
     }
   }
 }));

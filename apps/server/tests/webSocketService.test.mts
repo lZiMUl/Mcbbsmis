@@ -13,16 +13,16 @@ const mocks = vi.hoisted(() => {
     (root: string, key: string): unknown => configValues[root]?.[key]
   );
   const translations: Record<string, string> = {
-    '#151': 'WebSocket server error: %s',
-    '#152': 'WebSocket server closed',
-    '#153': 'WebSocket client error: %s',
-    '#154': 'WebSocket client close failed: %s',
-    '#155': 'WebSocket server close failed: %s',
-    '#156':
+    '151': 'WebSocket server error: %s',
+    '152': 'WebSocket server closed',
+    '153': 'WebSocket client error: %s',
+    '154': 'WebSocket client close failed: %s',
+    '155': 'WebSocket server close failed: %s',
+    '156':
       'Bilibili connection timed out after %sms; closing client and retrying',
-    '#157': 'Bilibili connection attempt %s failed: %s',
-    '#158': 'Retrying Bilibili connection in %sms after attempt %s',
-    '#163': 'Bilibili client %s: %s'
+    '157': 'Bilibili connection attempt %s failed: %s',
+    '158': 'Retrying Bilibili connection in %sms after attempt %s',
+    '163': 'Bilibili client %s: %s'
   };
   const translate = vi.fn(
     (key: string): string => translations[key] ?? `translate:${key}`
@@ -469,7 +469,7 @@ describe('WebsocketService', (): void => {
     listening?.[0]();
 
     expect(mocks.info).toHaveBeenCalledWith(
-      'translate:#18 => /connect ws://127.0.0.1:8080'
+      'translate:18 => /connect ws://127.0.0.1:8080'
     );
   });
 
@@ -587,8 +587,8 @@ describe('WebsocketService', (): void => {
 
     expect(mocks.attachMinecraftConnection).not.toHaveBeenCalled();
     expect(socket.close).toHaveBeenCalledWith(1008, 'Forbidden');
-    expect(mocks.translate).toHaveBeenCalledWith('#79');
-    expect(mocks.info.mock.calls).not.toContainEqual(['translate:#19']);
+    expect(mocks.translate).toHaveBeenCalledWith('79');
+    expect(mocks.info.mock.calls).not.toContainEqual(['translate:19']);
     expect(mocks.warn).toHaveBeenCalledWith('denied:8.8.8.8');
   });
 
@@ -612,10 +612,10 @@ describe('WebsocketService', (): void => {
     connectionListener()(second, createRequest('127.0.0.1'));
 
     expect(mocks.attachMinecraftConnection).toHaveBeenCalledTimes(1);
-    expect(mocks.info.mock.calls).not.toContainEqual(['translate:#19']);
+    expect(mocks.info.mock.calls).not.toContainEqual(['translate:19']);
     expect(second.close).toHaveBeenCalledWith(1008, 'Already connected');
-    expect(mocks.translate).toHaveBeenCalledWith('#80');
-    expect(mocks.warn).toHaveBeenCalledWith('translate:#80');
+    expect(mocks.translate).toHaveBeenCalledWith('80');
+    expect(mocks.warn).toHaveBeenCalledWith('translate:80');
 
     second.emitClose();
     expect(getMinecraft()).toBe(minecraft);

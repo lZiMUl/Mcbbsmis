@@ -135,7 +135,7 @@ router.post('/', async (ctx: Context): Promise<void> => {
     validated = BaseUtils.formatConfigurationTemplate(configuration);
     parse(validated);
   } catch (error: unknown) {
-    LOGGER.error({ err: error }, Config.LANGUAGE.translate('#119'));
+    LOGGER.error({ err: error }, Config.LANGUAGE.translate('119'));
     ctx.status = 400;
     ctx.type = 'application/json';
     ctx.body = JSON.stringify({
@@ -148,7 +148,7 @@ router.post('/', async (ctx: Context): Promise<void> => {
     backupProfile(profilePath);
     writeFileSync(profilePath, validated, { encoding: 'utf-8' });
   } catch (error: unknown) {
-    LOGGER.error({ err: error }, Config.LANGUAGE.translate('#120'));
+    LOGGER.error({ err: error }, Config.LANGUAGE.translate('120'));
     ctx.status = 500;
     ctx.type = 'application/json';
     ctx.body = JSON.stringify({

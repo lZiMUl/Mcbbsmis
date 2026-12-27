@@ -18,12 +18,12 @@ async function UpdateUtils(): Promise<void> {
 
     const { version: remoteVersion }: IVersionResult = data;
     if (semver.gt(remoteVersion, Config.APP_VERSION)) {
-      LOGGER.warn(Config.LANGUAGE.translate('#4'));
+      LOGGER.warn(Config.LANGUAGE.translate('4'));
     } else {
-      LOGGER.info(Config.LANGUAGE.translate('#31'));
+      LOGGER.info(Config.LANGUAGE.translate('31'));
     }
   } catch {
-    LOGGER.error(Config.LANGUAGE.translate('#5'));
+    LOGGER.error(Config.LANGUAGE.translate('5'));
   }
 }
 

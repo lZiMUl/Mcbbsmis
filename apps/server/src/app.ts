@@ -16,7 +16,7 @@ function closeHttpServer(server: Server): Promise<void> {
       server.close((error?: Error): void => {
         if (error !== void 0) {
           LOGGER.warn(
-            formatMessage(Config.LANGUAGE.translate('#107'), [error.message])
+            formatMessage(Config.LANGUAGE.translate('107'), [error.message])
           );
         }
         resolve();
@@ -26,7 +26,7 @@ function closeHttpServer(server: Server): Promise<void> {
       }
     } catch (error: unknown) {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#107'), [
+        formatMessage(Config.LANGUAGE.translate('107'), [
           error instanceof Error ? error.message : String(error)
         ])
       );
@@ -46,7 +46,7 @@ function resolveWebHost(): string {
     return '127.0.0.1';
   }
   if (!isLoopbackHost(configured)) {
-    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('#108'), [configured]));
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('108'), [configured]));
     return '127.0.0.1';
   }
   return configured;
@@ -69,7 +69,7 @@ function App(uuid: string): void {
   const checkLogin: NodeJS.Timeout = setInterval((): void => {
     if (auth.has(uuid)) {
       clearInterval(checkLogin);
-      LOGGER.info(Config.LANGUAGE.translate('#15'));
+      LOGGER.info(Config.LANGUAGE.translate('15'));
 
       if (options.configurePanel) {
         const host: string = resolveWebHost();

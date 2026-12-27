@@ -213,7 +213,7 @@ describe('InitUtils', (): void => {
       mocks.saveFile.mock.calls[0];
     expect(savedPath).toBe(mocks.profilePath);
     expect(JSON.parse(savedContent)).toEqual(expectedConfig);
-    expect(mocks.logInfo).toHaveBeenCalledWith('T(#2)');
+    expect(mocks.logInfo).toHaveBeenCalledWith('T(2)');
     expect(mocks.createProfileManager).not.toHaveBeenCalled();
     expect(mocks.app).not.toHaveBeenCalled();
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
@@ -253,8 +253,8 @@ describe('InitUtils', (): void => {
     InitUtils();
 
     expect(manager.getFilePathById).toHaveBeenCalledWith('last-uuid');
-    expect(mocks.logWarn).toHaveBeenCalledWith('T(#1)');
-    expect(mocks.logInfo).toHaveBeenCalledWith('T(#2)');
+    expect(mocks.logWarn).toHaveBeenCalledWith('T(1)');
+    expect(mocks.logInfo).toHaveBeenCalledWith('T(2)');
     expect(manager.delete).toHaveBeenCalledTimes(1);
     expect(mocks.createProfileUnit).toHaveBeenCalledTimes(1);
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
@@ -274,6 +274,6 @@ describe('InitUtils', (): void => {
     expect(mocks.app).not.toHaveBeenCalled();
     expect(mocks.createProfileUnit).not.toHaveBeenCalled();
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
-    expect(mocks.logWarn).not.toHaveBeenCalledWith('T(#32)');
+    expect(mocks.logWarn).not.toHaveBeenCalledWith('T(32)');
   });
 });

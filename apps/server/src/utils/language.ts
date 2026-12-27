@@ -16,6 +16,10 @@ import {
 } from './paths';
 import { LOGGER } from './logger';
 
+function resolveLookupKey(key: string): string {
+  return key.startsWith('#') ? key : `#${key}`;
+}
+
 class LanguageConfig {
   public static readonly CONFIG_ROOT_PATH: string = SHARED_CONFIG_ROOT_PATH;
   public static readonly PROFILES_DIR_PATH: string = SHARED_PROFILES_DIR_PATH;
@@ -97,11 +101,11 @@ class LanguageUtils {
   }
 
   public translate(key: string): string {
-    return this.i18n.t(key);
+    return this.i18n.t(resolveLookupKey(key));
   }
 
   public translateIn(language: ELanguage, key: string): string {
-    return this.i18n.getFixedT(language, 'translation')(key);
+    return this.i18n.getFixedT(language, 'translation')(resolveLookupKey(key));
   }
 
   private resolveLanguage(resources: Resource): ELanguage {
@@ -140,7 +144,7 @@ class LanguageUtils {
   private logLoadFailures(language: ELanguage): void {
     for (const [failedLanguage, message] of this.loadFailures) {
       LOGGER.warn(
-        formatMessage(this.translateIn(language, '#126'), [
+        formatMessage(this.translateIn(language, '126'), [
           failedLanguage,
           message
         ])

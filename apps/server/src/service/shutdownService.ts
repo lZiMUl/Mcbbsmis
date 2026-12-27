@@ -47,7 +47,7 @@ function flushLogger(logger: IShutdownLogger): Promise<void> {
       });
     } catch (error: unknown) {
       logger.error(
-        formatMessage(Config.LANGUAGE.translate('#143'), [describeError(error)])
+        formatMessage(Config.LANGUAGE.translate('143'), [describeError(error)])
       );
       finish();
     }
@@ -90,7 +90,7 @@ class ShutdownService {
   public register(step: IShutdownStep): void {
     if (this.shutdownPromise !== void 0) {
       this.logger.warn(
-        formatMessage(Config.LANGUAGE.translate('#144'), [step.name])
+        formatMessage(Config.LANGUAGE.translate('144'), [step.name])
       );
       return;
     }
@@ -103,7 +103,7 @@ class ShutdownService {
   ): Promise<void> {
     if (this.shutdownPromise !== void 0) {
       this.logger.warn(
-        formatMessage(Config.LANGUAGE.translate('#145'), [reason])
+        formatMessage(Config.LANGUAGE.translate('145'), [reason])
       );
       return this.shutdownPromise;
     }
@@ -113,11 +113,11 @@ class ShutdownService {
 
   private async runShutdown(reason: string, exitCode: number): Promise<void> {
     this.logger.info(
-      formatMessage(Config.LANGUAGE.translate('#146'), [reason])
+      formatMessage(Config.LANGUAGE.translate('146'), [reason])
     );
     await this.runStepsWithTimeout();
     this.logger.info(
-      formatMessage(Config.LANGUAGE.translate('#147'), [exitCode])
+      formatMessage(Config.LANGUAGE.translate('147'), [exitCode])
     );
     await flushLogger(this.logger);
     this.closeLoggerSafely();
@@ -130,7 +130,7 @@ class ShutdownService {
       (resolve: () => void): void => {
         timeoutHandle = setTimeout((): void => {
           this.logger.error(
-            formatMessage(Config.LANGUAGE.translate('#148'), [this.timeoutMs])
+            formatMessage(Config.LANGUAGE.translate('148'), [this.timeoutMs])
           );
           resolve();
         }, this.timeoutMs);
@@ -149,7 +149,7 @@ class ShutdownService {
         await step.run();
       } catch (error: unknown) {
         this.logger.error(
-          formatMessage(Config.LANGUAGE.translate('#149'), [
+          formatMessage(Config.LANGUAGE.translate('149'), [
             step.name,
             describeError(error)
           ])
@@ -167,7 +167,7 @@ class ShutdownService {
       close();
     } catch (error: unknown) {
       this.logger.error(
-        formatMessage(Config.LANGUAGE.translate('#150'), [describeError(error)])
+        formatMessage(Config.LANGUAGE.translate('150'), [describeError(error)])
       );
     }
   }

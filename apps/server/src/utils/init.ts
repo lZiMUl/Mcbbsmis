@@ -21,7 +21,7 @@ function InitUtils(force: boolean = false): void {
   }
 
   if (force) {
-    LOGGER.info(Config.LANGUAGE.translate('#2'));
+    LOGGER.info(Config.LANGUAGE.translate('2'));
     BaseUtils.saveFile(
       Config.getProfilePath,
       BaseUtils.formatConfigurationTemplate({
@@ -63,8 +63,8 @@ function InitUtils(force: boolean = false): void {
   );
 
   if (!profileExists) {
-    LOGGER.warn(Config.LANGUAGE.translate('#1'));
-    LOGGER.info(Config.LANGUAGE.translate('#2'));
+    LOGGER.warn(Config.LANGUAGE.translate('1'));
+    LOGGER.info(Config.LANGUAGE.translate('2'));
     profileManager.delete();
     void CreateProfileUnit();
     return;

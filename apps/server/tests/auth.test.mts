@@ -37,17 +37,17 @@ const mocks = vi.hoisted(
     info: vi.fn(),
     error: vi.fn(),
     translate: vi.fn((key: string): string => {
-      if (key === '#114') {
-        return 'T(#114) %s: %s';
+      if (key === '114') {
+        return 'T(114) %s: %s';
       }
-      if (key === '#115') {
-        return 'T(#115) (%s/%s): %s';
+      if (key === '115') {
+        return 'T(115) (%s/%s): %s';
       }
-      if (key === '#116') {
-        return 'T(#116): %s';
+      if (key === '116') {
+        return 'T(116): %s';
       }
-      if (key === '#117') {
-        return 'T(#117): %s';
+      if (key === '117') {
+        return 'T(117): %s';
       }
       return `T(${key})`;
     }),
@@ -178,7 +178,7 @@ describe('AuthUtils', (): void => {
     AuthUtils.create('uuid-new');
     await flushMicrotasks();
 
-    expect(mocks.warn).toHaveBeenCalledWith('T(#9)');
+    expect(mocks.warn).toHaveBeenCalledWith('T(9)');
     expect(mocks.axios).toHaveBeenCalledTimes(1);
     expect(mocks.axios.mock.calls[0][0]).toMatchObject({
       url: AuthUtils.QRCODE_URL,
@@ -189,7 +189,7 @@ describe('AuthUtils', (): void => {
       'https://passport.bilibili.com/qr/abc',
       'key-1'
     );
-    expect(mocks.info).toHaveBeenCalledWith('T(#10)');
+    expect(mocks.info).toHaveBeenCalledWith('T(10)');
   });
 
   it('polls login status and stores the joined set-cookie header on success', async (): Promise<void> => {
@@ -220,21 +220,21 @@ describe('AuthUtils', (): void => {
       url: 'https://passport.bilibili.com/x/passport-login/web/qrcode/poll?qrcode_key=key-1&source=main-fe-header',
       method: 'GET'
     });
-    expect(mocks.info).toHaveBeenCalledWith('T(#12)');
+    expect(mocks.info).toHaveBeenCalledWith('T(12)');
 
     await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
     expect(mocks.axios).toHaveBeenCalledTimes(3);
-    expect(mocks.info).toHaveBeenCalledWith('T(#11)');
+    expect(mocks.info).toHaveBeenCalledWith('T(11)');
 
     await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
     expect(mocks.axios).toHaveBeenCalledTimes(4);
-    expect(mocks.info).toHaveBeenCalledWith('T(#13)');
+    expect(mocks.info).toHaveBeenCalledWith('T(13)');
     expect(mocks.warn).toHaveBeenCalledTimes(1);
-    expect(mocks.warn).toHaveBeenCalledWith('T(#9)');
+    expect(mocks.warn).toHaveBeenCalledWith('T(9)');
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
 
     const cookiePath: string = join(mocks.cookieDir, 'uuid-new.txt');
@@ -260,7 +260,7 @@ describe('AuthUtils', (): void => {
     await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
-    expect(mocks.error).toHaveBeenCalledWith('T(#14) 999');
+    expect(mocks.error).toHaveBeenCalledWith('T(14) 999');
     expect(mocks.exitWithMessage).toHaveBeenCalledWith();
     expect(existsSync(join(mocks.cookieDir, 'uuid-bad.txt'))).toBe(false);
   });
@@ -272,8 +272,8 @@ describe('AuthUtils', (): void => {
     AuthUtils.create('uuid-fail');
     await flushMicrotasks();
 
-    expect(mocks.warn).toHaveBeenCalledWith('T(#9)');
-    expect(mocks.error).toHaveBeenCalledWith('T(#21)');
+    expect(mocks.warn).toHaveBeenCalledWith('T(9)');
+    expect(mocks.error).toHaveBeenCalledWith('T(21)');
     expect(mocks.exitWithMessage).toHaveBeenCalledWith();
     expect(mocks.generate).not.toHaveBeenCalled();
     expect(existsSync(join(mocks.cookieDir, 'uuid-fail.txt'))).toBe(false);
@@ -323,7 +323,7 @@ describe('AuthUtils', (): void => {
     await flushMicrotasks();
 
     expect(mocks.axios).toHaveBeenCalledTimes(3);
-    expect(mocks.info).toHaveBeenCalledWith('T(#11)');
+    expect(mocks.info).toHaveBeenCalledWith('T(11)');
     expect(mocks.exitWithMessage).not.toHaveBeenCalled();
   });
 
@@ -400,7 +400,7 @@ describe('AuthUtils', (): void => {
 
     resolvePoll?.({ data: { data: { code: 86101 } } });
     await flushMicrotasks();
-    expect(mocks.info).toHaveBeenCalledWith('T(#11)');
+    expect(mocks.info).toHaveBeenCalledWith('T(11)');
 
     await vi.advanceTimersByTimeAsync(1999);
     await flushMicrotasks();

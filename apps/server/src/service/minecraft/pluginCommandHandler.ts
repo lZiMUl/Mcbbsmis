@@ -64,7 +64,7 @@ export async function handlePluginCommand(
         const result: IPluginReloadResult = await service.reload();
         sendMessage(
           context,
-          '#36',
+          '36',
           result.total,
           result.loaded,
           result.disabled,
@@ -75,48 +75,48 @@ export async function handlePluginCommand(
       case 'list': {
         const plugins: IPluginRecord[] = service.list();
         if (plugins.length === 0) {
-          sendMessage(context, '#37');
+          sendMessage(context, '37');
           break;
         }
         const description: string = plugins
           .map((plugin: IPluginRecord): string => formatPlugin(plugin))
           .join(', ');
-        sendMessage(context, '#38', plugins.length, description);
+        sendMessage(context, '38', plugins.length, description);
         break;
       }
       case 'disabled':
       case 'disable': {
         if (target.length === 0) {
-          sendMessage(context, '#35');
+          sendMessage(context, '35');
           break;
         }
         if (!service.has(target)) {
-          sendMessage(context, '#41', target);
+          sendMessage(context, '41', target);
           break;
         }
         const record: IPluginRecord = await service.disable(target);
-        sendMessage(context, '#39', record.name);
+        sendMessage(context, '39', record.name);
         break;
       }
       case 'enabled':
       case 'enable': {
         if (target.length === 0) {
-          sendMessage(context, '#35');
+          sendMessage(context, '35');
           break;
         }
         if (!service.has(target)) {
-          sendMessage(context, '#41', target);
+          sendMessage(context, '41', target);
           break;
         }
         const record: IPluginRecord = await service.enable(target);
-        sendMessage(context, '#40', record.name);
+        sendMessage(context, '40', record.name);
         break;
       }
       default: {
-        sendMessage(context, '#35');
+        sendMessage(context, '35');
       }
     }
   } catch (error: unknown) {
-    sendMessage(context, '#42', getErrorMessage(error));
+    sendMessage(context, '42', getErrorMessage(error));
   }
 }

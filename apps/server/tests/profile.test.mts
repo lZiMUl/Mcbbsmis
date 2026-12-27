@@ -60,7 +60,7 @@ vi.mock('../src/config', () => ({
     },
     LANGUAGE: {
       translate: (key: string): string =>
-        key === '#164'
+        key === '164'
           ? '✅ Configuration completed. Please restart the project to take effect.'
           : key
     },

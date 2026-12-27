@@ -20,7 +20,7 @@ vi.mock('../src/config', () => ({
   default: {
     LANGUAGE: {
       translate: (key: string): string =>
-        key === '#121' ? 'Failed to handle Bilibili event %s' : key
+        key === '121' ? 'Failed to handle Bilibili event %s' : key
     }
   }
 }));

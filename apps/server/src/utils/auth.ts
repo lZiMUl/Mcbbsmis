@@ -55,7 +55,7 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
     const message: string = describeError(error);
     if (state.consecutiveFailures >= MAX_CONSECUTIVE_POLL_FAILURES) {
       LOGGER.error(
-        formatMessage(Config.LANGUAGE.translate('#114'), [
+        formatMessage(Config.LANGUAGE.translate('114'), [
           state.consecutiveFailures,
           message
         ])
@@ -66,7 +66,7 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
       return 'stop';
     }
     LOGGER.warn(
-      formatMessage(Config.LANGUAGE.translate('#115'), [
+      formatMessage(Config.LANGUAGE.translate('115'), [
         state.consecutiveFailures,
         MAX_CONSECUTIVE_POLL_FAILURES,
         message
@@ -86,7 +86,7 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
     } = response;
     switch (code) {
       case 0: {
-        LOGGER.info(Config.LANGUAGE.translate('#13'));
+        LOGGER.info(Config.LANGUAGE.translate('13'));
         state.owner.set(
           state.uuid,
           Reflect.get(response.headers, 'set-cookie')?.join('; ') as string
@@ -96,17 +96,17 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
       }
 
       case 86090: {
-        LOGGER.info(Config.LANGUAGE.translate('#12'));
+        LOGGER.info(Config.LANGUAGE.translate('12'));
         return 'continue';
       }
 
       case 86101: {
-        LOGGER.info(Config.LANGUAGE.translate('#11'));
+        LOGGER.info(Config.LANGUAGE.translate('11'));
         return 'continue';
       }
 
       default: {
-        LOGGER.error(`${Config.LANGUAGE.translate('#14')} ${code}`);
+        LOGGER.error(`${Config.LANGUAGE.translate('14')} ${code}`);
         stopPolling(state);
         state.owner.delete(state.uuid);
         BaseUtils.exitWithMessage();
@@ -115,7 +115,7 @@ async function pollOnce(state: PollState): Promise<PollOutcome> {
     }
   } catch (error: unknown) {
     LOGGER.error(
-      formatMessage(Config.LANGUAGE.translate('#116'), [describeError(error)])
+      formatMessage(Config.LANGUAGE.translate('116'), [describeError(error)])
     );
     stopPolling(state);
     state.owner.delete(state.uuid);
@@ -138,7 +138,7 @@ function schedulePoll(state: PollState): void {
       })
       .catch((error: unknown): void => {
         LOGGER.error(
-          formatMessage(Config.LANGUAGE.translate('#117'), [
+          formatMessage(Config.LANGUAGE.translate('117'), [
             describeError(error)
           ])
         );
@@ -177,7 +177,7 @@ class AuthUtils extends CookieUtils {
     if (super.has(uuid)) {
       return;
     }
-    LOGGER.warn(Config.LANGUAGE.translate('#9'));
+    LOGGER.warn(Config.LANGUAGE.translate('9'));
     try {
       const {
         data: {
@@ -189,11 +189,11 @@ class AuthUtils extends CookieUtils {
         headers: this.headers,
         timeout: REQUEST_TIMEOUT_MS
       });
-      LOGGER.info(Config.LANGUAGE.translate('#10'));
+      LOGGER.info(Config.LANGUAGE.translate('10'));
       QrcodeTerminal.generate(url, qrcode_key);
       this.startPolling(uuid, qrcode_key);
     } catch {
-      LOGGER.error(Config.LANGUAGE.translate('#21'));
+      LOGGER.error(Config.LANGUAGE.translate('21'));
       super.delete(uuid);
       BaseUtils.exitWithMessage();
     }

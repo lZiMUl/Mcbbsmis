@@ -110,7 +110,7 @@ class PluginRuntimeService {
   public interceptSend(event: ISendInterceptEvent): IInterceptedSend {
     const isDanmaku: boolean = event.target === 'danmaku';
     if (isDanmaku && this.isInterceptingDanmakuSend) {
-      LOGGER.warn(Config.LANGUAGE.translate('#133'));
+      LOGGER.warn(Config.LANGUAGE.translate('133'));
       return { cancelled: true, content: event.content };
     }
     if (isDanmaku) {
@@ -124,7 +124,7 @@ class PluginRuntimeService {
           result = entry.handler({ target: event.target, content });
         } catch (error: unknown) {
           LOGGER.warn(
-            formatMessage(Config.LANGUAGE.translate('#134'), [
+            formatMessage(Config.LANGUAGE.translate('134'), [
               entry.owner,
               getErrorMessage(error)
             ])
@@ -169,7 +169,7 @@ class PluginRuntimeService {
         });
       } catch (error: unknown) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#135'), [
+          formatMessage(Config.LANGUAGE.translate('135'), [
             entry.owner,
             getErrorMessage(error)
           ])
@@ -201,7 +201,7 @@ class PluginRuntimeService {
     const normalizedOwner: string = owner.trim();
     if (!this.activeOwners.has(normalizedOwner)) {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#136'), [
+        formatMessage(Config.LANGUAGE.translate('136'), [
           normalizedOwner.length > 0 ? normalizedOwner : '<empty>'
         ])
       );
@@ -209,13 +209,13 @@ class PluginRuntimeService {
     }
     if (this.isInterceptingDanmakuSend) {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#137'), [normalizedOwner])
+        formatMessage(Config.LANGUAGE.translate('137'), [normalizedOwner])
       );
       return false;
     }
     if (this.isDanmakuRateLimited(normalizedOwner)) {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#138'), [normalizedOwner])
+        formatMessage(Config.LANGUAGE.translate('138'), [normalizedOwner])
       );
       return false;
     }
@@ -246,7 +246,7 @@ class PluginRuntimeService {
         }
       } catch (error: unknown) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#139'), [
+          formatMessage(Config.LANGUAGE.translate('139'), [
             entry.owner,
             getErrorMessage(error)
           ])
@@ -330,11 +330,11 @@ class PluginRuntimeService {
     owner: string
   ): void {
     LOGGER.warn(
-      formatMessage(Config.LANGUAGE.translate('#140'), [kind, owner])
+      formatMessage(Config.LANGUAGE.translate('140'), [kind, owner])
     );
     void Promise.resolve(result).catch((error: unknown): void => {
       LOGGER.warn(
-        formatMessage(Config.LANGUAGE.translate('#141'), [
+        formatMessage(Config.LANGUAGE.translate('141'), [
           kind,
           owner,
           getErrorMessage(error)

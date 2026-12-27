@@ -10,7 +10,7 @@ vi.mock('../src/config', () => ({
   default: {
     LANGUAGE: {
       translate: (key: string): string =>
-        key === '#163' ? 'Bilibili client %s: %s' : key
+        key === '163' ? 'Bilibili client %s: %s' : key
     }
   }
 }));

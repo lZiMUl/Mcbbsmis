@@ -92,15 +92,15 @@ describe('attachMinecraftConnection', (): void => {
     );
 
     expect(mocks.info.mock.calls).toEqual([
-      ['translate:#19'],
-      ['translate:#22']
+      ['translate:19'],
+      ['translate:22']
     ]);
     expect(mocks.instances).toHaveLength(1);
     const instance = mocks.instances[0];
     expect(instance.socket).toBe(socket);
     expect(setMinecraft).toHaveBeenCalledWith(instance);
     expect(instance.sendMessage).toHaveBeenCalledWith(
-      '§9Status §atranslate:#22'
+      '§9Status §atranslate:22'
     );
     expect(socket.addListener).toHaveBeenCalledWith(
       'message',
@@ -175,7 +175,7 @@ describe('attachMinecraftConnection', (): void => {
     }).not.toThrow();
     expect(mocks.warn).toHaveBeenCalledWith(
       { err: expect.any(Error) },
-      'translate:#161'
+      'translate:161'
     );
   });
 
@@ -193,6 +193,6 @@ describe('attachMinecraftConnection', (): void => {
     expect((): void => {
       socket.listeners.get('error')?.(error as never);
     }).not.toThrow();
-    expect(mocks.error).toHaveBeenCalledWith({ err: error }, 'translate:#162');
+    expect(mocks.error).toHaveBeenCalledWith({ err: error }, 'translate:162');
   });
 });

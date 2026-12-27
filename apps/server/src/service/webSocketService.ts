@@ -67,20 +67,20 @@ class WebsocketService extends WebSocketServer {
     this.port = port;
     super.addListener('error', (error: unknown): void => {
       LOGGER.error(
-        formatMessage(Config.LANGUAGE.translate('#151'), [
+        formatMessage(Config.LANGUAGE.translate('151'), [
           error instanceof Error ? error.message : String(error)
         ])
       );
       this.connectionHandle?.stop();
     });
     super.addListener('close', (): void => {
-      LOGGER.warn(Config.LANGUAGE.translate('#152'));
+      LOGGER.warn(Config.LANGUAGE.translate('152'));
       this.tickerService.stop();
       this.connectionHandle?.stop();
     });
     super.addListener('wsClientError', (error: unknown): void => {
       LOGGER.error(
-        formatMessage(Config.LANGUAGE.translate('#153'), [
+        formatMessage(Config.LANGUAGE.translate('153'), [
           error instanceof Error ? error.message : String(error)
         ])
       );
@@ -138,7 +138,7 @@ class WebsocketService extends WebSocketServer {
         client.close(1001, 'Server shutting down');
       } catch (error: unknown) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#154'), [
+          formatMessage(Config.LANGUAGE.translate('154'), [
             error instanceof Error ? error.message : String(error)
           ])
         );
@@ -155,7 +155,7 @@ class WebsocketService extends WebSocketServer {
               .code;
             if (code !== 'ERR_SERVER_NOT_RUNNING') {
               LOGGER.warn(
-                formatMessage(Config.LANGUAGE.translate('#155'), [
+                formatMessage(Config.LANGUAGE.translate('155'), [
                   error.message
                 ])
               );
@@ -165,7 +165,7 @@ class WebsocketService extends WebSocketServer {
         });
       } catch (error: unknown) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#155'), [
+          formatMessage(Config.LANGUAGE.translate('155'), [
             error instanceof Error ? error.message : String(error)
           ])
         );
@@ -192,7 +192,7 @@ class WebsocketService extends WebSocketServer {
       PluginRuntimeService.getInstance().attachBiliSender(this.bili);
       super.addListener('listening', (): void => {
         LOGGER.info(
-          `${Config.LANGUAGE.translate('#18')} => /connect ws://${this.host === '0.0.0.0' ? '127.0.0.1' : this.host}:${this.port}`
+          `${Config.LANGUAGE.translate('18')} => /connect ws://${this.host === '0.0.0.0' ? '127.0.0.1' : this.host}:${this.port}`
         );
       });
       super.addListener(
@@ -204,7 +204,7 @@ class WebsocketService extends WebSocketServer {
           const address: string | undefined = request.socket.remoteAddress;
           if (!isLocalOrLanAddress(address)) {
             LOGGER.warn(
-              Config.LANGUAGE.translate('#79').replace(
+              Config.LANGUAGE.translate('79').replace(
                 '%s',
                 address ?? 'unknown'
               )
@@ -213,7 +213,7 @@ class WebsocketService extends WebSocketServer {
             return;
           }
           if (this.minecraft) {
-            LOGGER.warn(Config.LANGUAGE.translate('#80'));
+            LOGGER.warn(Config.LANGUAGE.translate('80'));
             socket.close(1008, 'Already connected');
             return;
           }
@@ -254,7 +254,7 @@ class WebsocketService extends WebSocketServer {
           }
         });
 
-      LOGGER.info(Config.LANGUAGE.translate('#16'));
+      LOGGER.info(Config.LANGUAGE.translate('16'));
       const handle: IBilibiliConnectHandle = connectBilibiliWithRetry(
         (): KeepLiveWS =>
           new KeepLiveWS(this.roomId, {
@@ -270,14 +270,14 @@ class WebsocketService extends WebSocketServer {
         {
           onTimeout: (): void => {
             LOGGER.error(
-              formatMessage(Config.LANGUAGE.translate('#156'), [
+              formatMessage(Config.LANGUAGE.translate('156'), [
                 BILIBILI_CONNECT_TIMEOUT_MS
               ])
             );
           },
           onAttemptError: (error: unknown, attempt: number): void => {
             LOGGER.error(
-              formatMessage(Config.LANGUAGE.translate('#157'), [
+              formatMessage(Config.LANGUAGE.translate('157'), [
                 attempt,
                 error instanceof Error ? error.message : String(error)
               ])
@@ -288,7 +288,7 @@ class WebsocketService extends WebSocketServer {
           },
           onRetry: (delayMs: number, attempt: number): void => {
             LOGGER.warn(
-              formatMessage(Config.LANGUAGE.translate('#158'), [
+              formatMessage(Config.LANGUAGE.translate('158'), [
                 delayMs,
                 attempt
               ])
@@ -299,7 +299,7 @@ class WebsocketService extends WebSocketServer {
       this.connectionHandle = handle;
       const client: KeepLiveWS = await handle.connected;
 
-      LOGGER.info(Config.LANGUAGE.translate('#17'));
+      LOGGER.info(Config.LANGUAGE.translate('17'));
 
       const biliBiliService: BiliBiliService = new BiliBiliService(
         client,

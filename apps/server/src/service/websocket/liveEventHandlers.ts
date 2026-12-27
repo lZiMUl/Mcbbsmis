@@ -33,7 +33,7 @@ function safeHandler(
     } catch (error: unknown) {
       LOGGER.warn(
         { err: error },
-        formatMessage(Config.LANGUAGE.translate('#159'), [eventName])
+        formatMessage(Config.LANGUAGE.translate('159'), [eventName])
       );
     }
   };
@@ -61,7 +61,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     safeHandler(ELiveEvent.USER_JOIN, (payload: unknown): void => {
       if (!isRecord(payload) || !isString(payload.uname)) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.USER_JOIN
           ])
         );
@@ -79,7 +79,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     safeHandler(ELiveEvent.USER_FOLLOW, (payload: unknown): void => {
       if (!isRecord(payload) || !isString(payload.uname)) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.USER_FOLLOW
           ])
         );
@@ -87,7 +87,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
       }
       const { uname } = payload;
       LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('#166'), [
+        formatMessage(Config.LANGUAGE.translate('166'), [
           uname,
           messages.follow
         ])
@@ -110,7 +110,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     safeHandler(ELiveEvent.USER_SHARE, (payload: unknown): void => {
       if (!isRecord(payload) || !isString(payload.uname)) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.USER_SHARE
           ])
         );
@@ -118,7 +118,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
       }
       const { uname } = payload;
       LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('#166'), [
+        formatMessage(Config.LANGUAGE.translate('166'), [
           uname,
           messages.share
         ])
@@ -141,7 +141,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     safeHandler(ELiveEvent.VIEW_COUNT, (payload: unknown): void => {
       if (!isRecord(payload) || typeof payload.num !== 'number') {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.VIEW_COUNT
           ])
         );
@@ -156,7 +156,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     safeHandler(ELiveEvent.ONLINE_COUNT, (payload: unknown): void => {
       if (!isRecord(payload) || typeof payload.count !== 'number') {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.ONLINE_COUNT
           ])
         );
@@ -172,7 +172,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     safeHandler(ELiveEvent.USER_LIKE, (payload: unknown): void => {
       if (!isRecord(payload) || !isString(payload.uname)) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.USER_LIKE
           ])
         );
@@ -180,7 +180,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
       }
       const { uname } = payload;
       LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('#166'), [uname, messages.like])
+        formatMessage(Config.LANGUAGE.translate('166'), [uname, messages.like])
       );
       getMinecraft()?.sendMessage(
         minecraftTemplate(
@@ -207,7 +207,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         typeof payload.medalStatus !== 'boolean'
       ) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.SEND_DANMAKU
           ])
         );
@@ -224,7 +224,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           )
         : '';
       LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('#167'), [
+        formatMessage(Config.LANGUAGE.translate('167'), [
           medal.replace(EMinecraftColor.GOLD, ''),
           uname,
           danmu
@@ -262,7 +262,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         typeof payload.num !== 'number'
       ) {
         LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('#160'), [
+          formatMessage(Config.LANGUAGE.translate('160'), [
             ELiveEvent.SEND_GIFT
           ])
         );
@@ -272,7 +272,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
       biliBiliService.giftDebounce(
         ({ uname, action, giftName, num }: ISendGift): void => {
           LOGGER.info(
-            formatMessage(Config.LANGUAGE.translate('#168'), [
+            formatMessage(Config.LANGUAGE.translate('168'), [
               uname,
               action,
               giftName,

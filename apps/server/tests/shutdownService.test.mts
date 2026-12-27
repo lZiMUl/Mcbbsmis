@@ -5,16 +5,16 @@ vi.mock('../src/config', () => ({
     LANGUAGE: {
       translate: (key: string): string => {
         const translations: Record<string, string> = {
-          '#143': 'Logger flush failed: %s',
-          '#144':
+          '143': 'Logger flush failed: %s',
+          '144':
             "Shutdown already in progress; ignoring step registration '%s'",
-          '#145':
+          '145':
             'Shutdown already in progress; ignoring duplicate request (%s)',
-          '#146': 'Shutdown initiated (%s)',
-          '#147': 'Shutdown complete (exit code %s)',
-          '#148': 'Shutdown timed out after %sms; forcing exit',
-          '#149': "Shutdown step '%s' failed: %s",
-          '#150': 'Logger close failed: %s'
+          '146': 'Shutdown initiated (%s)',
+          '147': 'Shutdown complete (exit code %s)',
+          '148': 'Shutdown timed out after %sms; forcing exit',
+          '149': "Shutdown step '%s' failed: %s",
+          '150': 'Logger close failed: %s'
         };
         return translations[key] ?? key;
       }

@@ -19,7 +19,7 @@ export async function invokeHookWithTimeout(
     (_resolve: () => void, reject: (reason: unknown) => void): void => {
       timer = setTimeout((): void => {
         const message: string = formatMessage(
-          Config.LANGUAGE.translate('#142'),
+          Config.LANGUAGE.translate('142'),
           [hookName, pluginName, PLUGIN_HOOK_TIMEOUT_MS]
         );
         LOGGER.error(message);

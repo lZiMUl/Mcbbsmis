@@ -16,7 +16,7 @@ vi.mock('../src/config', () => ({
     PLUGINS_STATE_FILE_PATH: '',
     LANGUAGE: {
       translate: (key: string): string => {
-        if (key === '#142') {
+        if (key === '142') {
           return '[plugin] Hook "%s" for "%s" timed out after %s ms';
         }
         return key;
