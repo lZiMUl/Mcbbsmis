@@ -1,4 +1,5 @@
 {
+  "#-1": "Diese Funktion wird entwickelt",
   "#0": "Projekt wird gestartet...",
   "#1": "Konfigurationsdatei nicht gefunden",
   "#2": "Konfigurationsdatei wird initialisiert",
@@ -18,6 +19,7 @@
   "#16": "Verbindung zum Live-Raum wird hergestellt",
   "#17": "Mit dem Live-Raum verbunden",
   "#18": "Bitte geben Sie den Verbindungsbefehl im Spiel ein",
+  "#19": "Mit dem Spielclient verbunden",
   "#20": "Ungültiger Befehl",
   "#21": "Fehler beim Erzeugen des Login-QR-Codes",
   "#22": "Verbindung erfolgreich. Live-Chat wird überwacht",

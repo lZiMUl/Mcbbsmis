@@ -1,4 +1,5 @@
 {
+  "#-1": "This feature is under development",
   "#0": "Project starting...",
   "#1": "Configuration file not found",
   "#2": "Initializing configuration file",
@@ -18,6 +19,7 @@
   "#16": "Connecting to the live room",
   "#17": "Connected to the live room",
   "#18": "Please enter the connection command in the game",
+  "#19": "Connected to the game client",
   "#20": "Invalid command",
   "#21": "Failed to generate login QR code",
   "#22": "Connection successful. Listening to the live chat",

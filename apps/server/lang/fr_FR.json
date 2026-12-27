@@ -1,4 +1,5 @@
 {
+  "#-1": "Cette fonctionnalité est en cours de développement",
   "#0": "Démarrage du projet...",
   "#1": "Fichier de configuration introuvable",
   "#2": "Initialisation du fichier de configuration",
@@ -18,6 +19,7 @@
   "#16": "Connexion à la salle en direct",
   "#17": "Connecté à la salle en direct",
   "#18": "Veuillez entrer la commande de connexion dans le jeu",
+  "#19": "Connecté au client du jeu",
   "#20": "Commande invalide",
   "#21": "Échec de la génération du QR code de connexion",
   "#22": "Connexion réussie. Écoute du chat en direct",
