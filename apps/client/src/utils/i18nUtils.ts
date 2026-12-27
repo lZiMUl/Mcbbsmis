@@ -1,45 +1,13 @@
 import i18next from 'i18next';
 import type { i18n, InitOptions, Resource } from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import enUS from '../../lang/en_US.json';
 
 const DEFAULT_LANGUAGE: string = 'en_US';
 
 const DEFAULT_RESOURCES: Resource = {
   en_US: {
-    translation: {
-      title: 'Control Panel',
-      globalSettings: 'Global Settings',
-      host: 'Host',
-      port: 'Port',
-      language: 'Language',
-      identifier: 'Command Identifier',
-      listenToEvents: 'Listen Events',
-      join: 'Enter',
-      follow: 'Follow',
-      share: 'Share',
-      view: 'Watch',
-      online: 'Online',
-      like: 'Like',
-      danmaku: 'Danmaku',
-      gift: 'Gift',
-      bilibiliProfile: 'Profile',
-      'bili-roomid': 'Room Number',
-      'bili-userid': 'User ID',
-      'bili-username': 'Username',
-      'xbox-username': 'Xbox Username',
-      resourcePack: 'Resource Pack Support',
-      'cross-platform': 'Cross-Platform',
-      geyser: 'Geyser',
-      floodgate: 'Floodgate',
-      'save-configuration': 'Save Configuration',
-      '#100': 'Mcbbsmis client server starting...',
-      '#101': 'Mcbbsmis client request error',
-      '#102': 'Error loading config',
-      '#103': 'Error loading locale',
-      '#104': 'Error applying locale',
-      '#105': 'Failed to save configuration',
-      '#106': 'Error saving configuration'
-    }
+    translation: enUS
   }
 };
 
