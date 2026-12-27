@@ -13,6 +13,7 @@ export function attachMinecraftConnection(
   getMinecraft: () => MinecraftService | undefined,
   setMinecraft: (minecraft: MinecraftService) => void
 ): void {
+  LOGGER.info(Config.LANGUAGE.translate('#19'));
   LOGGER.info(Config.LANGUAGE.translate('#22'));
   const minecraft: MinecraftService = new MinecraftService(socket);
   setMinecraft(minecraft);

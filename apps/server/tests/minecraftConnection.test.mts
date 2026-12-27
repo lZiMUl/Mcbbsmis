@@ -89,7 +89,10 @@ describe('attachMinecraftConnection', (): void => {
       setMinecraft as never
     );
 
-    expect(mocks.info).toHaveBeenCalledWith('translate:#22');
+    expect(mocks.info.mock.calls).toEqual([
+      ['translate:#19'],
+      ['translate:#22']
+    ]);
     expect(mocks.instances).toHaveLength(1);
     const instance = mocks.instances[0];
     expect(instance.socket).toBe(socket);

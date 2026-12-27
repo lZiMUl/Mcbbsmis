@@ -507,6 +507,7 @@ describe('WebsocketService', (): void => {
     closeActive();
     mocks.attachMinecraftConnection.mockClear();
     mocks.warn.mockClear();
+    mocks.info.mockClear();
     mocks.translate.mockClear();
     mocks.translate.mockReturnValueOnce('denied:%s');
     const socket: ISocketStub = createSocket();
@@ -516,6 +517,7 @@ describe('WebsocketService', (): void => {
     expect(mocks.attachMinecraftConnection).not.toHaveBeenCalled();
     expect(socket.close).toHaveBeenCalledWith(1008, 'Forbidden');
     expect(mocks.translate).toHaveBeenCalledWith('#79');
+    expect(mocks.info.mock.calls).not.toContainEqual(['translate:#19']);
     expect(mocks.warn).toHaveBeenCalledWith('denied:8.8.8.8');
   });
 
@@ -535,9 +537,11 @@ describe('WebsocketService', (): void => {
     activeSocket = first;
 
     const second: ISocketStub = createSocket();
+    mocks.info.mockClear();
     connectionListener()(second, createRequest('127.0.0.1'));
 
     expect(mocks.attachMinecraftConnection).toHaveBeenCalledTimes(1);
+    expect(mocks.info.mock.calls).not.toContainEqual(['translate:#19']);
     expect(second.close).toHaveBeenCalledWith(1008, 'Already connected');
     expect(mocks.translate).toHaveBeenCalledWith('#80');
     expect(mocks.warn).toHaveBeenCalledWith('translate:#80');
