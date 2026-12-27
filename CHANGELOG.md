@@ -15,6 +15,8 @@ feat(app): startup hardening, config panel reliability and cleanup
 - Fix Turbo test cache inputs (`vitest.config.mts`) and correct the deployment directory layout documentation
 - Bump production template versions: `templates/productions/cli` to `1.6.0` and `templates/productions/plugin-sdk` to `1.0.5`
 - Reserved plugin command name error now lists the built-in aliases `h`, `s`, `c`, `k`, `p` alongside the long reserved names
+- `MinecraftService` no longer mutates `this.player` after the first send; the effective player name (`.`-prefixed for geyser+floodgate Bedrock players) is derived once at construction and used consistently for command targets, `§`→`&` conversion and sender identity matching
+- Plugin interceptors accept an optional numeric priority (higher first, stable ties); thenable/async interceptor results are ignored with a warning and their rejections are caught; `sendDanmaku` passes the owner, rejects unknown/unregistered owners, enforces a per-owner rate limit (5 sends / 10 s) and drops re-entrant danmaku sends with a warning
 
 ## [1.5.5] - 2026-12-24
 
