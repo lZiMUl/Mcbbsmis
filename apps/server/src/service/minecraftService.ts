@@ -49,9 +49,19 @@ function isIgnorableEventBody(value: unknown): boolean {
   if (typeof value.type === 'string' && value.type !== 'chat') {
     return true;
   }
-  return (
+  if (
     typeof value.statusCode === 'number' &&
     typeof value.statusMessage === 'string'
+  ) {
+    return true;
+  }
+  return (
+    typeof value.statusCode === 'number' &&
+    typeof value.message === 'string' &&
+    Array.isArray(value.recipient) &&
+    value.recipient.every(
+      (entry: unknown): boolean => typeof entry === 'string'
+    )
   );
 }
 

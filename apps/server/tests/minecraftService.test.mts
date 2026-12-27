@@ -437,6 +437,34 @@ describe('MinecraftService', (): void => {
     expect(mocks.debug).not.toHaveBeenCalled();
   });
 
+  it('silently drops command feedback payloads without logging', (): void => {
+    const runtime = new PluginRuntimeService();
+    const interceptListenSpy = vi.spyOn(runtime, 'interceptListen');
+    const { service } = createService(createSocket(), runtime);
+
+    expect((): void => {
+      service.parseEventResult(
+        JSON.stringify({
+          body: {
+            message:
+              '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §f§9Danmaku §b[§clZiMUl§b]§d: §b1',
+            recipient: ['lZiMUl'],
+            statusCode: 0
+          }
+        }),
+        {} as never
+      );
+    }).not.toThrow();
+
+    expect(interceptListenSpy).not.toHaveBeenCalled();
+    expect(mocks.parseCommand).not.toHaveBeenCalled();
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.debug).not.toHaveBeenCalled();
+  });
+
   it('ignores chat events rejected or malformed by a plugin interceptor', (): void => {
     const runtime = new PluginRuntimeService();
     runtime.createInterceptorRegistry('alpha').listen(
