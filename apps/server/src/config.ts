@@ -119,25 +119,28 @@ class Config {
     );
   }
 
+  private static parseConfigContent(): IGlobalConfig {
+    const content: Partial<IGlobalConfig> = parse(
+      readFileSync(Config.getProfilePath, {
+        encoding: 'utf-8',
+        flag: 'r'
+      })
+    ) as Partial<IGlobalConfig>;
+    if (content.bilibili && content.bilibili.userid === void 0) {
+      content.bilibili.userid = 0;
+    }
+    return content as IGlobalConfig;
+  }
+
   public static reload(): void {
     try {
-      Config.CONFIG_CONTENT = parse(
-        readFileSync(Config.getProfilePath, {
-          encoding: 'utf-8',
-          flag: 'r'
-        })
-      );
+      Config.CONFIG_CONTENT = Config.parseConfigContent();
     } catch {
       LOGGER.error(Config.LANGUAGE.translate('#7'));
       if (!Config.CONFIG_CONTENT) {
         InitUtils(true);
         try {
-          Config.CONFIG_CONTENT = parse(
-            readFileSync(Config.getProfilePath, {
-              encoding: 'utf-8',
-              flag: 'r'
-            })
-          );
+          Config.CONFIG_CONTENT = Config.parseConfigContent();
         } catch {
           LOGGER.error(Config.LANGUAGE.translate('#7'));
         }

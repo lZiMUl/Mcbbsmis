@@ -19,6 +19,7 @@ export interface IGlobalConfig {
   };
   bilibili: {
     roomid: number;
+    userid: number;
     username: string;
   };
   xbox: {

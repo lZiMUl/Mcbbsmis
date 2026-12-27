@@ -9,6 +9,7 @@ export interface IOptionsGenerator
   language: ELanguage;
   identifier: string;
   roomid: number;
+  userid: number;
   username_bili: string;
   username_xbox: string;
   resourcePack: boolean;

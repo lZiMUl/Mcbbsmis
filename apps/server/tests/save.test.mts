@@ -16,6 +16,7 @@ interface IConfigurationTemplate {
   danmaku: boolean;
   gift: boolean;
   roomid: number;
+  userid: number;
   username_bili: string;
   username_xbox: string;
   resourcePack: boolean;
@@ -113,6 +114,7 @@ const DEFAULT_CONFIG: IConfigurationTemplate = {
   danmaku: false,
   gift: false,
   roomid: 9329583,
+  userid: 0,
   username_bili: 'lZiMUl',
   username_xbox: 'lZiMUl',
   resourcePack: false,
@@ -155,6 +157,7 @@ describe('router/api/save', (): void => {
       danmaku: true,
       gift: true,
       roomid: 123456,
+      userid: 987654,
       username_bili: 'Alice',
       username_xbox: 'Bob',
       resourcePack: true,
@@ -175,6 +178,7 @@ describe('router/api/save', (): void => {
       danmaku: 'on',
       gift: true,
       roomid: '123456',
+      userid: '987654',
       username_bili: 'Alice',
       username_xbox: 'Bob',
       resourcePack: 'on',
@@ -223,7 +227,8 @@ describe('router/api/save', (): void => {
       username_bili: '',
       username_xbox: '',
       port: '',
-      roomid: ''
+      roomid: '',
+      userid: ''
     });
     await post({
       host: 123,
@@ -279,35 +284,45 @@ describe('router/api/save', (): void => {
     {
       label: 'minimum numeric boundaries',
       port: 1,
-      roomid: 1
+      roomid: 1,
+      userid: 0
     },
     {
       label: 'maximum numeric boundaries',
       port: 65535,
-      roomid: 2147483647
+      roomid: 2147483647,
+      userid: 2147483647
     },
     {
       label: 'numeric strings',
       port: '8080',
-      roomid: '42'
+      roomid: '42',
+      userid: '789'
     }
   ])(
     'accepts valid numeric values: $label',
     async ({
       port,
-      roomid
+      roomid,
+      userid
     }: {
       label: string;
       port: unknown;
       roomid: unknown;
+      userid: unknown;
     }): Promise<void> => {
-      const ctx: Record<string, unknown> = await post({ port, roomid });
+      const ctx: Record<string, unknown> = await post({
+        port,
+        roomid,
+        userid
+      });
 
       expect(ctx.status).toBe(200);
       expect(mocks.formatConfigurationTemplate).toHaveBeenCalledWith({
         ...DEFAULT_CONFIG,
         port: Number(port),
-        roomid: Number(roomid)
+        roomid: Number(roomid),
+        userid: Number(userid)
       });
       expect(mocks.writeFileSync).toHaveBeenCalledTimes(1);
       expect(mocks.reload).toHaveBeenCalledTimes(1);
@@ -328,6 +343,11 @@ describe('router/api/save', (): void => {
     ['roomid non-integer', { roomid: 1.5 }],
     ['roomid non-numeric', { roomid: 'xyz' }],
     ['roomid null', { roomid: null }],
+    ['userid negative', { userid: -1 }],
+    ['userid above maximum', { userid: 2147483648 }],
+    ['userid non-integer', { userid: 1.5 }],
+    ['userid non-numeric', { userid: 'abc' }],
+    ['userid null', { userid: null }],
     ['invalid language', { language: 'xx_XX' }],
     ['wrong-case language', { language: 'EN_US' }],
     ['non-string language', { language: 123 }],

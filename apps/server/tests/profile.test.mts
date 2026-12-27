@@ -324,6 +324,7 @@ describe('ProfileUtils', (): void => {
         language: ELanguage.EN_US,
         identifier: '$',
         roomid: 9329583,
+        userid: 0,
         username_bili: 'lZiMUl',
         username_xbox: 'lZiMUl',
         resourcePack: false,

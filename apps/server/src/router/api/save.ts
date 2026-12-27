@@ -33,6 +33,9 @@ function readInteger(
   if (raw === void 0 || raw === '') {
     return fallback;
   }
+  if (raw === null) {
+    return null;
+  }
   const value: number = Number(raw);
   if (!Number.isInteger(value) || value < min || value > max) {
     return null;
@@ -68,9 +71,15 @@ function normalizeConfig(body: unknown): IConfigurationTemplate | null {
     1,
     2147483647
   );
+  const userid: number | null = readInteger(data, 'userid', 0, 0, 2147483647);
   const language: ELanguage | null = readLanguage(data);
 
-  if (port === null || roomid === null || language === null) {
+  if (
+    port === null ||
+    roomid === null ||
+    userid === null ||
+    language === null
+  ) {
     return null;
   }
 
@@ -88,6 +97,7 @@ function normalizeConfig(body: unknown): IConfigurationTemplate | null {
     danmaku: readBoolean(data, 'danmaku'),
     gift: readBoolean(data, 'gift'),
     roomid,
+    userid,
     username_bili: readString(data, 'username_bili', 'lZiMUl'),
     username_xbox: readString(data, 'username_xbox', 'lZiMUl'),
     resourcePack: readBoolean(data, 'resourcePack'),

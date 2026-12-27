@@ -28,6 +28,7 @@ router.get('/', async (ctx: Context): Promise<void> => {
     gift: Config.LANGUAGE.translate('#30014'),
     bilibiliProfile: Config.LANGUAGE.translate('#30015'),
     'bili-roomid': Config.LANGUAGE.translate('#30016'),
+    'bili-userid': Config.LANGUAGE.translate('#30017'),
     'bili-username': Config.LANGUAGE.translate('#30018'),
     'xbox-username': Config.LANGUAGE.translate('#30018'),
     resourcePack: Config.LANGUAGE.translate('#30019'),

@@ -67,6 +67,7 @@ interface IPromptRun {
   port: number;
   identifier: string;
   roomid: number;
+  userid: number;
   username_bili: string;
   username_xbox: string;
   events: Array<string>;
@@ -82,6 +83,7 @@ function queueRun(overrides: Partial<IPromptRun> = {}): IPromptRun {
     port: 6000,
     identifier: '!',
     roomid: 123456,
+    userid: 10001,
     username_bili: 'bili-user',
     username_xbox: 'xbox-user',
     events: ['join', 'gift'],
@@ -96,6 +98,7 @@ function queueRun(overrides: Partial<IPromptRun> = {}): IPromptRun {
   mocks.number.mockResolvedValueOnce(run.port);
   mocks.input.mockResolvedValueOnce(run.identifier);
   mocks.number.mockResolvedValueOnce(run.roomid);
+  mocks.number.mockResolvedValueOnce(run.userid);
   mocks.input.mockResolvedValueOnce(run.username_bili);
   mocks.input.mockResolvedValueOnce(run.username_xbox);
   mocks.checkbox.mockResolvedValueOnce(run.events);
@@ -137,6 +140,7 @@ describe('OptionsUtils', (): void => {
       language: ELanguage.ZH_CN,
       identifier: '!',
       roomid: 123456,
+      userid: 10001,
       username_bili: 'bili-user',
       username_xbox: 'xbox-user',
       resourcePack: true,
@@ -178,7 +182,7 @@ describe('OptionsUtils', (): void => {
       mocks.number.mock.calls.map(
         (call: Array<{ message: string }>): string => call[0].message
       )
-    ).toEqual(['Port: ', 'BiliBili Room Number: ']);
+    ).toEqual(['Port: ', 'BiliBili Room Number: ', 'BiliBili User ID: ']);
     expect(
       mocks.checkbox.mock.calls.map(
         (call: Array<{ message: string }>): string => call[0].message
@@ -210,6 +214,7 @@ describe('OptionsUtils', (): void => {
       port: 5700,
       identifier: '$',
       roomid: 9329583,
+      userid: 0,
       username_bili: 'lZiMUl',
       username_xbox: 'lZiMUl',
       events: [],
@@ -225,6 +230,7 @@ describe('OptionsUtils', (): void => {
       language: ELanguage.EN_US,
       identifier: '$',
       roomid: 9329583,
+      userid: 0,
       username_bili: 'lZiMUl',
       username_xbox: 'lZiMUl',
       resourcePack: false,
@@ -286,6 +292,7 @@ describe('OptionsUtils', (): void => {
       port: 8080,
       identifier: '$',
       roomid: 777,
+      userid: 555,
       username_bili: 'first',
       username_xbox: 'second',
       events: ['like'],
@@ -309,6 +316,7 @@ describe('OptionsUtils', (): void => {
       language: ELanguage.DE_DE,
       identifier: '$',
       roomid: 777,
+      userid: 555,
       username_bili: 'first',
       username_xbox: 'second',
       resourcePack: true,

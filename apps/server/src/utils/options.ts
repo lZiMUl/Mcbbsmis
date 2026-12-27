@@ -91,14 +91,15 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
 
     // Configure
     stepBar('Next: Configure Host/Port/User', 2);
-    const [host, port, identifier, roomid, username_bili, username_xbox]: [
-      string,
-      number,
-      string,
-      number,
-      string,
-      string
-    ] = [
+    const [
+      host,
+      port,
+      identifier,
+      roomid,
+      userid,
+      username_bili,
+      username_xbox
+    ]: [string, number, string, number, number, string, string] = [
       await input({ message: 'Host: ', default: '0.0.0.0', required: true }),
       await number({ message: 'Port: ', default: 5700, required: true }),
       await input({
@@ -111,6 +112,11 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
       await number({
         message: 'BiliBili Room Number: ',
         default: 9329583,
+        required: true
+      }),
+      await number({
+        message: 'BiliBili User ID: ',
+        default: 0,
         required: true
       }),
       await input({
@@ -176,6 +182,7 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
       language,
       identifier,
       roomid,
+      userid,
       username_bili,
       username_xbox,
       resourcePack: resourcePackOptions,
