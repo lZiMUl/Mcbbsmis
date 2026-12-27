@@ -236,7 +236,9 @@ export async function loadPluginModule(
   descriptor: IPluginDescriptor
 ): Promise<IPluginModule> {
   if (!existsSync(descriptor.entryPath)) {
-    return {};
+    throw new Error(
+      `Plugin "${descriptor.name}" entry file not found: ${descriptor.entryPath}`
+    );
   }
 
   clearRequireCache(descriptor.rootPath);

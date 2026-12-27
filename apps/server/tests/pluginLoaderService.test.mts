@@ -259,6 +259,50 @@ module.exports = {
     ).toBe(true);
   });
 
+  it('reports a missing plugin entry file as an error', async (): Promise<void> => {
+    const pluginDirectory: string = join(pluginsDirectory, 'missing-entry');
+    mkdirSync(pluginDirectory, { recursive: true });
+    writeFileSync(
+      join(pluginDirectory, 'manifest.json'),
+      JSON.stringify({
+        name: 'missing-entry',
+        version: [1, 0, 0],
+        description: 'Missing entry plugin',
+        entry: 'index.mjs'
+      }),
+      'utf8'
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 0,
+      disabled: 0,
+      failed: 1
+    });
+    const record: IPluginRecord | undefined = loader
+      .list()
+      .find(
+        (plugin: IPluginRecord): boolean => plugin.name === 'missing-entry'
+      );
+    expect(record?.status).toBe(EPluginStatus.ERROR);
+    expect(record?.error).toContain('missing-entry');
+    expect(record?.error).toContain('entry');
+    expect(record?.error).toContain('not found');
+    expect(
+      reloadResult.errors.some(
+        (error: string): boolean =>
+          error.includes('missing-entry') && error.includes('not found')
+      )
+    ).toBe(true);
+    expect(loader.getToolService().list()).toEqual([]);
+  });
+
   it('loads ESM plugins that export the Plugin class', async (): Promise<void> => {
     const pluginDirectory: string = join(pluginsDirectory, 'esm-demo');
     mkdirSync(pluginDirectory, { recursive: true });

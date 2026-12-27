@@ -155,4 +155,84 @@ describe('bindBiliSocketEvents', (): void => {
       medalName: void 0
     });
   });
+
+  it('handles malformed danmaku payloads without throwing', (): void => {
+    const listeners: Map<string, (payload: unknown) => void> = new Map();
+    const socket = {
+      addListener: (
+        event: string,
+        listener: (payload: unknown) => void
+      ): void => {
+        listeners.set(event, listener);
+      }
+    } as unknown as KeepLiveWS;
+    const emitter: EventEmitter = new EventEmitter();
+    const decoder = { decode: vi.fn() } as unknown as InteractWordDecoder;
+    const handler = vi.fn();
+
+    emitter.on(ELiveEvent.SEND_DANMAKU, handler);
+    bindBiliSocketEvents(socket, emitter, decoder);
+
+    listeners.get('DANMU_MSG')?.({
+      data: { info: [0, 'no-medal', ['', 'user']] }
+    });
+    listeners.get('DANMU_MSG')?.({
+      data: { info: [0, 'no-user'] }
+    });
+    listeners.get('DANMU_MSG')?.({
+      data: { info: [0, 'medal', ['', 'user'], [7, 'badge']] }
+    });
+    listeners.get('DANMU_MSG')?.({
+      data: { info: [] }
+    });
+    listeners.get('DANMU_MSG')?.({
+      data: {}
+    });
+    listeners.get('DANMU_MSG')?.({
+      data: { info: [0, 'non-array', 'user', 'medal'] }
+    });
+
+    expect(handler).toHaveBeenNthCalledWith(1, {
+      danmu: 'no-medal',
+      uname: 'user',
+      medalStatus: false,
+      medalLevel: void 0,
+      medalName: void 0
+    });
+    expect(handler).toHaveBeenNthCalledWith(2, {
+      danmu: 'no-user',
+      uname: void 0,
+      medalStatus: false,
+      medalLevel: void 0,
+      medalName: void 0
+    });
+    expect(handler).toHaveBeenNthCalledWith(3, {
+      danmu: 'medal',
+      uname: 'user',
+      medalStatus: true,
+      medalLevel: 7,
+      medalName: 'badge'
+    });
+    expect(handler).toHaveBeenNthCalledWith(4, {
+      danmu: void 0,
+      uname: void 0,
+      medalStatus: false,
+      medalLevel: void 0,
+      medalName: void 0
+    });
+    expect(handler).toHaveBeenNthCalledWith(5, {
+      danmu: void 0,
+      uname: void 0,
+      medalStatus: false,
+      medalLevel: void 0,
+      medalName: void 0
+    });
+    expect(handler).toHaveBeenNthCalledWith(6, {
+      danmu: 'non-array',
+      uname: void 0,
+      medalStatus: false,
+      medalLevel: void 0,
+      medalName: void 0
+    });
+  });
 });

@@ -83,12 +83,19 @@ export function bindBiliSocketEvents(
   );
 
   socket.addListener('DANMU_MSG', ({ data }: Message<DANMU_MSG>): void => {
+    const info: unknown = data?.info;
+    const infoList: unknown[] = Array.isArray(info) ? info : [];
+    const user: unknown = infoList.at(2);
+    const userList: unknown[] = Array.isArray(user) ? user : [];
+    const medal: unknown = infoList.at(3);
+    const medalList: unknown[] = Array.isArray(medal) ? medal : [];
+
     emitter.emit(ELiveEvent.SEND_DANMAKU, {
-      danmu: data.info.at(1),
-      uname: data.info.at(2).at(1),
-      medalStatus: Boolean<number | undefined>(data.info.at(3)?.length),
-      medalLevel: data.info.at(3).at(0),
-      medalName: data.info.at(3).at(1)
+      danmu: infoList.at(1),
+      uname: userList.at(1),
+      medalStatus: medalList.length > 0,
+      medalLevel: medalList.at(0),
+      medalName: medalList.at(1)
     });
   });
 
