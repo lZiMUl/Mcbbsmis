@@ -1,6 +1,12 @@
 import { createJiti } from 'jiti';
-import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import type {
+  LoadFnOutput,
+  LoadHookSync,
+  ResolveFnOutput,
+  ResolveHookSync
+} from 'node:module';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -56,6 +62,35 @@ function isTypeScriptRequireError(error: unknown): boolean {
   );
 }
 
+function isEsmEntryPath(entryPath: string): boolean {
+  if (entryPath.endsWith('.mjs')) {
+    return true;
+  }
+  if (!entryPath.endsWith('.js')) {
+    return false;
+  }
+  let directoryPath: string = resolve(entryPath, '..');
+  while (true) {
+    const manifestPath: string = resolve(directoryPath, 'package.json');
+    if (existsSync(manifestPath)) {
+      try {
+        const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
+        if (isRecord(parsed) && parsed.type === 'module') {
+          return true;
+        }
+      } catch {
+        return false;
+      }
+      return false;
+    }
+    const parentPath: string = resolve(directoryPath, '..');
+    if (parentPath === directoryPath) {
+      return false;
+    }
+    directoryPath = parentPath;
+  }
+}
+
 async function loadTypeScriptModule(entryPath: string): Promise<unknown> {
   const jiti: ReturnType<typeof createJiti> = createJiti(
     pathToFileURL(entryPath).href,
@@ -65,6 +100,80 @@ async function loadTypeScriptModule(entryPath: string): Promise<unknown> {
     }
   );
   return await jiti.import(entryPath);
+}
+
+function isPluginFileUrl(rootUrl: string, candidateUrl: string): boolean {
+  return candidateUrl.startsWith('file:') && candidateUrl.startsWith(rootUrl);
+}
+
+function isReloadUrl(url: string): boolean {
+  return url.includes('pluginReload=');
+}
+
+function createSubmoduleReloadHooks(
+  pluginRootUrl: string,
+  nonce: string
+): ReturnType<typeof registerHooks> {
+  const resolveHook: ResolveHookSync = (
+    specifier: string,
+    context: { parentURL: string | undefined },
+    nextResolve: (
+      specifier: string,
+      context?: { parentURL?: string | undefined }
+    ) => ResolveFnOutput
+  ): ResolveFnOutput => {
+    const resolved: ResolveFnOutput = nextResolve(specifier, context);
+    if (
+      !isPluginFileUrl(pluginRootUrl, resolved.url) ||
+      resolved.url.includes('pluginReload=')
+    ) {
+      return resolved;
+    }
+    const resolvedUrl: URL = new URL(resolved.url);
+    resolvedUrl.searchParams.set('pluginReload', nonce);
+    return { ...resolved, url: resolvedUrl.href };
+  };
+  const loadHook: LoadHookSync = (
+    url: string,
+    context: { format: string | null | undefined },
+    nextLoad: (
+      url: string,
+      context?: { format?: string | null | undefined }
+    ) => LoadFnOutput
+  ): LoadFnOutput => {
+    if (!isReloadUrl(url) || !isPluginFileUrl(pluginRootUrl, url)) {
+      return nextLoad(url, context);
+    }
+    const cleanUrl: string = url.slice(0, url.indexOf('?'));
+    return nextLoad(cleanUrl, context);
+  };
+  return registerHooks({ resolve: resolveHook, load: loadHook });
+}
+
+async function importEsmEntryWithReload(
+  descriptor: IPluginDescriptor,
+  reloadNonce: string
+): Promise<unknown> {
+  const pluginRootUrl: string = pathToFileURL(descriptor.rootPath).href.replace(
+    /\/$/u,
+    ''
+  );
+  const hooks: ReturnType<typeof registerHooks> = createSubmoduleReloadHooks(
+    pluginRootUrl,
+    reloadNonce
+  );
+  try {
+    const jiti: ReturnType<typeof createJiti> = createJiti(
+      pathToFileURL(descriptor.entryPath).href,
+      {
+        moduleCache: false,
+        fsCache: false
+      }
+    );
+    return await jiti.import(descriptor.entryPath);
+  } finally {
+    hooks.deregister();
+  }
 }
 
 function readHook(
@@ -242,27 +351,31 @@ export async function loadPluginModule(
   }
 
   clearRequireCache(descriptor.rootPath);
+  esmReloadCounter += 1;
+  const reloadNonce: string = `${Date.now()}-${esmReloadCounter}`;
   let loaded: unknown;
-  try {
-    const pluginRequire: ReturnType<typeof createRequire> = createRequire(
-      resolve(descriptor.rootPath, 'manifest.json')
-    );
-    const resolvedEntryPath: string = pluginRequire.resolve(
-      descriptor.entryPath
-    );
-    clearRequireCache(descriptor.rootPath);
-    Reflect.deleteProperty(pluginRequire.cache, resolvedEntryPath);
-    loaded = pluginRequire(resolvedEntryPath);
-  } catch (error: unknown) {
-    if (!isEsmRequireError(error)) {
-      if (!isTypeScriptRequireError(error)) {
-        throw error;
+  if (isEsmEntryPath(descriptor.entryPath)) {
+    loaded = await importEsmEntryWithReload(descriptor, reloadNonce);
+  } else {
+    try {
+      const pluginRequire: ReturnType<typeof createRequire> = createRequire(
+        resolve(descriptor.rootPath, 'manifest.json')
+      );
+      const resolvedEntryPath: string = pluginRequire.resolve(
+        descriptor.entryPath
+      );
+      clearRequireCache(descriptor.rootPath);
+      Reflect.deleteProperty(pluginRequire.cache, resolvedEntryPath);
+      loaded = pluginRequire(resolvedEntryPath);
+    } catch (error: unknown) {
+      if (!isEsmRequireError(error)) {
+        if (!isTypeScriptRequireError(error)) {
+          throw error;
+        }
+        loaded = await loadTypeScriptModule(descriptor.entryPath);
+      } else {
+        loaded = await importEsmEntryWithReload(descriptor, reloadNonce);
       }
-      loaded = await loadTypeScriptModule(descriptor.entryPath);
-    } else {
-      esmReloadCounter += 1;
-      const moduleUrl: string = `${pathToFileURL(descriptor.entryPath).href}?pluginReload=${Date.now()}-${esmReloadCounter}`;
-      loaded = await import(moduleUrl);
     }
   }
 

@@ -15,6 +15,7 @@ import BlacklistService from './blacklistService';
 import { createPluginConfigsApi } from './plugin/pluginConfigs';
 import { discoverPlugins } from './plugin/pluginDiscovery';
 import { getErrorMessage } from './plugin/pluginError';
+import { invokeHookWithTimeout } from './plugin/pluginHookTimeout';
 import { loadPluginModule } from './plugin/pluginModuleLoader';
 import { loadPluginState, savePluginState } from './plugin/pluginStateStore';
 import PluginCommandService from './pluginCommandService';
@@ -43,6 +44,12 @@ function statusToMessage(error: unknown): string {
   return getErrorMessage(error);
 }
 
+function releaseLifecycle(release: (() => void) | undefined): void {
+  if (release !== void 0) {
+    release();
+  }
+}
+
 class PluginLoaderService {
   private static INSTANCE: PluginLoaderService | undefined;
 
@@ -55,7 +62,7 @@ class PluginLoaderService {
   private readonly records: Map<string, IPluginRecord> = new Map();
   private readonly loadedPlugins: Map<string, ILoadedPlugin> = new Map();
   private state: IPluginState = { disabled: [] };
-
+  private lifecycleChain: Promise<void> = Promise.resolve();
   public constructor(
     pluginsDirPath: string = Config.PLUGINS_DIR_PATH,
     stateFilePath: string = Config.PLUGINS_STATE_FILE_PATH,
@@ -83,7 +90,27 @@ class PluginLoaderService {
     return created;
   }
 
+  private async runLifecycle<T>(operation: () => Promise<T>): Promise<T> {
+    let release: (() => void) | undefined;
+    const previous: Promise<void> = this.lifecycleChain;
+    this.lifecycleChain = new Promise<void>((resolve: () => void): void => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      releaseLifecycle(release);
+    }
+  }
+
   public async reload(): Promise<IPluginReloadResult> {
+    return await this.runLifecycle((): Promise<IPluginReloadResult> =>
+      this.reloadInternal()
+    );
+  }
+
+  private async reloadInternal(): Promise<IPluginReloadResult> {
     await this.unloadAll();
     this.records.clear();
     this.state = loadPluginState(this.stateFilePath);
@@ -169,66 +196,70 @@ class PluginLoaderService {
   }
 
   public async disable(name: string): Promise<IPluginRecord> {
-    const record: IPluginRecord | undefined = this.findRecord(name);
-    if (!record) {
-      throw new Error(`Plugin not found: ${name}`);
-    }
-
-    if (!this.isDisabled(record.name)) {
-      const previousDisabled: string[] = [...this.state.disabled];
-      this.state.disabled.push(record.name);
-      try {
-        savePluginState(this.stateFilePath, this.state);
-      } catch (error: unknown) {
-        this.state.disabled = previousDisabled;
-        throw error;
+    return await this.runLifecycle(async (): Promise<IPluginRecord> => {
+      const record: IPluginRecord | undefined = this.findRecord(name);
+      if (!record) {
+        throw new Error(`Plugin not found: ${name}`);
       }
-    }
 
-    await this.unloadPlugin(record.name);
-    record.status = EPluginStatus.DISABLED;
-    record.error = null;
-    return { ...record };
+      if (!this.isDisabled(record.name)) {
+        const previousDisabled: string[] = [...this.state.disabled];
+        this.state.disabled.push(record.name);
+        try {
+          savePluginState(this.stateFilePath, this.state);
+        } catch (error: unknown) {
+          this.state.disabled = previousDisabled;
+          throw error;
+        }
+      }
+
+      await this.unloadPlugin(record.name);
+      record.status = EPluginStatus.DISABLED;
+      record.error = null;
+      return { ...record };
+    });
   }
 
   public async enable(name: string): Promise<IPluginRecord> {
-    const record: IPluginRecord | undefined = this.findRecord(name);
-    if (!record) {
-      throw new Error(`Plugin not found: ${name}`);
-    }
+    return await this.runLifecycle(async (): Promise<IPluginRecord> => {
+      const record: IPluginRecord | undefined = this.findRecord(name);
+      if (!record) {
+        throw new Error(`Plugin not found: ${name}`);
+      }
 
-    if (
-      record.status === EPluginStatus.ENABLED &&
-      !this.isDisabled(record.name) &&
-      this.loadedPlugins.has(record.name)
-    ) {
-      return { ...record };
-    }
+      if (
+        record.status === EPluginStatus.ENABLED &&
+        !this.isDisabled(record.name) &&
+        this.loadedPlugins.has(record.name)
+      ) {
+        return { ...record };
+      }
 
-    if (this.isDisabled(record.name)) {
-      const previousDisabled: string[] = [...this.state.disabled];
-      this.state.disabled = this.state.disabled.filter(
-        (disabledName: string): boolean =>
-          disabledName.toLowerCase() !== record.name.toLowerCase()
-      );
+      if (this.isDisabled(record.name)) {
+        const previousDisabled: string[] = [...this.state.disabled];
+        this.state.disabled = this.state.disabled.filter(
+          (disabledName: string): boolean =>
+            disabledName.toLowerCase() !== record.name.toLowerCase()
+        );
+        try {
+          savePluginState(this.stateFilePath, this.state);
+        } catch (error: unknown) {
+          this.state.disabled = previousDisabled;
+          throw error;
+        }
+      }
+
       try {
-        savePluginState(this.stateFilePath, this.state);
+        await this.loadPlugin(record);
+        record.status = EPluginStatus.ENABLED;
+        record.error = null;
       } catch (error: unknown) {
-        this.state.disabled = previousDisabled;
+        record.status = EPluginStatus.ERROR;
+        record.error = statusToMessage(error);
         throw error;
       }
-    }
-
-    try {
-      await this.loadPlugin(record);
-      record.status = EPluginStatus.ENABLED;
-      record.error = null;
-    } catch (error: unknown) {
-      record.status = EPluginStatus.ERROR;
-      record.error = statusToMessage(error);
-      throw error;
-    }
-    return { ...record };
+      return { ...record };
+    });
   }
 
   public getToolService(): ToolService {
@@ -298,7 +329,7 @@ class PluginLoaderService {
       return;
     }
     try {
-      await hook(loaded.context);
+      await invokeHookWithTimeout(hook, loaded.context, pluginName, hookName);
     } catch (error: unknown) {
       LOGGER.warn(
         `[plugin] Hook ${hookName} failed for ${pluginName}: ${getErrorMessage(error)}`
@@ -329,7 +360,12 @@ class PluginLoaderService {
 
     try {
       if (pluginModule.onLoad) {
-        await pluginModule.onLoad(context);
+        await invokeHookWithTimeout(
+          pluginModule.onLoad,
+          context,
+          descriptor.name,
+          'onLoad'
+        );
       }
       if (pluginModule.tools) {
         for (const tool of pluginModule.tools) {
@@ -337,7 +373,12 @@ class PluginLoaderService {
         }
       }
       if (pluginModule.onEnable) {
-        await pluginModule.onEnable(context);
+        await invokeHookWithTimeout(
+          pluginModule.onEnable,
+          context,
+          descriptor.name,
+          'onEnable'
+        );
       }
     } catch (error: unknown) {
       this.toolService.unregisterOwner(descriptor.name);
@@ -345,7 +386,12 @@ class PluginLoaderService {
       this.commandService.unregisterOwner(descriptor.name);
       if (pluginModule.onUnload) {
         try {
-          await pluginModule.onUnload(context);
+          await invokeHookWithTimeout(
+            pluginModule.onUnload,
+            context,
+            descriptor.name,
+            'onUnload'
+          );
         } catch (cleanupError: unknown) {
           LOGGER.warn(
             `[plugin] Cleanup failed after load error for ${descriptor.name}: ${getErrorMessage(cleanupError)}`

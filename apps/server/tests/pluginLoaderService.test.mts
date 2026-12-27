@@ -26,9 +26,38 @@ import type { IPluginReloadResult } from '../src/interfaces/IPluginReloadResult'
 import type { IPluginToolInfo } from '../src/interfaces/IPluginToolInfo';
 import BlacklistService from '../src/service/blacklistService';
 import PluginCommandService from '../src/service/pluginCommandService';
+import { PLUGIN_HOOK_TIMEOUT_MS } from '../src/service/plugin/pluginHookTimeout';
 import PluginLoaderService from '../src/service/pluginLoaderService';
 import PluginRuntimeService from '../src/service/pluginRuntimeService';
 import ToolService from '../src/service/toolService';
+
+interface IDeferred {
+  promise: Promise<void>;
+  resolve: () => void;
+}
+
+function createDeferred(): IDeferred {
+  let resolveGate: () => void = (): void => void 0;
+  const promise: Promise<void> = new Promise<void>(
+    (resolve: () => void): void => {
+      resolveGate = resolve;
+    }
+  );
+  return {
+    promise,
+    resolve: (): void => {
+      resolveGate();
+    }
+  };
+}
+
+function flushMacrotask(): Promise<void> {
+  return new Promise<void>(
+    (resolve: (value: void | PromiseLike<void>) => void): void => {
+      setImmediate(resolve);
+    }
+  );
+}
 
 function writePlugin(
   pluginDirectory: string,
@@ -549,5 +578,201 @@ module.exports = {
         plugin: 'valid-cmd'
       }
     ]);
+  });
+
+  it('serializes concurrent disable and reload calls without interleaving', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'serial'),
+      { name: 'serial', version: [1, 0, 0], description: 'Serial plugin' },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad() { events.push('load'); }
+    onEnable() { events.push('enable'); }
+    onDisable() {
+      events.push('disable:start');
+      return globalThis.__mcbbsmisPluginGate.then(() => {
+        events.push('disable:end');
+      });
+    }
+    onUnload() { events.push('unload'); }
+  }
+};
+`
+    );
+    const gate: IDeferred = createDeferred();
+    (globalThis as unknown as Record<string, unknown>).__mcbbsmisPluginGate =
+      gate.promise;
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    await loader.reload();
+    expect(events).toEqual(['load', 'enable']);
+
+    const disablePromise: Promise<IPluginRecord> = loader.disable('serial');
+    await flushMacrotask();
+    const reloadPromise: Promise<IPluginReloadResult> = loader.reload();
+    await flushMacrotask();
+    expect(events).toEqual(['load', 'enable', 'disable:start']);
+
+    gate.resolve();
+    const disabledRecord: IPluginRecord = await disablePromise;
+    const reloadResult: IPluginReloadResult = await reloadPromise;
+    expect(disabledRecord.status).toBe(EPluginStatus.DISABLED);
+    expect(events).toEqual([
+      'load',
+      'enable',
+      'disable:start',
+      'disable:end',
+      'unload'
+    ]);
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 0,
+      disabled: 1,
+      failed: 0
+    });
+    expect(JSON.parse(readFileSync(stateFilePath, 'utf8'))).toEqual({
+      disabled: ['serial']
+    });
+    expect(loader.list()[0]?.status).toBe(EPluginStatus.DISABLED);
+  });
+
+  it('times out a never-resolving onLoad hook and records an error', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'hanging-load'),
+      { name: 'hanging-load', version: [1, 0, 0], description: 'Hanging load' },
+      `
+module.exports = {
+  Plugin: class Plugin {
+    onLoad() {
+      return new Promise(() => {});
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const reloadPromise: Promise<IPluginReloadResult> = loader.reload();
+      await vi.advanceTimersByTimeAsync(PLUGIN_HOOK_TIMEOUT_MS);
+      const reloadResult: IPluginReloadResult = await reloadPromise;
+      expect(reloadResult).toMatchObject({
+        total: 1,
+        loaded: 0,
+        disabled: 0,
+        failed: 1
+      });
+      expect(reloadResult.errors[0]).toContain('timed out');
+      const record: IPluginRecord | undefined = loader.list()[0];
+      expect(record?.status).toBe(EPluginStatus.ERROR);
+      expect(record?.error).toContain('timed out');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('times out a never-resolving onDisable hook and finishes unloading', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'hanging-disable'),
+      {
+        name: 'hanging-disable',
+        version: [1, 0, 0],
+        description: 'Hanging disable'
+      },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onDisable() {
+      events.push('disable:start');
+      return new Promise(() => {});
+    }
+    onUnload() {
+      events.push('unload');
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    await loader.reload();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const disablePromise: Promise<IPluginRecord> =
+        loader.disable('hanging-disable');
+      await vi.advanceTimersByTimeAsync(PLUGIN_HOOK_TIMEOUT_MS);
+      const record: IPluginRecord = await disablePromise;
+      expect(record.status).toBe(EPluginStatus.DISABLED);
+      expect(events).toEqual(['disable:start', 'unload']);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reloads changed ESM submodules on reload', async (): Promise<void> => {
+    const pluginDirectory: string = join(pluginsDirectory, 'esm-sub');
+    mkdirSync(pluginDirectory, { recursive: true });
+    writeFileSync(
+      join(pluginDirectory, 'manifest.json'),
+      JSON.stringify({
+        name: 'esm-sub',
+        version: [1, 0, 0],
+        description: 'ESM submodule plugin',
+        entry: 'index.mjs'
+      }),
+      'utf8'
+    );
+    writeFileSync(
+      join(pluginDirectory, 'helper.mjs'),
+      'export const LABEL = "v1";\n',
+      'utf8'
+    );
+    writeFileSync(
+      join(pluginDirectory, 'index.mjs'),
+      `import { LABEL } from './helper.mjs';
+export class Plugin {
+  constructor() {
+    this.tools = [
+      {
+        name: 'esm.label',
+        execute() {
+          return LABEL;
+        }
+      }
+    ];
+  }
+}
+`,
+      'utf8'
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+    await loader.reload();
+    await expect(loader.executeTool('esm.label', null)).resolves.toBe('v1');
+    writeFileSync(
+      join(pluginDirectory, 'helper.mjs'),
+      'export const LABEL = "v2";\n',
+      'utf8'
+    );
+    await loader.reload();
+    await expect(loader.executeTool('esm.label', null)).resolves.toBe('v2');
   });
 });
