@@ -22,6 +22,7 @@ vi.mock(
   })
 );
 
+import I18nUtils from '../src/utils/i18nUtils';
 import { onRequestError, register } from '../src/instrumentation';
 
 afterEach((): void => {
@@ -55,9 +56,7 @@ describe('instrumentation', (): void => {
       await register();
 
       expect(loggerMocks.LOGGER.info).toHaveBeenCalledTimes(1);
-      expect(loggerMocks.LOGGER.info).toHaveBeenCalledWith(
-        'Mcbbsmis client server starting...'
-      );
+      expect(loggerMocks.LOGGER.info).toHaveBeenCalledWith(I18nUtils.t('#100'));
     });
   });
 
@@ -111,7 +110,7 @@ describe('instrumentation', (): void => {
             routeType: 'route'
           }
         },
-        'Mcbbsmis client request error'
+        I18nUtils.t('#101')
       );
     });
   });

@@ -31,7 +31,14 @@ const DEFAULT_RESOURCES: Resource = {
       'cross-platform': 'Cross-Platform',
       geyser: 'Geyser',
       floodgate: 'Floodgate',
-      'save-configuration': 'Save Configuration'
+      'save-configuration': 'Save Configuration',
+      '#100': 'Mcbbsmis client server starting...',
+      '#101': 'Mcbbsmis client request error',
+      '#102': 'Error loading config',
+      '#103': 'Error loading locale',
+      '#104': 'Error applying locale',
+      '#105': 'Failed to save configuration',
+      '#106': 'Error saving configuration'
     }
   }
 };

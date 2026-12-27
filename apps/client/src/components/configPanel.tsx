@@ -51,10 +51,10 @@ export default function ConfigPanel(): ReactNode {
         return;
       }
       if (result.configError !== null) {
-        LOGGER.error({ err: result.configError }, 'Error loading config');
+        LOGGER.error({ err: result.configError }, I18nUtils.t('#102'));
       }
       if (result.localeError !== null) {
-        LOGGER.error({ err: result.localeError }, 'Error loading locale');
+        LOGGER.error({ err: result.localeError }, I18nUtils.t('#103'));
       }
       if (result.config === null) {
         return;
@@ -70,7 +70,7 @@ export default function ConfigPanel(): ReactNode {
           );
           await I18nUtils.changeLanguage(result.localeLanguage);
         } catch (error: unknown) {
-          LOGGER.error({ err: error }, 'Error applying locale');
+          LOGGER.error({ err: error }, I18nUtils.t('#104'));
         }
       }
       if (!cancelled) {
@@ -144,7 +144,7 @@ export default function ConfigPanel(): ReactNode {
       await I18nUtils.changeLanguage(language);
     } catch (error: unknown) {
       if (mountedRef.current && languageRequestIdRef.current === requestId) {
-        LOGGER.error({ err: error }, 'Error loading locale');
+        LOGGER.error({ err: error }, I18nUtils.t('#103'));
       }
     }
   }
@@ -198,7 +198,7 @@ export default function ConfigPanel(): ReactNode {
         body: JSON.stringify(payload)
       });
       if (response.ok) {
-        if (typeof window !== 'undefined') {
+        if (typeof window !== typeof void 0) {
           window.location.replace(window.location.origin);
         }
         return;
@@ -217,13 +217,13 @@ export default function ConfigPanel(): ReactNode {
       }
       LOGGER.error(
         { status: response.status, error: message },
-        'Failed to save configuration'
+        I18nUtils.t('#105')
       );
       if (mountedRef.current) {
         setSaveError(message);
       }
     } catch (error: unknown) {
-      LOGGER.error({ err: error }, 'Error saving configuration');
+      LOGGER.error({ err: error }, I18nUtils.t('#106'));
       if (mountedRef.current) {
         setSaveError(
           error instanceof Error

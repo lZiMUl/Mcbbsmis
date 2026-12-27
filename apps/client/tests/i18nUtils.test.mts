@@ -83,7 +83,14 @@ describe('I18nUtils', (): void => {
             'cross-platform': 'Cross-Platform',
             geyser: 'Geyser',
             floodgate: 'Floodgate',
-            'save-configuration': 'Save Configuration'
+            'save-configuration': 'Save Configuration',
+            '#100': 'Mcbbsmis client server starting...',
+            '#101': 'Mcbbsmis client request error',
+            '#102': 'Error loading config',
+            '#103': 'Error loading locale',
+            '#104': 'Error applying locale',
+            '#105': 'Failed to save configuration',
+            '#106': 'Error saving configuration'
           }
         }
       },
@@ -114,5 +121,9 @@ describe('I18nUtils', (): void => {
     expect(i18nModule.default.t('save-configuration')).toBe(
       'Save Configuration'
     );
+    expect(i18nModule.default.t('#100')).toBe(
+      'Mcbbsmis client server starting...'
+    );
+    expect(i18nModule.default.t('#101')).toBe('Mcbbsmis client request error');
   });
 });
