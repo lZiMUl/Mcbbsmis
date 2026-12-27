@@ -14,9 +14,12 @@ import {
 
 import { ELanguage } from '../src/enums/ELanguage';
 
-const mocks = vi.hoisted((): { configFilePath: string } => ({
-  configFilePath: ''
-}));
+const mocks = vi.hoisted(
+  (): { configFilePath: string; init: ReturnType<typeof vi.fn> } => ({
+    configFilePath: '',
+    init: vi.fn()
+  })
+);
 
 vi.mock('../src/config', () => ({
   default: {
@@ -27,7 +30,7 @@ vi.mock('../src/config', () => ({
 }));
 
 vi.mock('../src/utils/init', () => ({
-  default: vi.fn()
+  default: mocks.init
 }));
 
 vi.mock('../src/utils/profileManager', () => ({
@@ -99,6 +102,7 @@ describe('LanguageUtils', (): void => {
   beforeEach((): void => {
     writeDefaultLanguages();
     writeConfig('en_US');
+    mocks.init.mockClear();
   });
 
   it('loads numeric keys including negative keys and keeps %s placeholders', (): void => {
@@ -133,6 +137,33 @@ describe('LanguageUtils', (): void => {
     expect(language.translate('1')).toBe('English one');
   });
 
+  it('falls back to en_US without initializing config when the profile config is missing', async (): Promise<void> => {
+    const rejections: Array<unknown> = [];
+    function handleRejection(reason: unknown): void {
+      rejections.push(reason);
+    }
+    mocks.init.mockRejectedValueOnce(
+      new Error('InitUtils must not run during language initialization')
+    );
+    process.on('unhandledRejection', handleRejection);
+    try {
+      rmSync(mocks.configFilePath, { force: true });
+
+      const language: InstanceType<LanguageUtilsConstructor> =
+        new LanguageUtils(tempRoot);
+      await new Promise<void>((resolve: () => void): void => {
+        setImmediate(resolve);
+      });
+
+      expect(mocks.init).not.toHaveBeenCalled();
+      expect(rejections).toEqual([]);
+      expect(language.translate('1')).toBe('English one');
+      expect(language.translateIn(ELanguage.ZH_CN, '1')).toBe('中文一');
+    } finally {
+      process.off('unhandledRejection', handleRejection);
+    }
+  });
+
   it('returns the key when a translation does not exist', (): void => {
     const language: InstanceType<LanguageUtilsConstructor> = new LanguageUtils(
       tempRoot
@@ -148,9 +179,7 @@ describe('LanguageUtils', (): void => {
 
     expect(language.translate('1')).toBe('English one');
     expect(language.translateIn(ELanguage.ZH_CN, '1')).toBe('中文一');
-    expect(language.translateIn(ELanguage.ZH_CN, '2')).toBe(
-      'English fallback'
-    );
+    expect(language.translateIn(ELanguage.ZH_CN, '2')).toBe('English fallback');
     expect(language.translateIn(ELanguage.ZH_CN, '9999')).toBe('#9999');
     expect(language.translate('1')).toBe('English one');
   });
