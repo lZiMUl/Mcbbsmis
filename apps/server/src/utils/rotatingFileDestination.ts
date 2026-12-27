@@ -1,9 +1,7 @@
 import { EventEmitter } from 'node:events';
 import {
-  closeSync,
   existsSync,
   mkdirSync,
-  openSync,
   readdirSync,
   renameSync,
   statSync,
@@ -14,9 +12,8 @@ import { basename, extname, join } from 'node:path';
 import pino, { DestinationStream } from 'pino';
 
 interface IRotatingSonicBoom extends DestinationStream, EventEmitter {
-  fd: number;
   destroyed: boolean;
-  file: string | null;
+  reopen: (file?: string) => void;
   flush: (callback?: (error?: Error) => void) => void;
   end: () => void;
 }
@@ -149,19 +146,18 @@ export function createRotatingFileDestination(
   mkdirSync(dir, { recursive: true });
 
   const activePath: string = join(dir, `${baseName}-active.log`);
-  // Open the fd before creating SonicBoom so the active file exists immediately.
-  let fd: number = openSync(activePath, 'a');
+  // Let SonicBoom own the file descriptor so reopen() can swap it safely.
   const stream: IRotatingSonicBoom = pino.destination({
-    dest: fd,
+    dest: activePath,
     sync,
     minLength: 1,
     mkdir: true
   }) as unknown as IRotatingSonicBoom;
-  stream.file = activePath;
 
   let lastRotationStamp: string = '';
   let rotationSequence: number = 0;
   let rotating: boolean = false;
+  let reopening: boolean = false;
   const pendingTasks: Array<() => void> = [];
 
   function resumePendingTasks(): void {
@@ -172,19 +168,32 @@ export function createRotatingFileDestination(
   }
 
   function waitForIdle(task: () => void): void {
-    if (rotating) {
+    if (rotating || reopening) {
       pendingTasks.push(task);
       return;
     }
     task();
   }
 
-  function reopenActiveFile(): void {
-    closeSync(fd);
-    fd = openSync(activePath, 'a');
-    stream.fd = fd;
-    stream.file = activePath;
+  function handleReady(): void {
+    if (!reopening) {
+      return;
+    }
+    reopening = false;
+    // Defer so SonicBoom finishes its own post-ready work before we flush.
+    process.nextTick((): void => resumePendingTasks());
   }
+
+  function handleStreamError(): void {
+    if (!reopening) {
+      return;
+    }
+    reopening = false;
+    resumePendingTasks();
+  }
+
+  stream.on('ready', handleReady);
+  stream.on('error', handleStreamError);
 
   function archiveActiveFile(): void {
     let stamp: string = formatTimestamp(new Date());
@@ -212,16 +221,22 @@ export function createRotatingFileDestination(
     try {
       if (getFileSize(activePath) > 0) {
         archiveActiveFile();
-        reopenActiveFile();
+        if (!stream.destroyed) {
+          reopening = true;
+          stream.reopen(activePath);
+        }
       }
     } catch (error: unknown) {
       rotating = false;
+      reopening = false;
       resumePendingTasks();
       stream.emit('error', error);
       return;
     }
     rotating = false;
-    resumePendingTasks();
+    if (!reopening) {
+      resumePendingTasks();
+    }
   }
 
   function rotate(): void {
@@ -233,7 +248,8 @@ export function createRotatingFileDestination(
 
       // SonicBoom emits 'drain' once every async fs.write has reached the fd.
       stream.once('drain', (): void => finishRotation());
-      stream.flush();
+      // Pass a callback so SonicBoom schedules a write/drain even while opening.
+      stream.flush((): void => {});
     });
   }
 
@@ -246,7 +262,17 @@ export function createRotatingFileDestination(
 
   function flush(callback?: (error?: Error) => void): void {
     waitForIdle((): void => {
-      stream.flush(callback);
+      if (!callback) {
+        stream.flush();
+        return;
+      }
+      stream.flush((error?: Error): void => {
+        if (error) {
+          callback(error);
+          return;
+        }
+        waitForIdle((): void => callback());
+      });
     });
   }
 
