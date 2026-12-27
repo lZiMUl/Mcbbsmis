@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 
 import I18nUtils from '../utils/i18nUtils';
-import { LOGGER } from '../utils/loggerUtils';
+import { LOGGER } from '../utils/consoleLoggerUtils';
 import { loadConfigPanel } from '../utils/configPanelLoader';
 import { buildConfigPayload, validateConfig } from '../utils/configPayload';
 import type { IErrorResponse } from '../interfaces/IErrorResponse';
