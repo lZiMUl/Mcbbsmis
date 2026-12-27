@@ -142,8 +142,8 @@ beforeEach((): void => {
 });
 
 describe('Config recovery', (): void => {
-  it('uses the shipped cli template package as the single version source', (): void => {
-    expect(Config.APP_VERSION).toBe('1.6.0');
+  it('uses the root package.json as the single version source', (): void => {
+    expect(Config.APP_VERSION).toBe('1.0.0');
   });
 
   it('reloads a valid configuration without backing it up', (): void => {
