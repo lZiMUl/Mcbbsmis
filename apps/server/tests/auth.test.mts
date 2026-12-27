@@ -198,7 +198,7 @@ describe('AuthUtils', (): void => {
 
     expect(mocks.axios).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
     expect(mocks.axios).toHaveBeenCalledTimes(2);
@@ -208,13 +208,13 @@ describe('AuthUtils', (): void => {
     });
     expect(mocks.info).toHaveBeenCalledWith('T(#12)');
 
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
     expect(mocks.axios).toHaveBeenCalledTimes(3);
     expect(mocks.info).toHaveBeenCalledWith('T(#11)');
 
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
     expect(mocks.axios).toHaveBeenCalledTimes(4);
@@ -243,7 +243,7 @@ describe('AuthUtils', (): void => {
 
     AuthUtils.create('uuid-bad');
     await flushMicrotasks();
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
     await flushMicrotasks();
 
     expect(mocks.error).toHaveBeenCalledWith('T(#14) 999');
@@ -263,5 +263,174 @@ describe('AuthUtils', (): void => {
     expect(mocks.exitWithMessage).toHaveBeenCalledWith();
     expect(mocks.generate).not.toHaveBeenCalled();
     expect(existsSync(join(mocks.cookieDir, 'uuid-fail.txt'))).toBe(false);
+  });
+
+  it('sends a request timeout on QR and poll requests', async (): Promise<void> => {
+    vi.useFakeTimers();
+    mocks.axios
+      .mockResolvedValueOnce(QR_RESPONSE)
+      .mockResolvedValueOnce({ data: { data: { code: 86090 } } });
+    const AuthUtils: AuthUtilsClass = await loadAuthUtils();
+
+    AuthUtils.create('uuid-timeout');
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+    await flushMicrotasks();
+
+    expect(mocks.axios.mock.calls[0][0]).toMatchObject({
+      timeout: AuthUtils.REQUEST_TIMEOUT_MS
+    });
+    expect(mocks.axios.mock.calls[1][0]).toMatchObject({
+      timeout: AuthUtils.REQUEST_TIMEOUT_MS
+    });
+    expect(AuthUtils.REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
+  });
+
+  it('logs a warning and keeps polling after a single poll failure', async (): Promise<void> => {
+    vi.useFakeTimers();
+    mocks.axios
+      .mockResolvedValueOnce(QR_RESPONSE)
+      .mockRejectedValueOnce(new Error('ECONNRESET'))
+      .mockResolvedValueOnce({ data: { data: { code: 86101 } } });
+    const AuthUtils: AuthUtilsClass = await loadAuthUtils();
+
+    AuthUtils.create('uuid-retry');
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+    await flushMicrotasks();
+
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('ECONNRESET')
+    );
+    expect(mocks.exitWithMessage).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+    await flushMicrotasks();
+
+    expect(mocks.axios).toHaveBeenCalledTimes(3);
+    expect(mocks.info).toHaveBeenCalledWith('T(#11)');
+    expect(mocks.exitWithMessage).not.toHaveBeenCalled();
+  });
+
+  it('stops polling and exits after consecutive poll failures', async (): Promise<void> => {
+    vi.useFakeTimers();
+    const AuthUtils: AuthUtilsClass = await loadAuthUtils();
+    mocks.axios.mockResolvedValueOnce(QR_RESPONSE);
+    for (
+      let i: number = 0;
+      i < AuthUtils.MAX_CONSECUTIVE_POLL_FAILURES;
+      i += 1
+    ) {
+      mocks.axios.mockRejectedValueOnce(new Error('offline'));
+    }
+
+    AuthUtils.create('uuid-down');
+    await flushMicrotasks();
+
+    for (
+      let i: number = 0;
+      i < AuthUtils.MAX_CONSECUTIVE_POLL_FAILURES;
+      i += 1
+    ) {
+      await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+      await flushMicrotasks();
+    }
+
+    expect(mocks.axios).toHaveBeenCalledTimes(
+      1 + AuthUtils.MAX_CONSECUTIVE_POLL_FAILURES
+    );
+    expect(mocks.warn).toHaveBeenCalledTimes(
+      AuthUtils.MAX_CONSECUTIVE_POLL_FAILURES
+    );
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.stringContaining('offline')
+    );
+    expect(mocks.exitWithMessage).toHaveBeenCalledTimes(1);
+    expect(existsSync(join(mocks.cookieDir, 'uuid-down.txt'))).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(10000);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(
+      1 + AuthUtils.MAX_CONSECUTIVE_POLL_FAILURES
+    );
+  });
+
+  it('does not overlap poll requests while a slow request is in flight', async (): Promise<void> => {
+    vi.useFakeTimers();
+    let resolvePoll: ((value: unknown) => void) | undefined;
+    const slowPoll: Promise<unknown> = new Promise(
+      (resolve: (value: unknown) => void): void => {
+        resolvePoll = resolve;
+      }
+    );
+    mocks.axios
+      .mockResolvedValueOnce(QR_RESPONSE)
+      .mockReturnValueOnce(slowPoll)
+      .mockResolvedValueOnce({
+        data: { data: { code: 0 } },
+        headers: { 'set-cookie': ['SESSDATA=x; Path=/'] }
+      });
+    const AuthUtils: AuthUtilsClass = await loadAuthUtils();
+
+    AuthUtils.create('uuid-slow');
+    await flushMicrotasks();
+
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(8000);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
+
+    resolvePoll?.({ data: { data: { code: 86101 } } });
+    await flushMicrotasks();
+    expect(mocks.info).toHaveBeenCalledWith('T(#11)');
+
+    await vi.advanceTimersByTimeAsync(1999);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(3);
+  });
+
+  it('clears the poll timer on success and expiry', async (): Promise<void> => {
+    vi.useFakeTimers();
+    mocks.axios.mockResolvedValueOnce(QR_RESPONSE).mockResolvedValueOnce({
+      data: { data: { code: 0 } },
+      headers: { 'set-cookie': ['SESSDATA=x; Path=/'] }
+    });
+    const AuthUtils: AuthUtilsClass = await loadAuthUtils();
+
+    AuthUtils.create('uuid-success');
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(10000);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
+
+    vi.resetModules();
+    mocks.axios.mockReset();
+    mocks.axios
+      .mockResolvedValueOnce(QR_RESPONSE)
+      .mockResolvedValueOnce({ data: { data: { code: 86038 } } });
+    const SecondAuthUtils: AuthUtilsClass = await loadAuthUtils();
+    SecondAuthUtils.create('uuid-expired');
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(AuthUtils.POLL_INTERVAL_MS);
+    await flushMicrotasks();
+
+    expect(mocks.exitWithMessage).toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10000);
+    await flushMicrotasks();
+    expect(mocks.axios).toHaveBeenCalledTimes(2);
   });
 });
