@@ -164,7 +164,7 @@ function createRuntimeManifest(
 
 function writeRuntimeManifests(stagingDirectory: string): void {
   const serverSource: IPackageManifest = readJsonFile<IPackageManifest>(
-    join(REPOSITORY_ROOT, 'apps', 'server', 'package.json')
+    join(REPOSITORY_ROOT, 'templates', 'productions', 'cli', 'package.json')
   );
   const serverManifest: IProductionPackageManifest = createRuntimeManifest(
     serverSource,

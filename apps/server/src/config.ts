@@ -1,6 +1,5 @@
-import { name, version } from '../../../package.json';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
 
 import { parse } from 'toml';
 
@@ -19,15 +18,31 @@ import ProfileManagerUtils from './utils/profileManager';
 import EmojiUtils from './utils/emoji';
 import { LOGGER } from './utils/logger';
 
+const templatePackage: { name: string; version: string } = JSON.parse(
+  readFileSync(
+    resolve(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      'templates',
+      'productions',
+      'cli',
+      'package.json'
+    ),
+    { encoding: 'utf-8', flag: 'r' }
+  )
+) as { name: string; version: string };
+
 class Config {
   // App Config
-  public static readonly APP_NAME: string = name
+  public static readonly APP_NAME: string = templatePackage.name
     .split('')
     .map((item: string, index: number): string =>
       !index ? item.toUpperCase() : item.toLowerCase()
     )
     .join('');
-  public static readonly APP_VERSION: string = version;
+  public static readonly APP_VERSION: string = templatePackage.version;
   public static readonly APP_UUID: string =
     '9f7eb9ce-6a2a-4267-8923-494fd42ded83';
 
@@ -123,17 +138,40 @@ class Config {
     return content as IGlobalConfig;
   }
 
+  private static backupCorruptConfig(profilePath: string): string | null {
+    if (!existsSync(profilePath)) {
+      return null;
+    }
+    const timestamp: string = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupPath: string = `${profilePath}.${timestamp}.bak`;
+    writeFileSync(backupPath, readFileSync(profilePath), { flag: 'wx' });
+    LOGGER.warn(`Backed up unreadable configuration file to ${backupPath}.`);
+    return backupPath;
+  }
+
   public static reload(): void {
+    const profilePath: string = Config.getProfilePath;
     try {
       Config.CONFIG_CONTENT = Config.parseConfigContent();
-    } catch {
-      LOGGER.error(Config.LANGUAGE.translate('#7'));
+    } catch (error: unknown) {
+      const message: string =
+        error instanceof Error ? error.message : String(error);
+      LOGGER.error(
+        `${Config.LANGUAGE.translate('#7')}: ${message} (${profilePath})`
+      );
       if (!Config.CONFIG_CONTENT) {
+        Config.backupCorruptConfig(profilePath);
         InitUtils(true);
         try {
           Config.CONFIG_CONTENT = Config.parseConfigContent();
-        } catch {
-          LOGGER.error(Config.LANGUAGE.translate('#7'));
+        } catch (retryError: unknown) {
+          const retryMessage: string =
+            retryError instanceof Error
+              ? retryError.message
+              : String(retryError);
+          LOGGER.error(
+            `${Config.LANGUAGE.translate('#7')}: ${retryMessage} (${profilePath})`
+          );
         }
       }
       return;

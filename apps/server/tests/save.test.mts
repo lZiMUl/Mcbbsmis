@@ -30,21 +30,27 @@ const mocks = vi.hoisted(
     postPaths: Array<string>;
     handlers: Array<(ctx: Record<string, unknown>) => Promise<void>>;
     writeFileSync: ReturnType<typeof vi.fn>;
+    copyFileSync: ReturnType<typeof vi.fn>;
+    existsSync: ReturnType<typeof vi.fn>;
     profilePath: string;
     reload: ReturnType<typeof vi.fn>;
     formatConfigurationTemplate: ReturnType<typeof vi.fn>;
     logError: ReturnType<typeof vi.fn>;
+    parse: ReturnType<typeof vi.fn>;
   } => ({
     prefixes: [],
     postPaths: [],
     handlers: [],
     writeFileSync: vi.fn(),
+    copyFileSync: vi.fn(),
+    existsSync: vi.fn(() => true),
     profilePath: '/virtual/config/profile.toml',
     reload: vi.fn(),
     formatConfigurationTemplate: vi.fn(
       (config: unknown): string => `TOML:${JSON.stringify(config)}`
     ),
-    logError: vi.fn()
+    logError: vi.fn(),
+    parse: vi.fn(() => ({}))
   })
 );
 
@@ -66,7 +72,14 @@ vi.mock('@koa/router', () => ({
 }));
 
 vi.mock('node:fs', () => ({
-  writeFileSync: mocks.writeFileSync
+  writeFileSync: mocks.writeFileSync,
+  copyFileSync: mocks.copyFileSync,
+  existsSync: mocks.existsSync,
+  readFileSync: vi.fn(() => 'previous')
+}));
+
+vi.mock('toml', () => ({
+  parse: mocks.parse
 }));
 
 vi.mock('../src/config', () => ({
@@ -126,8 +139,11 @@ describe('router/api/save', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     mocks.writeFileSync.mockReset().mockImplementation((): void => void 0);
+    mocks.copyFileSync.mockReset().mockImplementation((): void => void 0);
+    mocks.existsSync.mockReset().mockReturnValue(true);
     mocks.reload.mockReset();
     mocks.logError.mockReset();
+    mocks.parse.mockReset().mockImplementation((): object => ({}));
     mocks.formatConfigurationTemplate
       .mockReset()
       .mockImplementation(
@@ -192,6 +208,10 @@ describe('router/api/save', (): void => {
       '<script>window.location.replace(window.location.origin)</script>'
     );
     expect(mocks.formatConfigurationTemplate).toHaveBeenCalledWith(expected);
+    expect(mocks.copyFileSync).toHaveBeenCalledWith(
+      mocks.profilePath,
+      expect.stringMatching(/\.bak$/)
+    );
     expect(mocks.writeFileSync).toHaveBeenCalledWith(
       mocks.profilePath,
       `TOML:${JSON.stringify(expected)}`,

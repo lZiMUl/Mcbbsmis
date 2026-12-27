@@ -5,6 +5,45 @@ import type { IProfileTemplate } from '../interfaces/IProfileTemplate';
 import type { TLogSeparator } from '../types/TLogSeparator';
 import { writeFileSync } from 'node:fs';
 
+function escapeTomlString(value: string): string {
+  let escaped: string = '';
+  for (let i: number = 0; i < value.length; i++) {
+    const char: string = value[i];
+    const code: number = value.charCodeAt(i);
+    switch (char) {
+      case '\\':
+        escaped += '\\\\';
+        break;
+      case '"':
+        escaped += '\\"';
+        break;
+      case '\n':
+        escaped += '\\n';
+        break;
+      case '\r':
+        escaped += '\\r';
+        break;
+      case '\t':
+        escaped += '\\t';
+        break;
+      case '\b':
+        escaped += '\\b';
+        break;
+      case '\f':
+        escaped += '\\f';
+        break;
+      default:
+        if (code < 0x20 || code === 0x7f) {
+          escaped += `\\u${code.toString(16).padStart(4, '0')}`;
+        } else {
+          escaped += char;
+        }
+        break;
+    }
+  }
+  return escaped;
+}
+
 class BaseUtils {
   public static debounce<T>(
     cb: (data: T) => void,
@@ -72,7 +111,7 @@ class BaseUtils {
 # ==============================
 [global]
 # Host address to listen on. Default '0.0.0.0' means all network interfaces.
-host = "${host}"
+host = "${escapeTomlString(host)}"
 
 # Port to listen on.
 port = ${port}
@@ -82,10 +121,10 @@ port = ${port}
 # ru_RU          - Russian
 # zh_CN          - Simplified Chinese
 # zh_TW          - Traditional Chinese (Taiwan)
-language = "${language}"
+language = "${escapeTomlString(language)}"
 
 # Command identifier used for in-game commands.
-identifier = "${identifier}"
+identifier = "${escapeTomlString(identifier)}"
 
 # ==============================
 # Options - Listen To Events
@@ -126,14 +165,14 @@ roomid = ${roomid}
 userid = ${userid}
 
 # BiliBili username
-username = "${username_bili}" 
+username = "${escapeTomlString(username_bili)}" 
 
 # ==============================
 # Client Settings
 # ==============================
 [xbox]
 # Game client username (used to identify commands)
-username = "${username_xbox}"
+username = "${escapeTomlString(username_xbox)}"
 
 # Game client resource pack support
 resourcePack = ${resourcePack}

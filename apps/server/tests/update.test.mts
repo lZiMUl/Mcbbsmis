@@ -37,6 +37,7 @@ vi.mock('../src/config', () => ({
       BaseUrl: 'https://projects.lzimul.com',
       UpdatePath: '/mcbbsmis/api/update_info'
     },
+    APP_VERSION: '1.6.0',
     LANGUAGE: {
       translate: mocks.translate
     }
@@ -74,7 +75,7 @@ describe('UpdateUtils', (): void => {
   });
 
   it('logs info when the remote version is equal to the local version', async (): Promise<void> => {
-    mocks.axios.mockResolvedValueOnce({ data: { version: '1.0.0' } });
+    mocks.axios.mockResolvedValueOnce({ data: { version: '1.6.0' } });
 
     await UpdateUtils();
 
@@ -94,7 +95,7 @@ describe('UpdateUtils', (): void => {
   });
 
   it('treats a newer prerelease as newer than the local release', async (): Promise<void> => {
-    mocks.axios.mockResolvedValueOnce({ data: { version: '1.0.1-beta.1' } });
+    mocks.axios.mockResolvedValueOnce({ data: { version: '1.6.1-beta.1' } });
 
     await UpdateUtils();
 

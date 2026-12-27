@@ -1,7 +1,8 @@
 import Router from '@koa/router';
 import type { Context } from 'koa';
 
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, copyFileSync, existsSync } from 'node:fs';
+import { parse } from 'toml';
 import Config from '../../config';
 import BaseUtils from '../../utils/base';
 import type { IConfigurationTemplate } from '../../interfaces/IConfigurationTemplate';
@@ -106,6 +107,14 @@ function normalizeConfig(body: unknown): IConfigurationTemplate | null {
   };
 }
 
+function backupProfile(profilePath: string): void {
+  if (!existsSync(profilePath)) {
+    return;
+  }
+  const timestamp: string = new Date().toISOString().replace(/[:.]/g, '-');
+  copyFileSync(profilePath, `${profilePath}.${timestamp}.bak`);
+}
+
 router.post('/', async (ctx: Context): Promise<void> => {
   const configuration: IConfigurationTemplate | null = normalizeConfig(
     ctx.request.body
@@ -120,12 +129,24 @@ router.post('/', async (ctx: Context): Promise<void> => {
     return;
   }
 
+  const profilePath: string = Config.getProfilePath;
+  let validated: string;
   try {
-    writeFileSync(
-      Config.getProfilePath,
-      BaseUtils.formatConfigurationTemplate(configuration),
-      { encoding: 'utf-8' }
-    );
+    validated = BaseUtils.formatConfigurationTemplate(configuration);
+    parse(validated);
+  } catch (error: unknown) {
+    LOGGER.error({ err: error }, 'Failed to serialize configuration');
+    ctx.status = 400;
+    ctx.type = 'application/json';
+    ctx.body = JSON.stringify({
+      error: 'Invalid configuration payload.'
+    });
+    return;
+  }
+
+  try {
+    backupProfile(profilePath);
+    writeFileSync(profilePath, validated, { encoding: 'utf-8' });
   } catch (error: unknown) {
     LOGGER.error({ err: error }, 'Failed to save configuration');
     ctx.status = 500;

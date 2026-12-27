@@ -7,6 +7,25 @@ import WebsocketService from './service/webSocketService';
 import AuthUtils from './utils/auth';
 import { LOGGER } from './utils/logger';
 
+function isLoopbackHost(host: string): boolean {
+  return host === '127.0.0.1' || host === '::1' || host === 'localhost';
+}
+
+function resolveWebHost(): string {
+  const configured: string | undefined =
+    process.env.MCBBSMIS_WEB_HOST ?? Config.get('global', 'host');
+  if (!configured) {
+    return '127.0.0.1';
+  }
+  if (!isLoopbackHost(configured)) {
+    LOGGER.warn(
+      `Config panel host '${configured}' is not a loopback address; using 127.0.0.1.`
+    );
+    return '127.0.0.1';
+  }
+  return configured;
+}
+
 function App(uuid: string): void {
   const program: Command = new Command(Config.APP_NAME);
 
@@ -26,17 +45,15 @@ function App(uuid: string): void {
       LOGGER.info(Config.LANGUAGE.translate('#15'));
 
       if (options.configurePanel) {
-        const [host, port] = [
-          Config.get('global', 'host'),
-          Config.get('global', 'port') + 1
-        ];
+        const host: string = resolveWebHost();
+        const port: number = Config.get('global', 'port') + 1;
         WebService.listen(
           {
             host,
             port
           },
           async (): Promise<void> => {
-            const API_URL: string = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
+            const API_URL: string = `http://${host === '::1' ? '[::1]' : host}:${port}`;
             const CLIENT_URL: string =
               process.env.MCBBSMIS_CLIENT_URL ?? 'http://127.0.0.1:3000';
             try {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'toml';
 
 import BaseUtils from '../src/utils/base';
 import IProfileTemplate from '../src/interfaces/IProfileTemplate';
@@ -55,5 +56,39 @@ describe('BaseUtils', (): void => {
     expect(bilibiliSection).toContain('roomid = 9329583');
     expect(bilibiliSection).toContain('userid = 4242');
     expect(bilibiliSection).toContain('username = "lZiMUl"');
+  });
+
+  it('escapes quotes, backslashes, newlines, control characters and preserves unicode in TOML strings', (): void => {
+    const tricky = {
+      host: '127.0.0.1',
+      port: 5700,
+      language: ELanguage.EN_US,
+      identifier: '"\\\n\t\u0001',
+      join: true,
+      follow: false,
+      share: false,
+      view: false,
+      online: false,
+      like: true,
+      danmaku: true,
+      gift: true,
+      roomid: 9329583,
+      userid: 42,
+      username_bili: 'a"b\\c\nnext\r\t\u0007\u007f 中文 😀',
+      username_xbox: 'xbox"\\\n\u0000',
+      resourcePack: false,
+      geyser: false,
+      floodgate: false
+    };
+
+    const formatted: string = BaseUtils.formatConfigurationTemplate(tricky);
+    const parsed: Record<string, Record<string, unknown>> = parse(formatted) as Record<string, Record<string, unknown>>;
+
+    expect(parsed.global.host).toBe(tricky.host);
+    expect(parsed.global.identifier).toBe(tricky.identifier);
+    expect(parsed.bilibili.username).toBe(tricky.username_bili);
+    expect(parsed.xbox.username).toBe(tricky.username_xbox);
+    expect(parsed.global).not.toHaveProperty('injected');
+    expect(formatted).not.toContain('\u0000');
   });
 });
