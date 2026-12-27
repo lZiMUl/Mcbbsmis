@@ -47,11 +47,11 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes four capability groups: `tools`, `intercept`, `danmaku`, and `configs`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes five capability groups: `tools`, `intercept`, `danmaku`, `configs`, and `command`. `context.command` is the scoped command registry used by `Command.register` and `Command.unregister`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
-Commands are declared with `new Command(name)` and registered with `register(context)`; they are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
+Commands are declared with `new Command(name)` and registered with `register(context)`; the `IPluginContext` passed to lifecycle hooks carries `context.command`, and commands are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
 
 ```ts
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
@@ -91,7 +91,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 - `option(flags, description, defaultValue?)` declares options; parsed values are available in `invocation.options`.
 - `subcommand(name, description)` declares subcommands; parsed values are available in `invocation.subcommands`.
 - `execute(handler)` sets the command handler, which receives an `IPluginCommandInvocation` with `sendMessage`, `options` and `subcommands`.
-- Calling `register(context)` replays the saved configuration onto the context's command builder; `unregister(context)` removes the command only from a context where it was registered.
+- Calling `register(context)` replays the saved configuration onto `context.command`; `unregister(context)` removes the command only from a context where it was registered.
 
 Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <content> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.
 
@@ -120,9 +120,10 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 }
 ```
 
-- `context.intercept.send(handler)` receives `{ target, content }`, where `target` is one of `message`, `command`, `actionBar` (Minecraft) or `danmaku` (Bilibili). The handler may return `{ cancel: true }` to stop the send, `{ content }` to replace the content, or nothing to leave it unchanged.
-- `context.intercept.listen(handler)` receives `{ source, event, data }`, where `source` is `minecraft`, `bilibili`, or `keyword`. For Minecraft, `event` is `chat` and `data` is `{ message, sender, type }`; for Bilibili, `event` is an `ELiveEvent` name and `data` is the event payload; for keywords, `event` is the configured keyword action name and `data` is `{ keyword, action, danmaku }`. Keyword events fire only after a danmaku passes the blacklist and Bilibili listen interception, and only when the danmaku matches a configured keyword. The handler may return `{ cancel: true }` to stop the event, `{ data }` to replace the payload, or nothing to leave it unchanged.
-- Handlers run in registration order. A handler that throws is logged and skipped.
+- `context.intercept.send(handler, options?)` receives `{ target, content }`, where `target` is one of `message`, `command`, `actionBar` (Minecraft) or `danmaku` (Bilibili). The handler may return `{ cancel: true }` to stop the send, `{ content }` to replace the content, or nothing to leave it unchanged.
+- `context.intercept.listen(handler, options?)` receives `{ source, event, data }`, where `source` is `minecraft`, `bilibili`, or `keyword`. For Minecraft, `event` is `chat` and `data` is `{ message, sender, type }`; for Bilibili, `event` is an `ELiveEvent` name and `data` is the event payload; for keywords, `event` is the configured keyword action name and `data` is `{ keyword, action, danmaku }`. Keyword events fire only after a danmaku passes the blacklist and Bilibili listen interception, and only when the danmaku matches a configured keyword. The handler may return `{ cancel: true }` to stop the event, `{ data }` to replace the payload, or nothing to leave it unchanged.
+- Interceptors run in descending priority order. `options.priority` is an optional number; higher values run first, the default is `0`, and interceptors with equal priority keep their registration order. Existing `send(handler)` and `listen(handler)` calls remain valid.
+- Interceptors must be synchronous. A handler that returns a Promise (for example an `async` function) is not awaited: its result is ignored with a warning, any rejection is logged instead of becoming an unhandled rejection, and the remaining interceptors still run. A handler that throws is logged and skipped.
 
 ### Sending and listening to danmaku
 
@@ -139,7 +140,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 }
 ```
 
-- `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send.
+- `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send or when the send is dropped. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.danmaku` closure resolves to `false` with a warning. Each owner is limited to 5 sent danmaku per 10 seconds; excess sends resolve to `false` with a warning. Calling `context.danmaku.send` re-entrantly from inside a danmaku interceptor is also dropped with a warning instead of recursing.
 - `context.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
 
 ### Reading and updating configuration

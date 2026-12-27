@@ -12,6 +12,11 @@
 <li><a href="" aria-current="page">TSendInterceptor</a></li></ul>
 <h1>Type Alias TSendInterceptor</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">TSendInterceptor</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">event</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/interfaces_ISendInterceptEvent.ISendInterceptEvent.html" class="tsd-signature-type tsd-kind-interface">ISendInterceptEvent</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <a href="../interfaces/interfaces_ISendInterceptResult.ISendInterceptResult.html" class="tsd-signature-type tsd-kind-interface">ISendInterceptResult</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span></div>
+<div class="tsd-comment tsd-typography"><p>Synchronous send interceptor. Higher priority interceptors run first and
+ties keep registration order. Returning a Promise is not supported: the
+Promise is ignored with a warning and any rejection is logged instead of
+being left unhandled.</p>
+</div>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>
 <ul class="tsd-parameters">
@@ -25,7 +30,7 @@
 <li><span><span class="tsd-kind-parameter">event</span>: <a href="../interfaces/interfaces_ISendInterceptEvent.ISendInterceptEvent.html" class="tsd-signature-type tsd-kind-interface">ISendInterceptEvent</a></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/interfaces_ISendInterceptResult.ISendInterceptResult.html" class="tsd-signature-type tsd-kind-interface">ISendInterceptResult</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">void</span></h4></li></ul></li></ul></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/lZiMUl/Mcbbsmis/blob/7bc63820f9ac9529f6e881111671bb20f8ce5744/apps/plugin-sdk/src/types/TSendInterceptor.ts#L4">types/TSendInterceptor.ts:4</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/lZiMUl/Mcbbsmis/blob/b767cb53c85482c6d8b17e9bd0923cc7cdfe29b5/apps/plugin-sdk/src/types/TSendInterceptor.ts#L10">types/TSendInterceptor.ts:10</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

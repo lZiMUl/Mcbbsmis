@@ -15,7 +15,7 @@
 <li><code>src/app/</code>: Next.js App Router layout and page entry.</li>
 <li><code>src/components/</code>: configuration panel and configuration card components.</li>
 <li><code>src/interfaces/</code>, <code>src/types/</code>: interfaces and type definitions.</li>
-<li><code>src/utils/</code>: internationalization and logging utilities.</li>
+<li><code>src/utils/</code>: internationalization (<code>i18nUtils.ts</code>), logging (<code>loggerUtils.ts</code>), and configuration panel loading/payload helpers.</li>
 <li><code>src/scss/</code>: stylesheets.</li>
 <li><code>tests/</code>: Vitest tests.</li>
 </ul>
@@ -32,12 +32,19 @@
 </ul>
 <p>The root <code>npm run config</code> starts the configuration panel together with the server in <code>--configure-panel</code> mode.</p>
 <h2 id="api-proxy" class="tsd-anchor-link">API Proxy<a href="#api-proxy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>The client sends requests to <code>/api/*</code> on its own origin, and <code>next.config.ts</code> rewrites them to the server API. The default server API origin is <code>http://127.0.0.1:5701</code> (the server's <code>--configure-panel</code> web service listens on the configured profile port + 1, default <code>5700 + 1</code>).</p>
+<p>The client sends requests to <code>/api/*</code> on its own origin, and <code>next.config.ts</code> rewrites them to the server API. The default server API origin is <code>http://127.0.0.1:5701</code> (the server's <code>--configure-panel</code> web service binds to loopback on the configured profile port + 1, default <code>5700 + 1</code>).</p>
 <ul>
 <li><code>MCBBSMIS_API_ORIGIN</code>: override the server API origin.</li>
 </ul>
+<h2 id="internationalization" class="tsd-anchor-link">Internationalization<a href="#internationalization" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The client has no local language folder and does not depend on a client-side i18n library. All translations come from the server's <code>/api/locale</code> endpoint:</p>
+<ul>
+<li><code>I18nUtils.applyLanguage(language, messages)</code> stores the messages returned by <code>/api/locale</code> (unprefixed keys such as <code>title</code>, <code>save-configuration</code>, and the client logger keys <code>100</code>–<code>106</code>); changing the language fetches <code>/api/locale?language=&lt;code&gt;</code> and applies the response.</li>
+<li><code>I18nUtils.translate(key)</code> looks up a key in the active messages and returns the key itself when no message is available; there is no bundled local fallback.</li>
+<li>Server language files keep the <code>#</code> prefix in their JSON keys, but <code>/api/locale</code> strips it, so client call sites pass unprefixed keys.</li>
+</ul>
 <h2 id="logging" class="tsd-anchor-link">Logging<a href="#logging" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>When running in the Node.js runtime, the client writes structured logs to <code>~/.local/state/mcbbsmis/logs/</code> by default. In the browser the logger only writes to the console.</p>
+<p>When running in the Node.js runtime, the client writes structured logs to the console and to <code>~/.local/state/mcbbsmis/logs/</code> by default, creating one <code>mcbbsmis.client-&lt;timestamp&gt;.log</code> file per process start. In the browser the logger only writes to the console. Client LOGGER messages are localized through <code>I18nUtils.translate</code> using keys <code>100</code>–<code>106</code> from <code>/api/locale</code>.</p>
 <ul>
 <li><code>LOG_DIR</code>: override the client log directory (resolved from the current working directory when relative).</li>
 <li><code>LOG_LEVEL</code>: override the client log level (default <code>info</code>).</li>
@@ -62,6 +69,7 @@
 <li><a href="#project-structure"><span>Project <wbr/>Structure</span></a></li>
 <li><a href="#scripts"><span>Scripts</span></a></li>
 <li><a href="#api-proxy"><span>API <wbr/>Proxy</span></a></li>
+<li><a href="#internationalization"><span>Internationalization</span></a></li>
 <li><a href="#logging"><span>Logging</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">Mcbbsmis Client</a>
