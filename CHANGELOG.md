@@ -14,6 +14,7 @@ feat(app): startup hardening, config panel reliability and cleanup
 - Add a distinct `#30024` Xbox Username locale key across all seven languages and remove unused locale keys and dead config statics (`STARTUP_TIMESTAMP`, `PROJECT_ROOT_PATH`)
 - Fix Turbo test cache inputs (`vitest.config.mts`) and correct the deployment directory layout documentation
 - Bump production template versions: `templates/productions/cli` to `1.6.0` and `templates/productions/plugin-sdk` to `1.0.5`
+- Reserved plugin command name error now lists the built-in aliases `h`, `s`, `c`, `k`, `p` alongside the long reserved names
 
 ## [1.5.5] - 2026-12-24
 

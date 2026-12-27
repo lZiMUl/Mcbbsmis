@@ -68,7 +68,7 @@ class PluginCommandService {
     const key: string = trimmedName.toLowerCase();
     if (RESERVED_NAMES.includes(key)) {
       throw new Error(
-        `Plugin "${normalizedOwner}" cannot register reserved command name "${trimmedName}". Reserved command names: help, send, config, keyword, plugin.`
+        `Plugin "${normalizedOwner}" cannot register reserved command name "${trimmedName}". Reserved command names: help, send, config, keyword, plugin (aliases: h, s, c, k, p).`
       );
     }
     if (this.commands.has(key)) {
