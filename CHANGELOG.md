@@ -1,3 +1,13 @@
+## [1.6.1] - 2026-12-26
+
+fix(deploy): production deployment packaging and version metadata
+
+- `scripts/deployment.mts` copies the workspace `apps/server/package.json` and `apps/client/package.json` verbatim instead of generating trimmed manifests, then removes only `devDependencies` from the deployed copies
+- Deployment copies `apps/client/next.config.ts` from the workspace and the template no longer ships `templates/productions/cli/apps/client/next.config.mjs`
+- Server name and version are read from the `package.json` three levels above the compiled server directory (the deployment root `productions/cli/package.json`, or the repository root `package.json` in the workspace)
+- Rotating file logger reopens the sonic-boom destination after archiving instead of holding its own file descriptor, fixing `EBADF` during log rotation
+- Bump production CLI template version to `1.6.1` (plugin SDK stays `1.0.5`)
+
 ## [1.6.0] - 2026-12-26
 
 feat(app): startup hardening, config panel reliability and cleanup
