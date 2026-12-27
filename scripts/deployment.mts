@@ -373,14 +373,6 @@ function normalizeClientExternals(stagingDirectory: string): void {
   for (const alias of aliases) {
     assertWorkspacePackageIntact(alias);
   }
-  console.log(
-    `Normalized client external aliases: ${aliases
-      .map(
-        (alias: IClientExternalAlias): string =>
-          `${alias.alias} -> ${alias.packageName}`
-      )
-      .join(', ')}`
-  );
 }
 
 function stageArtifacts(stagingDirectory: string): void {
