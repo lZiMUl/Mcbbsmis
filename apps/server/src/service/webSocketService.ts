@@ -1,5 +1,5 @@
 import BiliSender, { IConfig } from 'bili-sender';
-import { Server, WebSocket, WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 import type { IncomingMessage } from 'http';
 import { KeepLiveWS } from 'tiny-bilibili-ws';
 import Config from '../config';
@@ -14,6 +14,11 @@ import type { IListenEventOptions } from '../interfaces/IListenEventOptions';
 import { ParseCookie } from '../tools/parseCookie';
 import { getBuvid } from '../tools/getBuvid';
 import { buildActionBar } from './websocket/actionBar';
+import {
+  BILIBILI_CONNECT_TIMEOUT_MS,
+  connectBilibiliWithRetry
+} from './websocket/bilibiliConnection';
+import type { IBilibiliConnectHandle } from './websocket/bilibiliConnection';
 import {
   createLiveEventMessages,
   createListenEventOptions
@@ -51,11 +56,33 @@ class WebsocketService extends WebSocketServer {
   private readonly status: IListenEventOptions = createListenEventOptions();
   private readonly host: string;
   private readonly port: number;
+  private connectionHandle: IBilibiliConnectHandle | undefined;
 
   private constructor(host: string, port: number) {
     super({ host, port });
     this.host = host;
     this.port = port;
+    super.addListener('error', (error: unknown): void => {
+      LOGGER.error(
+        `WebSocket server error: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+      this.connectionHandle?.stop();
+    });
+    super.addListener('close', (): void => {
+      LOGGER.warn('WebSocket server closed');
+      this.tickerService.stop();
+      this.connectionHandle?.stop();
+    });
+    super.addListener('wsClientError', (error: unknown): void => {
+      LOGGER.error(
+        `WebSocket client error: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+      this.connectionHandle?.stop();
+    });
     void this.core();
   }
 
@@ -149,19 +176,45 @@ class WebsocketService extends WebSocketServer {
           }
         });
 
-      const client: KeepLiveWS = new KeepLiveWS(this.roomId, {
-        headers: {
-          ...this.userConfig
-        },
-        ssl: true,
-        platform: 'web',
-        protover: 3,
-        uid: Number(uid),
-        buvid
-      });
-
       LOGGER.info(Config.LANGUAGE.translate('#16'));
-      await client.runWhenConnected();
+      const handle: IBilibiliConnectHandle = connectBilibiliWithRetry(
+        (): KeepLiveWS =>
+          new KeepLiveWS(this.roomId, {
+            headers: {
+              ...this.userConfig
+            },
+            ssl: true,
+            platform: 'web',
+            protover: 3,
+            uid: Number(uid),
+            buvid
+          }),
+        {
+          onTimeout: (): void => {
+            LOGGER.error(
+              `Bilibili connection timed out after ${BILIBILI_CONNECT_TIMEOUT_MS}ms; closing client and retrying`
+            );
+          },
+          onAttemptError: (error: unknown, attempt: number): void => {
+            LOGGER.error(
+              `Bilibili connection attempt ${attempt} failed: ${
+                error instanceof Error ? error.message : String(error)
+              }`
+            );
+          },
+          onClientEvent: (message: string): void => {
+            LOGGER.error(message);
+          },
+          onRetry: (delayMs: number, attempt: number): void => {
+            LOGGER.warn(
+              `Retrying Bilibili connection in ${delayMs}ms after attempt ${attempt}`
+            );
+          }
+        }
+      );
+      this.connectionHandle = handle;
+      const client: KeepLiveWS = await handle.connected;
+
       LOGGER.info(Config.LANGUAGE.translate('#17'));
 
       const biliBiliService: BiliBiliService = new BiliBiliService(
@@ -178,10 +231,6 @@ class WebsocketService extends WebSocketServer {
         status: this.status,
         resourcePack: this.resourcePack
       });
-
-      ['error', 'close', 'wsClientError'].forEach((event: string): Server =>
-        super.addListener(event, (): boolean => client.close())
-      );
     } catch (error: unknown) {
       if (error instanceof Error) {
         LOGGER.error(error);

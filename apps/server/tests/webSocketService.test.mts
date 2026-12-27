@@ -19,6 +19,10 @@ const mocks = vi.hoisted(() => {
   const debug = vi.fn();
 
   const listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+  const clientListeners = new Map<
+    string,
+    Array<(...args: unknown[]) => void>
+  >();
 
   class MockWebSocketServer {
     public constructor(public readonly options: unknown) {}
@@ -88,12 +92,25 @@ const mocks = vi.hoisted(() => {
   }));
 
   const runWhenConnected = vi.fn((): Promise<void> => Promise.resolve());
-  const close = vi.fn();
   const keepLiveConstructed = vi.fn();
+  const clientOn = vi.fn(
+    (event: string, listener: (...args: unknown[]) => void): void => {
+      const bucket = clientListeners.get(event) ?? [];
+      bucket.push(listener);
+      clientListeners.set(event, bucket);
+    }
+  );
+  const clientClose = vi.fn();
+  const emitClientEvent = (event: string, ...args: unknown[]): void => {
+    for (const listener of clientListeners.get(event) ?? []) {
+      listener(...args);
+    }
+  };
 
   class MockKeepLiveWS {
     public readonly runWhenConnected = runWhenConnected;
-    public readonly close = close;
+    public readonly close = clientClose;
+    public readonly on = clientOn;
 
     public constructor(
       public readonly roomId: number,
@@ -136,6 +153,7 @@ const mocks = vi.hoisted(() => {
     warn,
     debug,
     listeners,
+    clientListeners,
     MockWebSocketServer,
     notifications,
     failNotification,
@@ -149,7 +167,9 @@ const mocks = vi.hoisted(() => {
     createLiveEventMessages,
     createListenEventOptions,
     runWhenConnected,
-    close,
+    clientClose,
+    clientOn,
+    emitClientEvent,
     keepLiveConstructed,
     MockKeepLiveWS,
     getUser,
@@ -439,6 +459,55 @@ describe('WebsocketService', (): void => {
     );
   });
 
+  it('registers error and close listeners before waiting for connection and logs their details', (): void => {
+    expect(Array.from(mocks.clientListeners.keys()).sort()).toEqual([
+      'close',
+      'error'
+    ]);
+
+    mocks.error.mockClear();
+    mocks.clientClose.mockClear();
+    const clientErrorListeners = mocks.clientListeners.get('error') ?? [];
+    const clientCloseListeners = mocks.clientListeners.get('close') ?? [];
+    for (const listener of [...clientErrorListeners]) {
+      listener(new Error('socket boom'));
+    }
+    for (const listener of [...clientCloseListeners]) {
+      listener({ code: 1006 });
+    }
+
+    expect(mocks.error.mock.calls).toEqual([
+      ['Bilibili client error: socket boom'],
+      ['Bilibili client close: {"code":1006}']
+    ]);
+  });
+
+  it('closes the bilibili client when the server closes', async (): Promise<void> => {
+    await flush();
+    mocks.clientClose.mockClear();
+    mocks.stop.mockClear();
+
+    const closeHandlers = [...(mocks.listeners.get('close') ?? [])];
+    expect(closeHandlers).toHaveLength(1);
+    closeHandlers[0]();
+    await flush();
+
+    expect(mocks.stop).toHaveBeenCalledTimes(1);
+    expect(mocks.clientClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs WebSocket server errors and stops the connection retrier', (): void => {
+    mocks.error.mockClear();
+
+    const errorHandlers = [...(mocks.listeners.get('error') ?? [])];
+    expect(errorHandlers).toHaveLength(1);
+    errorHandlers[0](new Error('EADDRINUSE'));
+
+    expect(mocks.error.mock.calls).toEqual([
+      ['WebSocket server error: EADDRINUSE']
+    ]);
+  });
+
   it('attaches a minecraft connection and exposes it to the live handlers', (): void => {
     const connection = mocks.listeners.get('connection')?.[0];
     expect(connection).toBeDefined();
@@ -489,18 +558,6 @@ describe('WebsocketService', (): void => {
     tickCallback();
 
     expect(minecraft.sendActionBar).not.toHaveBeenCalled();
-  });
-
-  it('closes the bilibili client when the server errors', (): void => {
-    mocks.close.mockClear();
-
-    for (const event of ['error', 'close', 'wsClientError']) {
-      const handlers = mocks.listeners.get(event);
-      expect(handlers).toHaveLength(1);
-      handlers?.[0]();
-    }
-
-    expect(mocks.close).toHaveBeenCalledTimes(3);
   });
 
   it('rejects a connection from a non-local address', (): void => {
