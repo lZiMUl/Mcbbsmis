@@ -116,13 +116,13 @@ class MinecraftService {
     );
   }
 
-  public sendMessage(content: string): void {
+  public sendMessage(content: string): boolean {
     const intercepted: IInterceptedSend = this.pluginRuntime.interceptSend({
       target: 'message',
       content
     });
     if (intercepted.cancelled) {
-      return;
+      return false;
     }
     const prefix: string = minecraftTemplate(
       `${PREFIX_STYLE}%c(${PREFIX_STYLE}%cMcbbsmis${PREFIX_STYLE}%c) %c`,
@@ -139,6 +139,29 @@ class MinecraftService {
         ]
       })}`
     );
+    return true;
+  }
+
+  public sendPluginMessage(content: string): boolean {
+    const intercepted: IInterceptedSend = this.pluginRuntime.interceptSend({
+      target: 'message',
+      content
+    });
+    if (intercepted.cancelled) {
+      return false;
+    }
+    const prefix: string = minecraftTemplate(
+      `${PREFIX_STYLE}%c(${PREFIX_STYLE}%cMcbbsmis${PREFIX_STYLE}%c) `,
+      EMinecraftColor.AQUA,
+      EMinecraftColor.DARK_AQUA,
+      EMinecraftColor.AQUA
+    );
+    this.sendCommandRaw(
+      `tellraw ${this.player} ${JSON.stringify({
+        rawtext: [{ text: `${prefix}${intercepted.content}` }]
+      })}`
+    );
+    return true;
   }
 
   public sendCommand(content: string): void {
@@ -228,8 +251,9 @@ class MinecraftService {
             if (result.identifier === this.identifier) {
               handleChatCommand(result, bili, {
                 resourcePack: this.resourcePack,
-                sendMessage: (content: string): void =>
-                  this.sendMessage(content)
+                sendMessage: (content: string): void => {
+                  this.sendMessage(content);
+                }
               });
             }
           }

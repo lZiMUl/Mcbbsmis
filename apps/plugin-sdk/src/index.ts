@@ -17,6 +17,7 @@ export * from './interfaces/IListenInterceptEvent';
 export * from './interfaces/IListenInterceptResult';
 export * from './interfaces/IOptionsGenerator';
 export * from './interfaces/IPlugin';
+export * from './interfaces/IPluginChat';
 export * from './interfaces/IPluginCommand';
 export * from './interfaces/IPluginCommandInfo';
 export * from './interfaces/IPluginCommandInvocation';

@@ -146,6 +146,7 @@
   "#166": "[%s]: %s",
   "#167": "[%s%s]: %s",
   "#168": "[%s]: %s %s * %s",
+  "#169": "[plugin] Spielchat-Nachricht von inaktivem Besitzer %s verworfen.",
   "#30000": "Bedienfeld",
   "#30001": "Globale Einstellungen",
   "#30002": "Host",

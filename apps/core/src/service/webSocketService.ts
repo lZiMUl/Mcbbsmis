@@ -126,6 +126,7 @@ class WebsocketService extends WebSocketServer {
     this.connectionHandle = void 0;
     handle?.stop();
     this.minecraft = void 0;
+    PluginRuntimeService.getInstance().attachMinecraftSender(void 0);
     await this.closeServer();
   }
 
@@ -155,9 +156,7 @@ class WebsocketService extends WebSocketServer {
               .code;
             if (code !== 'ERR_SERVER_NOT_RUNNING') {
               LOGGER.warn(
-                formatMessage(Config.LANGUAGE.translate('155'), [
-                  error.message
-                ])
+                formatMessage(Config.LANGUAGE.translate('155'), [error.message])
               );
             }
           }
@@ -225,12 +224,16 @@ class WebsocketService extends WebSocketServer {
             (minecraft: MinecraftService): void => {
               attached = minecraft;
               this.minecraft = minecraft;
+              PluginRuntimeService.getInstance().attachMinecraftSender(
+                minecraft
+              );
             }
           );
           this.startActionBarTicker();
           socket.addListener('close', (): void => {
             if (attached !== void 0 && this.minecraft === attached) {
               this.minecraft = void 0;
+              PluginRuntimeService.getInstance().attachMinecraftSender(void 0);
               this.tickerService.stop();
             }
           });

@@ -82,11 +82,11 @@ $plugin <reload | list | disabled <name> | enabled <name>> - 插件命令
 
 插件放在用户插件目录 `~/.local/share/mcbbsmis/plugins` 下（Windows：`%USERPROFILE%\.local\share\mcbbsmis\plugins`；支持嵌套目录），加载器会递归查找每个插件目录中的 `manifest.json`。`manifest.json` 需要包含 `name`（string）、`description`（string）、`version`（非空 number 数组），入口默认 `index.ts`，可通过 `entry` 覆盖。插件使用 TypeScript 编写，无需构建步骤即可直接加载；使用 `enum` 等不可擦除 TypeScript 语法的插件会通过 `jiti` 转换。
 
-插件开发使用 `@lzimul/mcbbsmis-plugin-sdk` SDK：`Plugin` 是运行时基类，`IPlugin` 是插件契约接口。完整示例见 [`apps/plugin-sdk/example`](apps/plugin-sdk/example)。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.configs` 扩展能力。插件命令通过 `new Command('name')...register(context)` 注册、`unregister(context)` 注销；保留命令名（`help`、`send`、`config`、`keyword`、`plugin` 以及别名 `h`、`s`、`c`、`k`、`p`）会被拒绝，仅该插件加载失败，不会终止服务。`context.danmaku.on` 收到的弹幕已通过配置的弹幕黑名单和用户黑名单；插件生命周期操作按顺序串行执行，生命周期钩子超时时间为 10 秒，重载插件时会清理模块缓存；服务启动时和 `$plugin reload` 后都会记录已加载的插件。详见 [`apps/plugin-sdk/example/README.md`](apps/plugin-sdk/example/README.md)。
+插件开发使用 `@lzimul/mcbbsmis-plugin-sdk` SDK：`Plugin` 是运行时基类，`IPlugin` 是插件契约接口。完整示例见 [`apps/plugin-sdk/example`](apps/plugin-sdk/example)。插件可使用 `onLoad`、`onEnable`、`onDisable`、`onUnload` 生命周期，并通过 `context.tools`、`context.intercept`、`context.danmaku`、`context.chat`、`context.configs` 扩展能力。插件命令通过 `new Command('name')...register(context)` 注册、`unregister(context)` 注销；保留命令名（`help`、`send`、`config`、`keyword`、`plugin` 以及别名 `h`、`s`、`c`、`k`、`p`）会被拒绝，仅该插件加载失败，不会终止服务。`context.danmaku.on` 收到的弹幕已通过配置的弹幕黑名单和用户黑名单；插件生命周期操作按顺序串行执行，生命周期钩子超时时间为 10 秒，重载插件时会清理模块缓存；服务启动时和 `$plugin reload` 后都会记录已加载的插件。详见 [`apps/plugin-sdk/example/README.md`](apps/plugin-sdk/example/README.md)。
 
 ## 本地化
 
-核心消息和配置面板支持七种语言（`de_DE`、`en_US`、`fr_FR`、`ja_JP`、`ru_RU`、`zh_CN`、`zh_TW`）。翻译文件位于 `apps/core/lang/`，其 JSON 键保留 `#` 前缀（`#-1`、`#0`–`#80`（存在空缺）、`#100`–`#168`、`#30000`–`#30024`）；调用处传入不带 `#` 的键（例如 `Config.LANGUAGE.translate('30000')`），由语言加载器统一补上前缀。配置面板没有本地语言文件夹，也不引入客户端 i18n 依赖，其界面文案和面板 LOGGER 消息（`100`–`106`）均从核心 `/api/locale` 接口获取。
+核心消息和配置面板支持七种语言（`de_DE`、`en_US`、`fr_FR`、`ja_JP`、`ru_RU`、`zh_CN`、`zh_TW`）。翻译文件位于 `apps/core/lang/`，其 JSON 键保留 `#` 前缀（`#-1`、`#0`–`#80`（存在空缺）、`#100`–`#169`、`#30000`–`#30024`）；调用处传入不带 `#` 的键（例如 `Config.LANGUAGE.translate('30000')`），由语言加载器统一补上前缀。配置面板没有本地语言文件夹，也不引入客户端 i18n 依赖，其界面文案和面板 LOGGER 消息（`100`–`106`）均从核心 `/api/locale` 接口获取。
 
 ## 配置与数据
 

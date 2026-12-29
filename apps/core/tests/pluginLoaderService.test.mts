@@ -478,6 +478,39 @@ export default class Plugin {
     expect(events).toEqual(['load:active']);
   });
 
+  it('exposes the chat capability on the plugin context', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'chat-demo'),
+      { name: 'chat-demo', version: [1, 0, 0], description: 'Chat plugin' },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad(context) {
+      events.push(
+        'chat:' + typeof context.chat + ':' + typeof context.chat.send
+      );
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      failed: 0
+    });
+    expect(events).toEqual(['chat:object:function']);
+  });
+
   it('registers plugin commands, cleans them on disable, and cleans up after load failure', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'cmd-demo'),

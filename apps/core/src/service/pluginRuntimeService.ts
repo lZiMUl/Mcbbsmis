@@ -6,7 +6,9 @@ import type { IInterceptedSend } from '../interfaces/IInterceptedSend';
 import type { IInterceptorOptions } from '../interfaces/IInterceptorOptions';
 import type { IListenInterceptEvent } from '../interfaces/IListenInterceptEvent';
 import type { IListenInterceptResult } from '../interfaces/IListenInterceptResult';
+import type { IMinecraftSender } from '../interfaces/IMinecraftSender';
 import type { IOwned } from '../interfaces/IOwned';
+import type { IPluginChat } from '../interfaces/IPluginChat';
 import type { IPluginDanmaku } from '../interfaces/IPluginDanmaku';
 import type { IPluginInterceptorRegistry } from '../interfaces/IPluginInterceptorRegistry';
 import type { IPrioritized } from '../interfaces/IPrioritized';
@@ -55,6 +57,7 @@ class PluginRuntimeService {
   >();
   private isInterceptingDanmakuSend: boolean = false;
   private biliSender: BiliSender | undefined;
+  private minecraftSender: IMinecraftSender | undefined;
 
   public static getInstance(): PluginRuntimeService {
     const existing: PluginRuntimeService | undefined =
@@ -69,6 +72,10 @@ class PluginRuntimeService {
 
   public attachBiliSender(sender: BiliSender | undefined): void {
     this.biliSender = sender;
+  }
+
+  public attachMinecraftSender(sender: IMinecraftSender | undefined): void {
+    this.minecraftSender = sender;
   }
 
   public registerOwner(owner: string): void {
@@ -104,6 +111,15 @@ class PluginRuntimeService {
         this.sendDanmaku(message, normalizedOwner),
       on: (listener: TDanmakuListener): (() => void) =>
         this.addDanmakuListener(normalizedOwner, listener)
+    };
+  }
+
+  public createChatApi(owner: string): IPluginChat {
+    const normalizedOwner: string = owner.trim();
+    this.registerOwner(normalizedOwner);
+    return {
+      send: (message: string): Promise<boolean> =>
+        this.sendMinecraftMessage(message, normalizedOwner)
     };
   }
 
@@ -233,6 +249,26 @@ class PluginRuntimeService {
     return this.biliSender.send(intercepted.content);
   }
 
+  public async sendMinecraftMessage(
+    message: string,
+    owner: string
+  ): Promise<boolean> {
+    const normalizedOwner: string = owner.trim();
+    if (!this.activeOwners.has(normalizedOwner)) {
+      LOGGER.warn(
+        formatMessage(Config.LANGUAGE.translate('169'), [
+          normalizedOwner.length > 0 ? normalizedOwner : '<empty>'
+        ])
+      );
+      return false;
+    }
+    if (this.minecraftSender === void 0) {
+      return false;
+    }
+    const prefixedMessage: string = `§9Plugin §c${normalizedOwner}§d: §b${message}`;
+    return this.minecraftSender.sendPluginMessage(prefixedMessage);
+  }
+
   public notifyDanmaku(danmaku: ISendDanmaku): void {
     for (const entry of [...this.danmakuListeners]) {
       try {
@@ -272,6 +308,7 @@ class PluginRuntimeService {
     this.danmakuSendTimestamps.clear();
     this.isInterceptingDanmakuSend = false;
     this.biliSender = void 0;
+    this.minecraftSender = void 0;
   }
 
   private addSendInterceptor(
@@ -329,9 +366,7 @@ class PluginRuntimeService {
     kind: string,
     owner: string
   ): void {
-    LOGGER.warn(
-      formatMessage(Config.LANGUAGE.translate('140'), [kind, owner])
-    );
+    LOGGER.warn(formatMessage(Config.LANGUAGE.translate('140'), [kind, owner]));
     void Promise.resolve(result).catch((error: unknown): void => {
       LOGGER.warn(
         formatMessage(Config.LANGUAGE.translate('141'), [

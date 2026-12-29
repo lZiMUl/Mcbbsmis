@@ -144,7 +144,7 @@ describe('MinecraftService', (): void => {
   it('sends messages as tellraw commands', (): void => {
     const { service } = createService();
 
-    service.sendMessage('hello');
+    expect(service.sendMessage('hello')).toBe(true);
 
     const expected = `/tellraw Steve ${JSON.stringify({
       rawtext: [
@@ -153,6 +153,47 @@ describe('MinecraftService', (): void => {
       ]
     })}`;
     expect(mocks.createCommandPacket).toHaveBeenCalledWith(expected, 'uuid-1');
+  });
+
+  it('sends plugin messages as tellraw commands without the white color prefix', (): void => {
+    const { service } = createService();
+
+    expect(service.sendPluginMessage('§9Plugin §cDemo§d: §bhello')).toBe(true);
+
+    const expected = `/tellraw Steve ${JSON.stringify({
+      rawtext: [
+        { text: '§l§o§b(§l§o§3Mcbbsmis§l§o§b) §9Plugin §cDemo§d: §bhello' }
+      ]
+    })}`;
+    expect(mocks.createCommandPacket).toHaveBeenCalledWith(expected, 'uuid-1');
+  });
+
+  it('returns false when a send interceptor cancels a plugin message', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').send(event => {
+      if (event.target === 'message') {
+        return { cancel: true };
+      }
+      return void 0;
+    });
+    const { service } = createService(createSocket(), runtime);
+
+    expect(service.sendPluginMessage('Plugin alpha: blocked')).toBe(false);
+    expect(mocks.createCommandPacket).not.toHaveBeenCalled();
+  });
+
+  it('returns false when a send interceptor cancels a message', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').send(event => {
+      if (event.target === 'message') {
+        return { cancel: true };
+      }
+      return void 0;
+    });
+    const { service } = createService(createSocket(), runtime);
+
+    expect(service.sendMessage('blocked')).toBe(false);
+    expect(mocks.createCommandPacket).not.toHaveBeenCalled();
   });
 
   it('normalises command lines to a single leading slash', (): void => {

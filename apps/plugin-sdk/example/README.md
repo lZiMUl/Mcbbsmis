@@ -47,7 +47,7 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes five capability groups: `tools`, `intercept`, `danmaku`, `configs`, and `command`. `context.command` is the scoped command registry used by `Command.register` and `Command.unregister`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes six capability groups: `tools`, `intercept`, `danmaku`, `chat`, `configs`, and `command`. `context.command` is the scoped command registry used by `Command.register` and `Command.unregister`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
@@ -142,6 +142,20 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 
 - `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send or when the send is dropped. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.danmaku` closure resolves to `false` with a warning. Each owner is limited to 5 sent danmaku per 10 seconds; excess sends resolve to `false` with a warning. Calling `context.danmaku.send` re-entrantly from inside a danmaku interceptor is also dropped with a warning instead of recursing.
 - `context.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
+
+### Sending game chat messages
+
+`context.chat` sends messages to the Minecraft game chat bar:
+
+```ts
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  public onEnable(context: IPluginContext): void {
+    void context.chat.send('hello from plugin');
+  }
+}
+```
+
+- `context.chat.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'message'`, prepending the plugin label and the hardcoded Mcbbsmis prefix. For example, `context.chat.send('hello')` from plugin `Demo` renders as `§l§o§b(§l§o§3Mcbbsmis§l§o§b) §9Plugin §cDemo§d: §bhello` (`§9Plugin §c<name>`, followed by `§d: ` and `§b<message>`). It resolves to `false` when an interceptor cancels the send, when the plugin owner is inactive, or when no Minecraft connection is available. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.chat` closure resolves to `false` with a warning.
 
 ### Reading and updating configuration
 

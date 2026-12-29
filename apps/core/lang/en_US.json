@@ -146,6 +146,7 @@
   "#166": "[%s]: %s",
   "#167": "[%s%s]: %s",
   "#168": "[%s]: %s %s * %s",
+  "#169": "[plugin] Dropped game chat message from inactive owner %s.",
   "#30000": "Control Panel",
   "#30001": "Global Settings",
   "#30002": "Host",

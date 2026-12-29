@@ -281,6 +281,7 @@ vi.mock('../src/service/websocket/minecraftConnection', () => ({
 }));
 
 import WebsocketService from '../src/service/webSocketService';
+import PluginRuntimeService from '../src/service/pluginRuntimeService';
 
 async function flush(): Promise<void> {
   await new Promise<void>((resolve): void => {
@@ -551,6 +552,26 @@ describe('WebsocketService', (): void => {
     expect(getMinecraft()).toBeUndefined();
   });
 
+  it('attaches the minecraft sender to the plugin runtime and detaches it on close', (): void => {
+    closeActive();
+    const runtime: PluginRuntimeService = PluginRuntimeService.getInstance();
+    const attachSpy = vi.spyOn(runtime, 'attachMinecraftSender');
+    const socket: ISocketStub = createSocket();
+    connectionListener()(socket, createRequest('127.0.0.1'));
+
+    const calls = mocks.attachMinecraftConnection.mock.calls;
+    const setMinecraft = calls[calls.length - 1][3] as (
+      minecraft: unknown
+    ) => void;
+    const minecraft: IMinecraftStub = { sendActionBar: vi.fn() };
+    setMinecraft(minecraft);
+    expect(attachSpy).toHaveBeenLastCalledWith(minecraft);
+
+    socket.emitClose();
+    expect(attachSpy).toHaveBeenLastCalledWith(void 0);
+    attachSpy.mockRestore();
+  });
+
   it('sends a joined action bar when the ticker fires', (): void => {
     const minecraft = installMinecraft();
     mocks.buildActionBar.mockReturnValueOnce(['one', 'two']);
@@ -733,5 +754,18 @@ describe('WebsocketService', (): void => {
 
     expect(mocks.tick).toHaveBeenCalledTimes(1);
     expect(duplicate.close).toHaveBeenCalledWith(1008, 'Already connected');
+  });
+
+  it('detaches the minecraft sender when the service stops', async (): Promise<void> => {
+    const runtime: PluginRuntimeService = PluginRuntimeService.getInstance();
+    const attachSpy = vi.spyOn(runtime, 'attachMinecraftSender');
+    installMinecraft();
+    attachSpy.mockClear();
+    (service as unknown as { clients: unknown[] }).clients = [];
+
+    await service.stop();
+
+    expect(attachSpy).toHaveBeenCalledWith(void 0);
+    attachSpy.mockRestore();
   });
 });

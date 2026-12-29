@@ -373,6 +373,7 @@ class PluginLoaderService {
       tools: this.toolService.createScopedRegistry(descriptor.name),
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
       danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
+      chat: this.runtimeService.createChatApi(descriptor.name),
       configs: createPluginConfigsApi(this.blacklistService),
       command: this.commandService.createScopedRegistry(descriptor.name, {
         description: descriptor.description,

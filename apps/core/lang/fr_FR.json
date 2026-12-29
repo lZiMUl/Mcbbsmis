@@ -146,6 +146,7 @@
   "#166": "[%s]: %s",
   "#167": "[%s%s]: %s",
   "#168": "[%s]: %s %s * %s",
+  "#169": "[plugin] Message de chat du jeu provenant d'un propriétaire inactif %s ignoré.",
   "#30000": "Panneau de contrôle",
   "#30001": "Paramètres globaux",
   "#30002": "Hôte",

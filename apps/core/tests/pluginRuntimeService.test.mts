@@ -19,7 +19,8 @@ vi.mock('../src/config', () => ({
           '139': '[plugin] Danmaku listener failed for %s: %s',
           '140':
             '[plugin] %s returned a Promise for %s; async handlers are not supported and the result was ignored.',
-          '141': '[plugin] %s rejected asynchronously for %s: %s'
+          '141': '[plugin] %s rejected asynchronously for %s: %s',
+          '169': '[plugin] Dropped game chat message from inactive owner %s.'
         };
         return translations[key] ?? key;
       }
@@ -438,5 +439,59 @@ describe('PluginRuntimeService', (): void => {
     expect(mocks.warn).toHaveBeenCalledWith(
       expect.stringContaining('re-entrant danmaku')
     );
+  });
+
+  it('sends game chat through the attached minecraft sender with the plugin label', async (): Promise<void> => {
+    const sendPluginMessage = vi.fn((): boolean => true);
+    runtime.attachMinecraftSender({ sendPluginMessage } as never);
+
+    await expect(runtime.createChatApi('alpha').send('hello')).resolves.toBe(
+      true
+    );
+    expect(sendPluginMessage).toHaveBeenCalledWith(
+      '§9Plugin §calpha§d: §bhello'
+    );
+  });
+
+  it('returns false when the minecraft sender cancels the chat message', async (): Promise<void> => {
+    const sendPluginMessage = vi.fn((): boolean => false);
+    runtime.attachMinecraftSender({ sendPluginMessage } as never);
+
+    await expect(runtime.createChatApi('alpha').send('hello')).resolves.toBe(
+      false
+    );
+    expect(sendPluginMessage).toHaveBeenCalledWith(
+      '§9Plugin §calpha§d: §bhello'
+    );
+  });
+
+  it('drops game chat from inactive owners and warns', async (): Promise<void> => {
+    const sendPluginMessage = vi.fn((): boolean => true);
+    runtime.attachMinecraftSender({ sendPluginMessage } as never);
+    const api = runtime.createChatApi('alpha');
+    runtime.unregisterOwner('alpha');
+
+    await expect(api.send('hello')).resolves.toBe(false);
+    expect(sendPluginMessage).not.toHaveBeenCalled();
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.stringContaining('inactive owner alpha')
+    );
+  });
+
+  it('returns false when no minecraft sender is attached', async (): Promise<void> => {
+    await expect(runtime.createChatApi('alpha').send('hello')).resolves.toBe(
+      false
+    );
+  });
+
+  it('detaches the minecraft sender on clear', async (): Promise<void> => {
+    const sendPluginMessage = vi.fn((): boolean => true);
+    runtime.attachMinecraftSender({ sendPluginMessage } as never);
+    const api = runtime.createChatApi('alpha');
+
+    runtime.clear();
+
+    await expect(api.send('hello')).resolves.toBe(false);
+    expect(sendPluginMessage).not.toHaveBeenCalled();
   });
 });
