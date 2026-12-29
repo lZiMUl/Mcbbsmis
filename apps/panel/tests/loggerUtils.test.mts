@@ -70,7 +70,7 @@ describe('LoggerUtils', (): void => {
 
     expect(pinoMocks.pinoFn).toHaveBeenCalledTimes(1);
     expect(pinoMocks.pinoFn).toHaveBeenCalledWith({
-      name: 'mcbbsmis-client',
+      name: 'mcbbsmis-panel',
       level: 'silent',
       redact: {
         paths: expect.arrayContaining([
@@ -141,7 +141,7 @@ describe('LoggerUtils', (): void => {
     const logFilePath: string = (destinationArguments as { dest: string }).dest;
     expect(path.dirname(logFilePath)).toBe(expectedLogDir);
     expect(path.basename(logFilePath)).toMatch(
-      /^mcbbsmis\.client-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.log$/
+      /^mcbbsmis\.panel-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.log$/
     );
     expect(pinoMocks.pinoFn.multistream).toHaveBeenCalledTimes(1);
     const multistreamArgs: unknown =
@@ -158,7 +158,7 @@ describe('LoggerUtils', (): void => {
     ]);
     expect(pinoMocks.pinoFn).toHaveBeenCalledWith(
       {
-        name: 'mcbbsmis-client',
+        name: 'mcbbsmis-panel',
         level: 'info',
         redact: expect.objectContaining({ censor: '[REDACTED]' })
       },
@@ -166,7 +166,7 @@ describe('LoggerUtils', (): void => {
     );
     expect(loggerModule.LOGGER).toEqual({
       kind: 'logger',
-      options: expect.objectContaining({ name: 'mcbbsmis-client' }),
+      options: expect.objectContaining({ name: 'mcbbsmis-panel' }),
       stream: { kind: 'multistream', streams: expect.any(Array) }
     });
   });
@@ -217,7 +217,7 @@ describe('LoggerUtils', (): void => {
     const logFilePath: string = (destinationArguments as { dest: string }).dest;
     expect(path.dirname(logFilePath)).toBe(expectedLogDir);
     expect(path.basename(logFilePath)).toMatch(
-      /^mcbbsmis\.client-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.log$/
+      /^mcbbsmis\.panel-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.log$/
     );
   });
 
@@ -231,7 +231,7 @@ describe('LoggerUtils', (): void => {
 
     expect(pinoMocks.pinoFn).toHaveBeenCalledTimes(1);
     expect(pinoMocks.pinoFn).toHaveBeenCalledWith({
-      name: 'mcbbsmis-client',
+      name: 'mcbbsmis-panel',
       level: 'debug',
       redact: expect.objectContaining({ censor: '[REDACTED]' }),
       browser: { asObject: true }
@@ -281,11 +281,11 @@ describe('LoggerUtils', (): void => {
     expect(consoleStream).toBeDefined();
 
     consoleStream?.write(
-      '{"level":50,"time":1700000000000,"name":"mcbbsmis-client","msg":"boom","err":{"code":1},"stack":"Error: boom"}\n'
+      '{"level":50,"time":1700000000000,"name":"mcbbsmis-panel","msg":"boom","err":{"code":1},"stack":"Error: boom"}\n'
     );
     expect(stdoutWriteMock).toHaveBeenCalledTimes(1);
     expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain(
-      'ERROR [mcbbsmis-client] boom'
+      'ERROR [mcbbsmis-panel] boom'
     );
     expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain('{"err":{"code":1}}');
     expect(stdoutWriteMock.mock.calls[0]?.[0]).toContain('\nError: boom\n');

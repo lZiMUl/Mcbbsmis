@@ -1,5 +1,5 @@
 {
-  "name": "@lzimul/mcbbsmis-server",
+  "name": "@lzimul/mcbbsmis-core",
   "description": "Minecraft Connect Bind BiliBili Sync Message Interaction Service",
   "version": "1.0.0",
   "type": "commonjs",

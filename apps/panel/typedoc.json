@@ -1,10 +1,8 @@
 {
-  "entryPoints": [
-    "./src/**/*.ts"
-  ],
-  "out": "./docs/",
+  "entryPoints": ["./src/**/*.ts", "./src/**/*.tsx"],
+  "out": "./docs",
   "readme": "README.md",
-  "name": "Mcbbsmis Server",
+  "name": "Mcbbsmis Panel",
   "tsconfig": "./tsconfig.json",
   "gitRemote": "Mcbbsmis",
   "gitRevision": "main",

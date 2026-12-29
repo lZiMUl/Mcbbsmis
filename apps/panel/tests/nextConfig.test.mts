@@ -31,7 +31,7 @@ async function resolveRewrites(): Promise<IRewriteRule[] | null | undefined> {
 }
 
 describe('next.config', (): void => {
-  it('should proxy /api requests to the default server origin', async (): Promise<void> => {
+  it('should proxy /api requests to the default core origin', async (): Promise<void> => {
     delete process.env.MCBBSMIS_API_ORIGIN;
     vi.resetModules();
 

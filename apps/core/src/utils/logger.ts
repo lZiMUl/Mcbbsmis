@@ -37,7 +37,7 @@ const LOG_MAX_FILES: number = parsePositiveInteger(
   process.env.LOG_MAX_FILES,
   5
 );
-const LOG_BASE_NAME: string = 'mcbbsmis.server';
+const LOG_BASE_NAME: string = 'mcbbsmis.core';
 const REDACT_PATHS: string[] = [
   'password',
   'token',
@@ -55,7 +55,7 @@ const REDACT_PATHS: string[] = [
 ];
 
 const LOGGER_OPTIONS: LoggerOptions = {
-  name: 'mcbbsmis-server',
+  name: 'mcbbsmis-core',
   level: LOG_LEVEL,
   redact: {
     paths: REDACT_PATHS,
@@ -64,7 +64,7 @@ const LOGGER_OPTIONS: LoggerOptions = {
 };
 
 function handleFileLoggerError(error: Error): void {
-  console.error('[mcbbsmis-server] file logger error', error);
+  console.error('[mcbbsmis-core] file logger error', error);
 }
 
 let closeFileLogger: (() => void) | undefined = void 0;

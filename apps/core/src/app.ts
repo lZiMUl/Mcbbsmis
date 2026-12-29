@@ -82,7 +82,7 @@ function App(uuid: string): void {
           async (): Promise<void> => {
             const API_URL: string = `http://${host === '::1' ? '[::1]' : host}:${port}`;
             const CLIENT_URL: string =
-              process.env.MCBBSMIS_CLIENT_URL ?? 'http://127.0.0.1:3000';
+              process.env.MCBBSMIS_PANEL_URL ?? 'http://127.0.0.1:3000';
             try {
               await open(CLIENT_URL);
             } catch (error) {

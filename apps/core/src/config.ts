@@ -19,7 +19,7 @@ import EmojiUtils from './utils/emoji';
 import { LOGGER } from './utils/logger';
 import { formatMessage } from './utils/formatMessage';
 
-const serverPackage: { name: string; version: string } = JSON.parse(
+const rootPackage: { name: string; version: string } = JSON.parse(
   readFileSync(resolve(__dirname, '..', '..', '..', 'package.json'), {
     encoding: 'utf-8',
     flag: 'r'
@@ -28,13 +28,13 @@ const serverPackage: { name: string; version: string } = JSON.parse(
 
 class Config {
   // App Config
-  public static readonly APP_NAME: string = serverPackage.name
+  public static readonly APP_NAME: string = rootPackage.name
     .split('')
     .map((item: string, index: number): string =>
       !index ? item.toUpperCase() : item.toLowerCase()
     )
     .join('');
-  public static readonly APP_VERSION: string = serverPackage.version;
+  public static readonly APP_VERSION: string = rootPackage.version;
   public static readonly APP_UUID: string =
     '9f7eb9ce-6a2a-4267-8923-494fd42ded83';
 

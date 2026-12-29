@@ -138,7 +138,7 @@ describe('registerWebMiddleware', (): void => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('allows same-origin POST from the local client server', async (): Promise<void> => {
+  it('allows same-origin POST from the local panel server', async (): Promise<void> => {
     const { middlewares } = captureApp();
     const ctx: IContextLike = createContext({
       host: '127.0.0.1:5701',

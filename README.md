@@ -32,7 +32,7 @@ English | [简体中文](README_zh_cn.md)
 
 1. Install and start Mcbbsmis with one of the following methods:
    - Global install: run `npm install -g mcbbsmis`, then use `mcbbsmis` to start the service or `mcbbsmis config` to start the configuration panel.
-   - From source: run `npm install`, then use `npm run start` to start the service or `npm run config` to start the configuration panel (server API and Next.js client).
+   - From source: run `npm install`, then use `npm run start` to start the service or `npm run config` to start the configuration panel (core API and Next.js panel).
 2. Enter a Minecraft world (cheats must be enabled), open chat, paste the connection command and press Enter.
 3. Type `$send <message>` to send a danmaku.
 4. Open BiliBili and enter your live room to view the danmaku.
@@ -42,8 +42,8 @@ English | [简体中文](README_zh_cn.md)
 
 This repository is an npm workspaces monorepo driven by Turborepo:
 
-- `apps/server`: server runtime for Minecraft/BiliBili synchronization, chat commands, the configuration panel API, and plugin loading/runtime.
-- `apps/client`: Next.js configuration panel (React + TypeScript).
+- `apps/core`: core runtime for Minecraft/BiliBili synchronization, chat commands, the configuration panel API, and plugin loading/runtime.
+- `apps/panel`: Next.js configuration panel (React + TypeScript).
 - `apps/plugin-sdk`: plugin SDK (`@lzimul/mcbbsmis-plugin-sdk`) and a complete plugin example in `apps/plugin-sdk/example`.
 - `packages/typescript-config`: shared TypeScript configuration.
 
@@ -51,8 +51,8 @@ Run workspace-wide scripts from the repository root: `npm run dev`, `npm run con
 
 ## Documentation
 
-- [Server](apps/server/README.md)
-- [Configuration panel client](apps/client/README.md)
+- [Core](apps/core/README.md)
+- [Configuration panel](apps/panel/README.md)
 - [Plugin SDK](apps/plugin-sdk/README.md)
 - [Plugin authoring guide and example](apps/plugin-sdk/example/README.md)
 
@@ -86,7 +86,7 @@ Plugin authoring uses the `@lzimul/mcbbsmis-plugin-sdk` SDK: `Plugin` is a runti
 
 ## Localization
 
-Server messages and the configuration panel support seven languages (`de_DE`, `en_US`, `fr_FR`, `ja_JP`, `ru_RU`, `zh_CN`, `zh_TW`). Translation files live in `apps/server/lang/`; their JSON keys keep the `#` prefix (`#-1`, `#0`–`#80` with gaps, `#100`–`#168`, `#30000`–`#30024`), while call sites pass keys without `#` (for example `Config.LANGUAGE.translate('30000')`) and the language loader adds the prefix. The configuration panel has no local language folder and no client-side i18n dependency; it loads UI strings and client logger messages (`100`–`106`) from the server's `/api/locale` endpoint.
+Core messages and the configuration panel support seven languages (`de_DE`, `en_US`, `fr_FR`, `ja_JP`, `ru_RU`, `zh_CN`, `zh_TW`). Translation files live in `apps/core/lang/`; their JSON keys keep the `#` prefix (`#-1`, `#0`–`#80` with gaps, `#100`–`#168`, `#30000`–`#30024`), while call sites pass keys without `#` (for example `Config.LANGUAGE.translate('30000')`) and the language loader adds the prefix. The configuration panel has no local language folder and no client-side i18n dependency; it loads UI strings and panel logger messages (`100`–`106`) from the core's `/api/locale` endpoint.
 
 ## Configuration and Data
 
@@ -94,6 +94,6 @@ Runtime data lives under the user home directory:
 
 - `~/.config/mcbbsmis/`: profile configuration (`profiles.json`, `profiles/`), cookies, `plugins.json`, `blacklist.json`, `keywords.json` and `aliases.json`.
 - `~/.local/share/mcbbsmis/plugins/`: runtime plugin directory.
-- `~/.local/state/mcbbsmis/logs/`: server and client log files. Server logs are written asynchronously and rotate (default 10 MiB per file, up to 5 archives); the client writes one log file per start.
+- `~/.local/state/mcbbsmis/logs/`: core and panel log files. Core logs are written asynchronously and rotate (default 10 MiB per file, up to 5 archives); the panel writes one log file per start.
 
-`LOG_DIR`, `LOG_LEVEL`, `LOG_MAX_SIZE_BYTES`, `LOG_MAX_FILES`, `MCBBSMIS_CLIENT_URL`, `MCBBSMIS_WEB_HOST` and `MCBBSMIS_API_ORIGIN` override logging, client URL, configuration panel API binding and proxy settings. In configuration panel mode the server API binds to loopback only; a non-loopback host falls back to `127.0.0.1` with a warning. See the [server](apps/server/README.md) and [client](apps/client/README.md) READMEs for details.
+`LOG_DIR`, `LOG_LEVEL`, `LOG_MAX_SIZE_BYTES`, `LOG_MAX_FILES`, `MCBBSMIS_PANEL_URL`, `MCBBSMIS_WEB_HOST` and `MCBBSMIS_API_ORIGIN` override logging, panel URL, configuration panel API binding and proxy settings. In configuration panel mode the core API binds to loopback only; a non-loopback host falls back to `127.0.0.1` with a warning. See the [core](apps/core/README.md) and [panel](apps/panel/README.md) READMEs for details.

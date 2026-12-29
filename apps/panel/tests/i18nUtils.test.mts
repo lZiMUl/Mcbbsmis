@@ -12,7 +12,7 @@ describe('I18nUtils', (): void => {
     vi.resetModules();
   });
 
-  it('should return the key itself before any server locale is applied', async (): Promise<void> => {
+  it('should return the key itself before any core locale is applied', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;
@@ -24,7 +24,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.translate('unknown-key')).toBe('unknown-key');
   });
 
-  it('should apply server locale data and translate known keys', async (): Promise<void> => {
+  it('should apply core locale data and translate known keys', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;
@@ -42,7 +42,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.translate('100')).toBe('启动中...');
   });
 
-  it('should return the key itself when no server translation exists', async (): Promise<void> => {
+  it('should return the key itself when no core translation exists', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;
@@ -54,7 +54,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.translate('missing-key')).toBe('missing-key');
   });
 
-  it('should switch languages and replace previous server messages', async (): Promise<void> => {
+  it('should switch languages and replace previous core messages', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;
@@ -70,7 +70,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.translate('host')).toBe('host');
   });
 
-  it('should ignore raw key echoes returned by the server', async (): Promise<void> => {
+  it('should ignore raw key echoes returned by the core', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;
@@ -87,7 +87,7 @@ describe('I18nUtils', (): void => {
     expect(I18nUtils.translate('title')).toBe('Titre');
   });
 
-  it('should ignore non-string values from server locale data', async (): Promise<void> => {
+  it('should ignore non-string values from core locale data', async (): Promise<void> => {
     const i18nModule: typeof import('../src/utils/i18nUtils') =
       await loadI18nUtils();
     const I18nUtils: typeof i18nModule.default = i18nModule.default;

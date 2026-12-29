@@ -34,7 +34,7 @@ function createDestination(
 ): IRotatingFileDestination {
   const destination: IRotatingFileDestination = createRotatingFileDestination({
     dir,
-    baseName: 'test-server',
+    baseName: 'test-core',
     maxSizeBytes,
     maxFiles,
     sync: false
@@ -71,7 +71,7 @@ function listRotateLogs(dir: string): string[] {
   return readdirSync(dir)
     .filter(
       (name: string): boolean =>
-        name.startsWith('test-server-') && name.endsWith('.log')
+        name.startsWith('test-core-') && name.endsWith('.log')
     )
     .sort();
 }
@@ -111,7 +111,7 @@ describe('LoggerUtils', (): void => {
 
     expect(destination.sync).toBe(false);
     expect(stream.sync).toBe(false);
-    expect(existsSync(join(dir, 'test-server-active.log'))).toBe(true);
+    expect(existsSync(join(dir, 'test-core-active.log'))).toBe(true);
   });
 
   it('should write log lines to the active file asynchronously', async (): Promise<void> => {
@@ -127,7 +127,7 @@ describe('LoggerUtils', (): void => {
     await flushAsync(destination);
 
     const content: string = readFileSync(
-      join(dir, 'test-server-active.log'),
+      join(dir, 'test-core-active.log'),
       'utf8'
     );
     expect(content).toContain('first async log line');
@@ -152,9 +152,9 @@ describe('LoggerUtils', (): void => {
 
     const files: string[] = listRotateLogs(dir);
     expect(files.length).toBeGreaterThan(1);
-    expect(files).toContain('test-server-active.log');
+    expect(files).toContain('test-core-active.log');
     expect(
-      files.some((name: string): boolean => name !== 'test-server-active.log')
+      files.some((name: string): boolean => name !== 'test-core-active.log')
     ).toBe(true);
     expect(destination.getFileSize()).toBeLessThan(110);
   });
@@ -176,7 +176,7 @@ describe('LoggerUtils', (): void => {
     await flushAsync(destination);
 
     const rotated: string[] = listRotateLogs(dir).filter(
-      (name: string): boolean => name !== 'test-server-active.log'
+      (name: string): boolean => name !== 'test-core-active.log'
     );
     expect(rotated.length).toBeGreaterThan(0);
     expect(rotated.length).toBeLessThanOrEqual(3);
@@ -186,10 +186,10 @@ describe('LoggerUtils', (): void => {
   it('should prune pre-existing rotated files from previous startups', async (): Promise<void> => {
     const dir: string = createTempDir();
     const oldNames: string[] = [
-      'test-server-2020-01-01-00-00-00.log',
-      'test-server-2020-01-01-00-00-01.log',
-      'test-server-2020-01-01-00-00-02.log',
-      'test-server-2020-01-01-00-00-03.log'
+      'test-core-2020-01-01-00-00-00.log',
+      'test-core-2020-01-01-00-00-01.log',
+      'test-core-2020-01-01-00-00-02.log',
+      'test-core-2020-01-01-00-00-03.log'
     ];
     for (const name of oldNames) {
       writeFileSync(join(dir, name), 'old log line\n');
@@ -201,19 +201,19 @@ describe('LoggerUtils', (): void => {
       2
     );
     writeFileSync(
-      join(dir, 'test-server-active.log'),
+      join(dir, 'test-core-active.log'),
       'current startup line\n'
     );
     destination.rotate();
     await flushAsync(destination);
 
     const rotated: string[] = listRotateLogs(dir).filter(
-      (name: string): boolean => name !== 'test-server-active.log'
+      (name: string): boolean => name !== 'test-core-active.log'
     );
     expect(rotated.length).toBe(2);
     expect(rotated).not.toContain(oldNames[0]);
     expect(rotated).not.toContain(oldNames[1]);
-    expect(existsSync(resolve(dir, 'test-server-active.log'))).toBe(true);
+    expect(existsSync(resolve(dir, 'test-core-active.log'))).toBe(true);
   });
 
   it('should resolve flush without error when flushing during rotation', async (): Promise<void> => {
@@ -251,7 +251,7 @@ describe('LoggerUtils', (): void => {
 
     expect((destination.stream as SonicBoom).destroyed).toBe(true);
     const content: string = readFileSync(
-      join(dir, 'test-server-active.log'),
+      join(dir, 'test-core-active.log'),
       'utf8'
     );
     expect(content).toContain('line written before close');

@@ -1,6 +1,6 @@
-# Mcbbsmis Server
+# Mcbbsmis Core
 
-`apps/server` is the Mcbbsmis server workspace. It synchronizes messages between Minecraft and BiliBili live rooms, serves the configuration panel API, handles Minecraft chat commands, and runs the plugin runtime.
+`apps/core` is the Mcbbsmis core workspace. It synchronizes messages between Minecraft and BiliBili live rooms, serves the configuration panel API, handles Minecraft chat commands, and runs the plugin runtime.
 
 ## Project Structure
 
@@ -14,7 +14,7 @@
 - `src/router/api/`: HTTP API routes used by the configuration panel (`config`, `language`, `locale`, `save`).
 - `src/tools/`, `src/utils/`: shared helpers for tools, logging (Pino with an asynchronous rotating file destination), localization, configuration, authentication, and initialization.
 - `src/interfaces/`, `src/types/`, `src/enums/`: interfaces, types, and enums.
-- `lang/`: server localization files (`de_DE`, `en_US`, `fr_FR`, `ja_JP`, `ru_RU`, `zh_CN`, `zh_TW`). JSON keys keep the `#` prefix (`#-1`, `#0`–`#80` with gaps, `#100`–`#168`, `#30000`–`#30024`); call sites pass unprefixed keys such as `Config.LANGUAGE.translate('30000')` or `Config.LANGUAGE.translateIn(language, '126')`, and `src/utils/language.ts` adds the `#` prefix centrally in `resolveLookupKey`.
+- `lang/`: core localization files (`de_DE`, `en_US`, `fr_FR`, `ja_JP`, `ru_RU`, `zh_CN`, `zh_TW`). JSON keys keep the `#` prefix (`#-1`, `#0`–`#80` with gaps, `#100`–`#168`, `#30000`–`#30024`); call sites pass unprefixed keys such as `Config.LANGUAGE.translate('30000')` or `Config.LANGUAGE.translateIn(language, '126')`, and `src/utils/language.ts` adds the `#` prefix centrally in `resolveLookupKey`.
 - `proto/`: BiliBili interaction event protobuf definitions.
 - `tests/`: Vitest tests.
 
@@ -24,36 +24,36 @@ Runtime data lives under the user home directory:
 
 - `~/.config/mcbbsmis/`: profile configuration (`profiles.json`, `profiles/`), cookies, `plugins.json`, `blacklist.json`, `keywords.json` and `aliases.json`.
 - `~/.local/share/mcbbsmis/plugins/`: runtime plugin directory; see [`apps/plugin-sdk/example/README.md`](../plugin-sdk/example/README.md) for the plugin authoring reference.
-- `~/.local/state/mcbbsmis/logs/`: server log files (`LOG_DIR` overrides this location). The active file is `mcbbsmis.server-active.log`; rotated archives are named `mcbbsmis.server-<timestamp>.log` (default 10 MiB per file, up to 5 archives).
+- `~/.local/state/mcbbsmis/logs/`: core log files (`LOG_DIR` overrides this location). The active file is `mcbbsmis.core-active.log`; rotated archives are named `mcbbsmis.core-<timestamp>.log` (default 10 MiB per file, up to 5 archives).
 
 ## Scripts
 
 Run these from the repository root:
 
-- `npm run init --workspace apps/server`: initialize and start the server (`node .`).
-- `npm run start --workspace apps/server`: start the server (`node .`).
-- `npm run config --workspace apps/server`: start in configuration panel mode (`node . --configure-panel`).
-- `npm run dev --workspace apps/server`: alias for `config`.
-- `npm run build --workspace apps/server`: compile TypeScript to `build/`.
-- `npm run test --workspace apps/server`: run Vitest tests.
-- `npm run typecheck --workspace apps/server`: run the TypeScript type checker.
-- `npm run lint --workspace apps/server`: run ESLint.
-- `npm run lint-fix --workspace apps/server`: run ESLint with automatic fixes.
-- `npm run typedoc --workspace apps/server`: generate TypeDoc documentation.
-- `npm run install:china --workspace apps/server` / `npm run update:china --workspace apps/server`: install or update dependencies through the npmmirror registry.
+- `npm run init --workspace apps/core`: initialize and start the core (`node .`).
+- `npm run start --workspace apps/core`: start the core (`node .`).
+- `npm run config --workspace apps/core`: start in configuration panel mode (`node . --configure-panel`).
+- `npm run dev --workspace apps/core`: alias for `config`.
+- `npm run build --workspace apps/core`: compile TypeScript to `build/`.
+- `npm run test --workspace apps/core`: run Vitest tests.
+- `npm run typecheck --workspace apps/core`: run the TypeScript type checker.
+- `npm run lint --workspace apps/core`: run ESLint.
+- `npm run lint-fix --workspace apps/core`: run ESLint with automatic fixes.
+- `npm run typedoc --workspace apps/core`: generate TypeDoc documentation.
+- `npm run install:china --workspace apps/core` / `npm run update:china --workspace apps/core`: install or update dependencies through the npmmirror registry.
 
 ## Environment Variables
 
-- `MCBBSMIS_CLIENT_URL`: override the configuration panel URL opened automatically in `--configure-panel` mode (default `http://127.0.0.1:3000`).
+- `MCBBSMIS_PANEL_URL`: override the configuration panel URL opened automatically in `--configure-panel` mode (default `http://127.0.0.1:3000`).
 - `MCBBSMIS_WEB_HOST`: override the configuration panel API bind host. Only loopback hosts (`127.0.0.1`, `::1`, `localhost`) are accepted; a non-loopback value logs a warning and falls back to `127.0.0.1`.
-- `LOG_DIR`: override the server log directory (default `~/.local/state/mcbbsmis/logs`).
-- `LOG_LEVEL`: override the server log level (default `info`).
+- `LOG_DIR`: override the core log directory (default `~/.local/state/mcbbsmis/logs`).
+- `LOG_LEVEL`: override the core log level (default `info`).
 - `LOG_MAX_SIZE_BYTES`: override the log rotation size threshold in bytes (default `10485760`, 10 MiB).
 - `LOG_MAX_FILES`: override the number of rotated log archives to keep (default `5`).
 
 ## Logging
 
-The server logs through Pino to the console (pretty-printed) and to an asynchronous rotating file destination. When the active log reaches `LOG_MAX_SIZE_BYTES`, it is archived and up to `LOG_MAX_FILES` archives are retained. The logger redacts common credential fields (`password`, `token`, `cookie`, `authorization` and their nested variants), flushes on exit, and localizes its messages through the language keys `#100`–`#168` with `%s` placeholders expanded by `src/utils/formatMessage.ts`.
+The core logs through Pino to the console (pretty-printed) and to an asynchronous rotating file destination. When the active log reaches `LOG_MAX_SIZE_BYTES`, it is archived and up to `LOG_MAX_FILES` archives are retained. The logger redacts common credential fields (`password`, `token`, `cookie`, `authorization` and their nested variants), flushes on exit, and localizes its messages through the language keys `#100`–`#168` with `%s` placeholders expanded by `src/utils/formatMessage.ts`.
 
 ## Connection Reliability
 
@@ -83,9 +83,9 @@ Plugins use `onLoad`, `onEnable`, `onDisable` and `onUnload` hooks; the plugin c
 
 ## Configuration Panel API and Security
 
-Configuration panel mode (`--configure-panel`) serves the HTTP API at the configured host and `port + 1` (the default profile port is `5700`, so the API listens on `5701`). The Next.js client proxies `/api/*` to `http://127.0.0.1:5701` by default. The server name and version are read from the `package.json` three levels above the compiled server directory (the deployment root `productions/cli/package.json`, or the repository root `package.json` in the workspace).
+Configuration panel mode (`--configure-panel`) serves the HTTP API at the configured host and `port + 1` (the default profile port is `5700`, so the API listens on `5701`). The Next.js panel proxies `/api/*` to `http://127.0.0.1:5701` by default. The core name and version are read from the `package.json` three levels above the compiled core directory (the deployment root `productions/cli/package.json`, or the repository root `package.json` in the workspace).
 
 - The API binds to loopback only: `MCBBSMIS_WEB_HOST` or the profile `global.host` selects the bind address, but any non-loopback value logs a warning and falls back to `127.0.0.1`.
 - Middleware checks that the `Host` header is loopback and, when present, that `Origin` (or `Referer`) is same-origin over HTTP(S); requests that fail return `403`. Non-`GET`/`HEAD`/`OPTIONS` requests must be `POST` (otherwise `405`), and a `Sec-Fetch-Site` header other than `same-origin` or `none` returns `403`.
-- `GET /api/config` returns the active profile; `GET /api/language` lists the supported languages; `GET /api/locale` returns UI translation strings (using `?language=<code>` when a valid language code is supplied) plus the unprefixed client logger keys `100`–`106`; `POST /api/save` validates the payload shape and ranges, formats and re-parses the TOML with string escaping, backs up the current profile to `<profile>.<timestamp>.bak`, writes the new profile, and reloads configuration. Invalid payloads return `400`; write failures return `500`.
-- If the active profile cannot be parsed on load, the server logs the error and, when no configuration has been loaded yet, backs up the unreadable file to `<profile>.<timestamp>.bak`, recreates a default profile, and retries loading.
+- `GET /api/config` returns the active profile; `GET /api/language` lists the supported languages; `GET /api/locale` returns UI translation strings (using `?language=<code>` when a valid language code is supplied) plus the unprefixed panel logger keys `100`–`106`; `POST /api/save` validates the payload shape and ranges, formats and re-parses the TOML with string escaping, backs up the current profile to `<profile>.<timestamp>.bak`, writes the new profile, and reloads configuration. Invalid payloads return `400`; write failures return `500`.
+- If the active profile cannot be parsed on load, the core logs the error and, when no configuration has been loaded yet, backs up the unreadable file to `<profile>.<timestamp>.bak`, recreates a default profile, and retries loading.

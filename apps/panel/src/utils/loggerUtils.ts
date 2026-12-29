@@ -15,7 +15,7 @@ function formatStartupTimestamp(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
 }
 
-const LOG_FILE_NAME: string = `mcbbsmis.client-${formatStartupTimestamp(new Date())}.log`;
+const LOG_FILE_NAME: string = `mcbbsmis.panel-${formatStartupTimestamp(new Date())}.log`;
 const REDACT_PATHS: string[] = [
   'password',
   'token',
@@ -114,7 +114,7 @@ const CONSOLE_DESTINATION: DestinationStream = {
 };
 
 const LOGGER_OPTIONS: LoggerOptions = {
-  name: 'mcbbsmis-client',
+  name: 'mcbbsmis-panel',
   level: LOG_LEVEL,
   redact: {
     paths: REDACT_PATHS,
