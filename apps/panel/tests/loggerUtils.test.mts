@@ -18,7 +18,8 @@ const pinoMocks = vi.hoisted(
     };
     pinoFn.destination = vi.fn((options: unknown) => ({
       kind: 'destination',
-      options
+      options,
+      write: vi.fn()
     }));
     pinoFn.multistream = vi.fn((streams: unknown) => ({
       kind: 'multistream',
@@ -153,7 +154,7 @@ describe('LoggerUtils', (): void => {
       },
       {
         level: 'trace',
-        stream: { kind: 'destination', options: expect.any(Object) }
+        stream: expect.objectContaining({ write: expect.any(Function) })
       }
     ]);
     expect(pinoMocks.pinoFn).toHaveBeenCalledWith(
@@ -311,5 +312,58 @@ describe('LoggerUtils', (): void => {
     stdoutWriteMock.mockClear();
     consoleStream?.write('{"level":20,"msg":"no time"}');
     expect(stdoutWriteMock.mock.calls[0]?.[0]).toBe('[] DEBUG no time\n');
+  });
+
+  it('should format file output through the file destination stream', async (): Promise<void> => {
+    vi.stubEnv('VITEST', '');
+    const fakeFs: {
+      existsSync: ReturnType<typeof vi.fn>;
+      mkdirSync: ReturnType<typeof vi.fn>;
+    } = {
+      existsSync: vi.fn((): boolean => true),
+      mkdirSync: vi.fn()
+    };
+    setGetBuiltinModule(
+      vi.fn((id: string): unknown => {
+        if (id === 'node:fs') {
+          return fakeFs;
+        }
+        if (id === 'node:os') {
+          return { homedir: (): string => '/home/tester' };
+        }
+        return path;
+      })
+    );
+
+    await import('../src/utils/loggerUtils');
+
+    const multistreamArgs: unknown =
+      pinoMocks.pinoFn.multistream.mock.calls[0]?.[0];
+    const streams: Array<{ stream: { write: (line: string) => void } }> =
+      multistreamArgs as Array<{ stream: { write: (line: string) => void } }>;
+    const fileStream = streams[1]?.stream;
+    expect(fileStream).toBeDefined();
+    const destinationStream: { write: ReturnType<typeof vi.fn> } = pinoMocks
+      .pinoFn.destination.mock.results[0]?.value as {
+      write: ReturnType<typeof vi.fn>;
+    };
+
+    fileStream?.write(
+      '{"level":30,"time":1700000000000,"name":"mcbbsmis-panel","msg":"hello"}\n'
+    );
+    expect(destinationStream.write).toHaveBeenCalledTimes(1);
+    const writtenLine: string = destinationStream.write.mock.calls[0]?.[0];
+    expect(writtenLine).toMatch(
+      /^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] INFO \[mcbbsmis-panel\] hello\n$/
+    );
+    expect(writtenLine).not.toContain('\u001b');
+    expect(writtenLine).not.toContain('{"level"');
+
+    destinationStream.write.mockClear();
+    fileStream?.write('\n');
+    expect(destinationStream.write).not.toHaveBeenCalled();
+
+    fileStream?.write('not-json-line\n');
+    expect(destinationStream.write).toHaveBeenCalledWith('not-json-line\n');
   });
 });

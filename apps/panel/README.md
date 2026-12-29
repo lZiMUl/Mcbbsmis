@@ -41,7 +41,7 @@ The panel has no local language folder and does not depend on a client-side i18n
 
 ## Logging
 
-When running in the Node.js runtime, the panel writes structured logs to the console and to `~/.local/state/mcbbsmis/logs/` by default, creating one `mcbbsmis.panel-<timestamp>.log` file per process start. In the browser the logger only writes to the console. Panel LOGGER messages are localized through `I18nUtils.translate` using keys `100`–`106` from `/api/locale`.
+When running in the Node.js runtime, the panel writes logs to the console and to `~/.local/state/mcbbsmis/logs/` by default, creating one `mcbbsmis.panel-<timestamp>.log` file per process start, using the same readable text format as the console. In the browser the logger only writes to the console. Panel LOGGER messages are localized through `I18nUtils.translate` using keys `100`–`106` from `/api/locale`.
 
 - `LOG_DIR`: override the panel log directory (resolved from the current working directory when relative).
 - `LOG_LEVEL`: override the panel log level (default `info`).

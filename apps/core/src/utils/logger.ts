@@ -102,26 +102,40 @@ function createLogger(): Logger {
     });
   }
 
-  const formatConsoleLine: (line: string) => string = prettyFactory({
-    colorize: true,
+  const prettyOptions: {
+    ignore: string;
+    translateTime: string;
+  } = {
     ignore: 'pid,hostname',
     translateTime: 'SYS:mm/dd/yyyy HH:MM:ss'
+  };
+  const formatConsoleLine: (line: string) => string = prettyFactory({
+    ...prettyOptions,
+    colorize: true
   });
+  const formatFileLine: (line: string) => string = prettyFactory({
+    ...prettyOptions,
+    colorize: false
+  });
+
+  function formatPrettyLine(
+    formatter: (line: string) => string,
+    line: string
+  ): string {
+    let formatted: string;
+    try {
+      formatted = formatter(line);
+    } catch {
+      formatted = line;
+    }
+    return formatted.endsWith('\n') ? formatted : `${formatted}\n`;
+  }
 
   // Write console logs synchronously so output emitted before an interactive
   // prompt is fully rendered before the prompt appears.
   const consoleDestination: DestinationStream = {
     write(line: string): void {
-      let formatted: string;
-      try {
-        formatted = formatConsoleLine(line);
-      } catch {
-        formatted = line;
-      }
-      writeSync(
-        process.stdout.fd,
-        formatted.endsWith('\n') ? formatted : `${formatted}\n`
-      );
+      writeSync(process.stdout.fd, formatPrettyLine(formatConsoleLine, line));
     }
   };
 
@@ -140,11 +154,18 @@ function createLogger(): Logger {
     }
   ).on('error', handleFileLoggerError);
 
+  // Format file lines like the uncolored console output instead of raw JSON.
+  const formattedFileDestination: DestinationStream = {
+    write(line: string): void {
+      fileDestination.stream.write(formatPrettyLine(formatFileLine, line));
+    }
+  };
+
   const logger: Logger = pino(
     LOGGER_OPTIONS,
     pino.multistream([
       { level: 'trace', stream: consoleDestination },
-      { level: 'trace', stream: fileDestination.stream }
+      { level: 'trace', stream: formattedFileDestination }
     ])
   );
 

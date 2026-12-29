@@ -101,14 +101,22 @@ function formatConsoleLine(line: string): string {
   return `[${timeLabel}] ${levelLabel} ${nameLabel}${message}${extraText}${stackText}`;
 }
 
+function formatConsoleLines(line: string): string[] {
+  const parts: string[] = line.split('\n');
+  const formattedLines: string[] = [];
+  for (const part of parts) {
+    if (part.trim().length === 0) {
+      continue;
+    }
+    formattedLines.push(`${formatConsoleLine(part)}\n`);
+  }
+  return formattedLines;
+}
+
 const CONSOLE_DESTINATION: DestinationStream = {
   write(line: string): void {
-    const parts: string[] = line.split('\n');
-    for (const part of parts) {
-      if (part.trim().length === 0) {
-        continue;
-      }
-      process.stdout.write(`${formatConsoleLine(part)}\n`);
+    for (const formattedLine of formatConsoleLines(line)) {
+      process.stdout.write(formattedLine);
     }
   }
 };
@@ -173,12 +181,20 @@ function createLogger(): Logger {
     sync: true,
     mkdir: true
   });
+  // Format file lines like the uncolored console output instead of raw JSON.
+  const formattedFileDestination: DestinationStream = {
+    write(line: string): void {
+      for (const formattedLine of formatConsoleLines(line)) {
+        fileDestination.write(formattedLine);
+      }
+    }
+  };
 
   return pino(
     LOGGER_OPTIONS,
     pino.multistream([
       { level: 'trace', stream: CONSOLE_DESTINATION },
-      { level: 'trace', stream: fileDestination }
+      { level: 'trace', stream: formattedFileDestination }
     ])
   );
 }
