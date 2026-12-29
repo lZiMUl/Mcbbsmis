@@ -220,7 +220,7 @@ class MinecraftService {
     const body: unknown = parsed.body;
     if (!isEventResultBody(body)) {
       if (!isIgnorableEventBody(body)) {
-        LOGGER.warn({ body }, Config.LANGUAGE.translate('124'));
+        LOGGER.warn(Config.LANGUAGE.translate('124'));
       }
       return;
     }

@@ -416,7 +416,6 @@ describe('MinecraftService', (): void => {
       }).not.toThrow();
       expect(mocks.warn).toHaveBeenCalledTimes(1);
       expect(mocks.warn).toHaveBeenCalledWith(
-        expect.any(Object),
         'Ignoring Minecraft event with invalid body'
       );
     }

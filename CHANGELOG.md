@@ -10,6 +10,7 @@ fix(deploy): workspace panel/core layout, plugin APIs and production CLI launche
 - Production CLI: remove `concurrently` from `templates/productions/cli`, run `start` directly on the core workspace, and replace the `config` script with `bin/configPanelLauncher.mjs` (panel via `next start` with suppressed stdout, core config prompt with inherited TTY stdio), fixing the misaligned ASCII logo animation and the `@inquirer/prompts` prompts that could not be selected; rename the CLI entry to `bin/coreLauncher.mjs`
 - Console log timestamps use `[mm/dd/yyyy HH:MM:ss]` (for example `[12/29/2026 11:18:36]`) instead of pino-pretty's `SYS:standard` format
 - Core and panel log files now contain the same readable text format as the console (core `[mm/dd/yyyy HH:MM:ss] LEVEL: message`, panel `[yyyy-mm-dd HH:MM:ss] LEVEL [mcbbsmis-panel] message`) instead of raw JSON lines, without ANSI colors
+- Minecraft invalid event body warnings now log only the interception message (`#124`) instead of dumping the raw event body
 - Bump production CLI template version to `1.6.3` (plugin SDK stays `1.0.5`)
 
 ## [1.6.2] - 2026-12-27
