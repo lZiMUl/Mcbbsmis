@@ -1,0 +1,123 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Mcbbsmis Core</title><meta name="description" content="Documentation for Mcbbsmis Core"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script><script async src="assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="index.html" class="title">Mcbbsmis Core</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<h1>Mcbbsmis Core</h1></div>
+<div class="tsd-panel tsd-typography"><h1 id="mcbbsmis-core" class="tsd-anchor-link">Mcbbsmis Core<a href="#mcbbsmis-core" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<p><code>apps/core</code> is the Mcbbsmis core workspace. It synchronizes messages between Minecraft and BiliBili live rooms, serves the configuration panel API, handles Minecraft chat commands, and runs the plugin runtime.</p>
+<h2 id="project-structure" class="tsd-anchor-link">Project Structure<a href="#project-structure" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li><code>src/index.ts</code> and <code>src/app.ts</code>: entry points; register process shutdown handlers, parse CLI options, and start either the WebSocket service or the configuration panel web service.</li>
+<li><code>src/service/</code>: core services for Minecraft, BiliBili, WebSocket, configuration panel, plugin loading, blacklists, and graceful shutdown (<code>shutdownService.ts</code>).</li>
+<li><code>src/service/minecraft/</code>: Minecraft chat command parsing and handlers (<code>help</code>, <code>send</code>, <code>config</code>, <code>keyword</code>, <code>plugin</code>).</li>
+<li><code>src/service/plugin/</code>: plugin discovery, manifest parsing, module loading (module caches are cleared on reload), state persistence, command parsing/building, configs, hook timeout helper (<code>pluginHookTimeout.ts</code>), and the plugin configuration API.</li>
+<li><code>src/service/websocket/</code>: WebSocket server helpers, live event handlers with payload validation, BiliBili connection retry/timeout logic (<code>bilibiliConnection.ts</code>), and Minecraft connection handling.</li>
+<li><code>src/service/bilibili/</code>: BiliBili socket event bindings with payload validation and gift debouncing.</li>
+<li><code>src/service/web/</code>: Koa web service factory and middleware (Origin/Referer and CSRF checks).</li>
+<li><code>src/router/api/</code>: HTTP API routes used by the configuration panel (<code>config</code>, <code>language</code>, <code>locale</code>, <code>save</code>).</li>
+<li><code>src/tools/</code>, <code>src/utils/</code>: shared helpers for tools, logging (Pino with an asynchronous rotating file destination), localization, configuration, authentication, and initialization.</li>
+<li><code>src/interfaces/</code>, <code>src/types/</code>, <code>src/enums/</code>: interfaces, types, and enums.</li>
+<li><code>lang/</code>: core localization files (<code>de_DE</code>, <code>en_US</code>, <code>fr_FR</code>, <code>ja_JP</code>, <code>ru_RU</code>, <code>zh_CN</code>, <code>zh_TW</code>). JSON keys keep the <code>#</code> prefix (<code>#-1</code>, <code>#0</code>–<code>#80</code> with gaps, <code>#100</code>–<code>#169</code>, <code>#30000</code>–<code>#30024</code>); call sites pass unprefixed keys such as <code>Config.LANGUAGE.translate('30000')</code> or <code>Config.LANGUAGE.translateIn(language, '126')</code>, and <code>src/utils/language.ts</code> adds the <code>#</code> prefix centrally in <code>resolveLookupKey</code>.</li>
+<li><code>proto/</code>: BiliBili interaction event protobuf definitions.</li>
+<li><code>tests/</code>: Vitest tests.</li>
+</ul>
+<h2 id="runtime-data" class="tsd-anchor-link">Runtime Data<a href="#runtime-data" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Runtime data lives under the user home directory:</p>
+<ul>
+<li><code>~/.config/mcbbsmis/</code>: profile configuration (<code>profiles.json</code>, <code>profiles/</code>), cookies, <code>plugins.json</code>, <code>blacklist.json</code>, <code>keywords.json</code> and <code>aliases.json</code>.</li>
+<li><code>~/.local/share/mcbbsmis/plugins/</code>: runtime plugin directory; see <a href="media/README.md"><code>apps/plugin-sdk/example/README.md</code></a> for the plugin authoring reference.</li>
+<li><code>~/.local/state/mcbbsmis/logs/</code>: core log files (<code>LOG_DIR</code> overrides this location). The active file is <code>mcbbsmis.core-active.log</code>; rotated archives are named <code>mcbbsmis.core-&lt;timestamp&gt;.log</code> (default 10 MiB per file, up to 5 archives).</li>
+</ul>
+<h2 id="scripts" class="tsd-anchor-link">Scripts<a href="#scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Run these from the repository root:</p>
+<ul>
+<li><code>npm run init --workspace apps/core</code>: initialize and start the core (<code>node .</code>).</li>
+<li><code>npm run start --workspace apps/core</code>: start the core (<code>node .</code>).</li>
+<li><code>npm run config --workspace apps/core</code>: start in configuration panel mode (<code>node . --configure-panel</code>).</li>
+<li><code>npm run dev --workspace apps/core</code>: alias for <code>config</code>.</li>
+<li><code>npm run build --workspace apps/core</code>: compile TypeScript to <code>build/</code>.</li>
+<li><code>npm run test --workspace apps/core</code>: run Vitest tests.</li>
+<li><code>npm run typecheck --workspace apps/core</code>: run the TypeScript type checker.</li>
+<li><code>npm run lint --workspace apps/core</code>: run ESLint.</li>
+<li><code>npm run lint-fix --workspace apps/core</code>: run ESLint with automatic fixes.</li>
+<li><code>npm run typedoc --workspace apps/core</code>: generate TypeDoc documentation.</li>
+<li><code>npm run install:china --workspace apps/core</code> / <code>npm run update:china --workspace apps/core</code>: install or update dependencies through the npmmirror registry.</li>
+</ul>
+<h2 id="environment-variables" class="tsd-anchor-link">Environment Variables<a href="#environment-variables" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li><code>MCBBSMIS_PANEL_URL</code>: override the configuration panel URL opened automatically in <code>--configure-panel</code> mode. By default the auto-open URL follows the configured host (<code>MCBBSMIS_WEB_HOST</code> or the profile <code>global.host</code>): <code>0.0.0.0</code>, <code>::</code>, <code>127.0.0.1</code>, <code>::1</code>, <code>localhost</code> and empty values open <code>http://127.0.0.1:3000</code>, while any other IP opens <code>http://&lt;that-ip&gt;:3000</code>.</li>
+<li><code>MCBBSMIS_WEB_HOST</code>: override the configuration panel API bind host. Only loopback hosts (<code>127.0.0.1</code>, <code>::1</code>, <code>localhost</code>) are accepted; a non-loopback value logs a warning and falls back to <code>127.0.0.1</code>.</li>
+<li><code>LOG_DIR</code>: override the core log directory (default <code>~/.local/state/mcbbsmis/logs</code>).</li>
+<li><code>LOG_LEVEL</code>: override the core log level (default <code>info</code>).</li>
+<li><code>LOG_MAX_SIZE_BYTES</code>: override the log rotation size threshold in bytes (default <code>10485760</code>, 10 MiB).</li>
+<li><code>LOG_MAX_FILES</code>: override the number of rotated log archives to keep (default <code>5</code>).</li>
+</ul>
+<h2 id="logging" class="tsd-anchor-link">Logging<a href="#logging" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The core logs through Pino to the console (pretty-printed) and to an asynchronous rotating file destination. When the active log reaches <code>LOG_MAX_SIZE_BYTES</code>, it is archived and up to <code>LOG_MAX_FILES</code> archives are retained. The logger redacts common credential fields (<code>password</code>, <code>token</code>, <code>cookie</code>, <code>authorization</code> and their nested variants), flushes on exit, and localizes its messages through the language keys <code>#100</code>–<code>#169</code> with <code>%s</code> placeholders expanded by <code>src/utils/formatMessage.ts</code>.</p>
+<h2 id="connection-reliability" class="tsd-anchor-link">Connection Reliability<a href="#connection-reliability" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Inbound BiliBili socket payloads and Minecraft event results are validated before use; malformed payloads are logged and dropped, handler exceptions are caught, and socket errors are logged without crashing the service.</li>
+<li>BiliBili WebSocket connection attempts time out after 10 seconds (<code>BILIBILI_CONNECT_TIMEOUT_MS</code>). Failed attempts are retried with exponential backoff from 1 second to 30 seconds (<code>BILIBILI_RETRY_INITIAL_DELAY_MS</code>, <code>BILIBILI_RETRY_MAX_DELAY_MS</code>).</li>
+<li>BiliBili QR login polling schedules the next poll only after the current request settles, uses a 10-second request timeout and a 2-second poll interval, and stops after 5 consecutive poll failures.</li>
+</ul>
+<h2 id="graceful-shutdown" class="tsd-anchor-link">Graceful Shutdown<a href="#graceful-shutdown" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>src/service/shutdownService.ts</code> provides an idempotent shutdown coordinator. Repeated shutdown requests return the same promise; registered steps run in order within a 10-second overall timeout, then the logger is flushed (bounded to 1 second), closed, and the process exits with the requested code. <code>src/index.ts</code> wires shutdown to <code>SIGINT</code> and <code>SIGTERM</code>; uncaught exceptions are logged and trigger shutdown with exit code 1, unhandled rejections are logged, and <code>beforeExit</code> flushes the logger. Registered steps stop the WebSocket server/BiliBili connection, unload plugins, stop the login watcher, and close the configuration panel HTTP server.</p>
+<h2 id="chat-commands" class="tsd-anchor-link">Chat Commands<a href="#chat-commands" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li><code>$help</code>: show available commands. Built-in lines use the unified <code>$command &lt;usage&gt; - description</code> format (<code>$help - ...</code>, <code>$send &lt;message&gt; - ...</code>, <code>$config ... - Config command</code>, <code>$keyword ... - Keyword command</code>, <code>$plugin ... - Plugin command</code>), and the aliases line lists <code>$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin</code> with localized labels.</li>
+<li><code>$send &lt;message&gt;</code>: send a danmaku to the live room.</li>
+<li><code>$config &lt;danmaku|user|alias&gt; &lt;add|remove|list&gt; [value]</code>: manage the danmaku blacklist, user blacklist, and command aliases.</li>
+<li><code>$keyword &lt;add|remove|list&gt; [value]</code>: manage keyword-triggered events (keyword matches dispatch events to plugins).</li>
+<li><code>$plugin &lt;reload|list|disabled &lt;name&gt;|enabled &lt;name&gt;&gt;</code>: manage plugins.</li>
+<li>Built-in aliases: <code>$h</code> = <code>$help</code>, <code>$s</code> = <code>$send</code>, <code>$c</code> = <code>$config</code>, <code>$k</code> = <code>$keyword</code>, <code>$p</code> = <code>$plugin</code>. Custom aliases are managed with <code>$config alias &lt;add|remove|list&gt;</code> (up to 5); for example, <code>$config alias add send oo</code> allows <code>$oo hello</code>.</li>
+<li>Custom plugin commands appear after the built-in lines, rendered non-bold as <code>$name - (plugin@version) [description]</code>.</li>
+</ul>
+<h2 id="plugins-and-configuration-panel" class="tsd-anchor-link">Plugins and Configuration Panel<a href="#plugins-and-configuration-panel" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Plugins live under the user plugin directory <code>~/.local/share/mcbbsmis/plugins</code>. The plugin SDK is published by the workspace package <code>@lzimul/mcbbsmis-plugin-sdk</code> (<code>apps/plugin-sdk</code>), which exports the <code>Plugin</code> runtime base class, the <code>IPlugin</code> interface, the <code>Command</code> and <code>CommandGroup</code> classes, and the plugin contracts. Each plugin has a <code>manifest.json</code> with required <code>name</code>, <code>description</code>, and <code>version</code> (non-empty number array); the entry defaults to <code>index.ts</code> and can be overridden with <code>entry</code>. Plugins are written in TypeScript; native type stripping loads them directly, and plugins that use non-erasable syntax such as <code>enum</code> are transformed with <code>jiti</code>. The loader accepts a default export or a named <code>Plugin</code> export of a class extending the SDK <code>Plugin</code> base class (or implementing <code>IPlugin</code> directly).</p>
+<p>Plugins use <code>onLoad</code>, <code>onEnable</code>, <code>onDisable</code> and <code>onUnload</code> hooks; the plugin context provides <code>context.tools</code>, <code>context.intercept</code>, <code>context.danmaku</code>, <code>context.chat</code>, <code>context.configs</code>, and <code>context.command</code>, the scoped command registry used by <code>Command.register</code> and <code>Command.unregister</code>. Incoming danmaku delivered to <code>context.danmaku.on</code> has already passed the configured danmaku and user blacklists. Plugin commands are declared with <code>new Command('name').description(...).version([...]).option(...).execute(...)</code>; subcommands are declared only inside <code>commandGroup(name, description, (group) =&gt; { ... })</code> callbacks, where <code>group</code> exposes <code>subCommand(name, description, handler?)</code>, <code>description(...)</code>, <code>execute(...)</code> and nested <code>commandGroup(...)</code> — and registered with <code>cmd.register(context)</code> (removed with <code>cmd.unregister(context)</code>). Reserved command names — <code>help</code>, <code>send</code>, <code>config</code>, <code>keyword</code>, <code>plugin</code> and aliases <code>h</code>, <code>s</code>, <code>c</code>, <code>k</code>, <code>p</code> — are rejected at registration with a specific error; the loader records that plugin with <code>ERROR</code> status and logs the reason without terminating the process, and other plugins still load. Plugin lifecycle operations (<code>reload</code>, <code>enable</code>, <code>disable</code>, <code>unloadAllPlugins</code>) are serialized through a FIFO queue, lifecycle hooks time out after 10 seconds (<code>PLUGIN_HOOK_TIMEOUT_MS</code>), and reloading clears CommonJS/ESM module caches for the plugin directory so edited plugin code is loaded fresh. Loaded plugins are logged at startup and after <code>$plugin reload</code>. See <a href="media/README.md"><code>apps/plugin-sdk/example/README.md</code></a> for details.</p>
+<h2 id="configuration-panel-api-and-security" class="tsd-anchor-link">Configuration Panel API and Security<a href="#configuration-panel-api-and-security" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Configuration panel mode (<code>--configure-panel</code>) serves the HTTP API at the configured host and <code>port + 1</code> (the default profile port is <code>5700</code>, so the API listens on <code>5701</code>). The Next.js panel proxies <code>/api/*</code> to <code>http://127.0.0.1:5701</code> by default and forwards the original panel host in <code>x-forwarded-host</code>. The panel auto-open URL follows the configured host (<code>MCBBSMIS_WEB_HOST</code> or the profile <code>global.host</code>): <code>0.0.0.0</code>, <code>::</code>, <code>127.0.0.1</code>, <code>::1</code>, <code>localhost</code> and empty values open <code>http://127.0.0.1:3000</code>, while any other IP opens <code>http://&lt;that-ip&gt;:3000</code>; <code>MCBBSMIS_PANEL_URL</code> overrides it. The core name and version are read from the <code>package.json</code> three levels above the compiled core directory (the deployment root <code>productions/cli/package.json</code>, or the repository root <code>package.json</code> in the workspace).</p>
+<ul>
+<li>The API binds to loopback only: <code>MCBBSMIS_WEB_HOST</code> or the profile <code>global.host</code> selects the bind address, but any non-loopback value logs a warning and falls back to <code>127.0.0.1</code>.</li>
+<li>Middleware checks that the <code>Host</code> header is loopback and, when present, that <code>Origin</code> (or <code>Referer</code>) is same-origin over HTTP(S) with the server host or with the host forwarded in <code>x-forwarded-host</code> (the panel's original host, first entry when comma-separated), so same-origin panel requests opened via a LAN IP are accepted; requests that fail return <code>403</code>. Non-<code>GET</code>/<code>HEAD</code>/<code>OPTIONS</code> requests must be <code>POST</code> (otherwise <code>405</code>), and a <code>Sec-Fetch-Site</code> header other than <code>same-origin</code> or <code>none</code> returns <code>403</code>.</li>
+<li><code>GET /api/config</code> returns the active profile; <code>GET /api/language</code> lists the supported languages; <code>GET /api/locale</code> returns UI translation strings (using <code>?language=&lt;code&gt;</code> when a valid language code is supplied) plus the unprefixed panel logger keys <code>100</code>–<code>106</code>; <code>POST /api/save</code> validates the payload shape and ranges, formats and re-parses the TOML with string escaping, backs up the current profile to <code>&lt;profile&gt;.&lt;timestamp&gt;.bak</code>, writes the new profile, and reloads configuration. Invalid payloads return <code>400</code>; write failures return <code>500</code>.</li>
+<li>If the active profile cannot be parsed on load, the core logs the error and, when no configuration has been loaded yet, backs up the unreadable file to <code>&lt;profile&gt;.&lt;timestamp&gt;.bak</code>, recreates a default profile, and retries loading.</li>
+</ul>
+</div></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#mcbbsmis-core"><span>Mcbbsmis <wbr/>Core</span></a>
+<ul>
+<li><a href="#project-structure"><span>Project <wbr/>Structure</span></a></li>
+<li><a href="#runtime-data"><span>Runtime <wbr/>Data</span></a></li>
+<li><a href="#scripts"><span>Scripts</span></a></li>
+<li><a href="#environment-variables"><span>Environment <wbr/>Variables</span></a></li>
+<li><a href="#logging"><span>Logging</span></a></li>
+<li><a href="#connection-reliability"><span>Connection <wbr/>Reliability</span></a></li>
+<li><a href="#graceful-shutdown"><span>Graceful <wbr/>Shutdown</span></a></li>
+<li><a href="#chat-commands"><span>Chat <wbr/>Commands</span></a></li>
+<li><a href="#plugins-and-configuration-panel"><span>Plugins and <wbr/>Configuration <wbr/>Panel</span></a></li>
+<li><a href="#configuration-panel-api-and-security"><span>Configuration <wbr/>Panel <wbr/>API and <wbr/>Security</span></a></li></ul></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="modules.html">Mcbbsmis Core</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>
