@@ -151,19 +151,19 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
   const entries: ICopyEntry[] = [
     {
       source: 'apps/core/package.json',
-      destination: 'packages/core/package.json',
+      destination: 'apps/core/package.json',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/panel/package.json',
-      destination: 'packages/panel/package.json',
+      destination: 'apps/panel/package.json',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/panel/next.config.ts',
-      destination: 'packages/panel/next.config.ts',
+      destination: 'apps/panel/next.config.ts',
       optional: false,
       skippedRootEntries: []
     }
@@ -367,31 +367,31 @@ function stageArtifacts(stagingDirectory: string): void {
     },
     {
       source: 'apps/core/build',
-      destination: 'packages/core/build',
+      destination: 'apps/core/build',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/lib',
-      destination: 'packages/core/lib',
+      destination: 'apps/core/lib',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/data',
-      destination: 'packages/core/data',
+      destination: 'apps/core/data',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/lang',
-      destination: 'packages/core/lang',
+      destination: 'apps/core/lang',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/proto',
-      destination: 'packages/core/proto',
+      destination: 'apps/core/proto',
       optional: false,
       skippedRootEntries: []
     },
@@ -403,13 +403,13 @@ function stageArtifacts(stagingDirectory: string): void {
     },
     {
       source: 'apps/panel/.next',
-      destination: 'packages/panel/.next',
+      destination: 'apps/panel/.next',
       optional: false,
       skippedRootEntries: ['cache', 'diagnostics', 'node_modules']
     },
     {
       source: 'apps/panel/public',
-      destination: 'packages/panel/public',
+      destination: 'apps/panel/public',
       optional: true,
       skippedRootEntries: []
     }
