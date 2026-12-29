@@ -36,20 +36,54 @@ function resolveSubcommands(
   positionals: string[]
 ): IPluginCommandSubcommands {
   if (positionals.length === 0) {
-    return { cmd: null, args: [] };
+    return { cmd: null, path: [], args: [] };
   }
-  if (definition.subcommands.length > 0) {
-    const lower: string = positionals[0].toLowerCase();
-    const matched: IPluginCommandSubcommandDefinition | undefined =
-      definition.subcommands.find(
-        (subcommand: IPluginCommandSubcommandDefinition): boolean =>
-          subcommand.name === lower
-      );
-    if (matched) {
-      return { cmd: matched.name, args: positionals.slice(1) };
+  const path: string[] = [];
+  let current: IPluginCommandSubcommandDefinition[] = definition.subcommands;
+  let matched: IPluginCommandSubcommandDefinition | undefined = void 0;
+  let index: number = 0;
+  while (index < positionals.length && current.length > 0) {
+    const lower: string = positionals[index].toLowerCase();
+    const next: IPluginCommandSubcommandDefinition | undefined = current.find(
+      (subcommand: IPluginCommandSubcommandDefinition): boolean =>
+        subcommand.name === lower
+    );
+    if (next === void 0) {
+      break;
     }
+    matched = next;
+    path.push(next.name);
+    current = next.subcommands;
+    index += 1;
   }
-  return { cmd: null, args: positionals };
+  if (matched === void 0) {
+    return { cmd: null, path: [], args: positionals };
+  }
+  return {
+    cmd: matched.name,
+    path,
+    args: positionals.slice(index)
+  };
+}
+
+export function findSubcommandChain(
+  definition: IPluginCommandDefinition,
+  path: string[]
+): IPluginCommandSubcommandDefinition[] {
+  const chain: IPluginCommandSubcommandDefinition[] = [];
+  let current: IPluginCommandSubcommandDefinition[] = definition.subcommands;
+  for (const segment of path) {
+    const next: IPluginCommandSubcommandDefinition | undefined = current.find(
+      (subcommand: IPluginCommandSubcommandDefinition): boolean =>
+        subcommand.name === segment
+    );
+    if (next === void 0) {
+      break;
+    }
+    chain.push(next);
+    current = next.subcommands;
+  }
+  return chain;
 }
 
 export function parseCommandContent(
@@ -165,9 +199,65 @@ export function parseCommandContent(
   return { options, subcommands, help };
 }
 
+function appendOptionLines(
+  lines: string[],
+  options: IPluginCommandOptionDefinition[]
+): void {
+  for (const option of options) {
+    const description: string =
+      option.description.length > 0 ? ` - ${option.description}` : '';
+    lines.push(
+      `  ${option.flags}${description} (default: ${String(option.defaultValue)})`
+    );
+  }
+}
+
+function appendSubcommandLines(
+  lines: string[],
+  subcommands: IPluginCommandSubcommandDefinition[],
+  depth: number
+): void {
+  const indent: string = '  '.repeat(depth);
+  for (const subcommand of subcommands) {
+    const description: string =
+      subcommand.description.length > 0 ? ` - ${subcommand.description}` : '';
+    lines.push(`${indent}${subcommand.name}${description}`);
+    if (subcommand.subcommands.length > 0) {
+      appendSubcommandLines(lines, subcommand.subcommands, depth + 1);
+    }
+  }
+}
+
 export function formatCommandHelp(
-  definition: IPluginCommandDefinition
+  definition: IPluginCommandDefinition,
+  path?: string[]
 ): string[] {
+  if (path !== void 0 && path.length > 0) {
+    const chain: IPluginCommandSubcommandDefinition[] = findSubcommandChain(
+      definition,
+      path
+    );
+    if (chain.length === path.length) {
+      const node: IPluginCommandSubcommandDefinition = chain[chain.length - 1];
+      const header: string =
+        `${definition.name} ${path.join(' ')}` +
+        (node.description.length > 0 ? ` - ${node.description}` : '');
+      const lines: string[] = [
+        header,
+        node.subcommands.length > 0
+          ? `Usage: $${definition.name} ${path.join(' ')} [options] [subcommand]`
+          : `Usage: $${definition.name} ${path.join(' ')} [args]`,
+        'Options:',
+        '  -h, --help - Show help'
+      ];
+      appendOptionLines(lines, definition.options);
+      if (node.subcommands.length > 0) {
+        lines.push('Subcommands:');
+        appendSubcommandLines(lines, node.subcommands, 1);
+      }
+      return lines;
+    }
+  }
   const header: string =
     `${definition.name}` +
     (definition.version.length > 0 ? ` v${definition.version.join('.')}` : '') +
@@ -178,20 +268,10 @@ export function formatCommandHelp(
     'Options:',
     '  -h, --help - Show help'
   ];
-  for (const option of definition.options) {
-    const description: string =
-      option.description.length > 0 ? ` - ${option.description}` : '';
-    lines.push(
-      `  ${option.flags}${description} (default: ${String(option.defaultValue)})`
-    );
-  }
+  appendOptionLines(lines, definition.options);
   if (definition.subcommands.length > 0) {
     lines.push('Subcommands:');
-    for (const subcommand of definition.subcommands) {
-      const description: string =
-        subcommand.description.length > 0 ? ` - ${subcommand.description}` : '';
-      lines.push(`  ${subcommand.name}${description}`);
-    }
+    appendSubcommandLines(lines, definition.subcommands, 1);
   }
   return lines;
 }

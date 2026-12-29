@@ -4,9 +4,15 @@ import type { IPluginCommandOptionDefinition } from '../../interfaces/IPluginCom
 import type { IPluginCommandOptions } from '../../interfaces/IPluginCommandOptions';
 import type { IPluginCommandSubcommandDefinition } from '../../interfaces/IPluginCommandSubcommandDefinition';
 import type { IPluginCommandSubcommands } from '../../interfaces/IPluginCommandSubcommands';
+import type { TPluginCommandGroupCallback } from '../../types/TPluginCommandGroupCallback';
 import type { TPluginCommandHandler } from '../../types/TPluginCommandHandler';
 import type { TPluginCommandOptionValue } from '../../types/TPluginCommandOptionValue';
 import { parseCommandContent } from './pluginCommandParser';
+import {
+  addSubcommandDefinition,
+  assertCommandGroupCallback,
+  PluginCommandGroup
+} from './pluginCommandGroup';
 
 const LONG_FLAG_PATTERN: RegExp = /^--[a-z0-9][a-z0-9-]*$/i;
 const SHORT_FLAG_PATTERN: RegExp = /^-[a-z0-9]$/i;
@@ -117,25 +123,18 @@ export class PluginCommandBuilder implements IPluginCommand {
     return this;
   }
 
-  public subcommand(name: string, description: string): IPluginCommand {
-    const normalizedName: string = name.trim().toLowerCase();
-    if (normalizedName.length === 0 || /\s/.test(normalizedName)) {
-      throw new Error(`Invalid command subcommand name: "${name}".`);
-    }
-    const duplicate: boolean = this.definition.subcommands.some(
-      (existing: IPluginCommandSubcommandDefinition): boolean =>
-        existing.name === normalizedName
-    );
-    if (duplicate) {
-      throw new Error(
-        `Command subcommand "${normalizedName}" is already defined.`
-      );
-    }
-    this.definition.subcommands.push({
-      name: normalizedName,
+  public commandGroup(
+    name: string,
+    description: string,
+    callback: TPluginCommandGroupCallback
+  ): void {
+    assertCommandGroupCallback(callback);
+    const child: IPluginCommandSubcommandDefinition = addSubcommandDefinition(
+      this.definition,
+      name,
       description
-    });
-    return this;
+    );
+    callback(new PluginCommandGroup(child));
   }
 
   public execute(handler: TPluginCommandHandler): IPluginCommand {

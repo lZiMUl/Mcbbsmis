@@ -251,14 +251,13 @@ describe('handleChatCommand', (): void => {
   it('dispatches registered plugin commands and keeps unknown commands invalid', async (): Promise<void> => {
     const commandService: PluginCommandService = new PluginCommandService();
     const received: IPluginCommandInvocation[] = [];
-    commandService
-      .register('demo', 'hello')
-      .option('-v, --version', 'Show version', false)
-      .subcommand('world', 'World')
-      .execute((invocation: IPluginCommandInvocation): void => {
-        received.push(invocation);
-        invocation.sendMessage('plugin reply');
-      });
+    const command = commandService.register('demo', 'hello');
+    command.option('-v, --version', 'Show version', false);
+    command.commandGroup('world', 'World', () => {});
+    command.execute((invocation: IPluginCommandInvocation): void => {
+      received.push(invocation);
+      invocation.sendMessage('plugin reply');
+    });
 
     handleChatCommand(
       { identifier: '!', command: 'hello', content: 'world -v' },
@@ -271,7 +270,11 @@ describe('handleChatCommand', (): void => {
     expect(received).toHaveLength(1);
     expect(received[0]?.name).toBe('hello');
     expect(received[0]?.options).toEqual({ v: true });
-    expect(received[0]?.subcommands).toEqual({ cmd: 'world', args: [] });
+    expect(received[0]?.subcommands).toEqual({
+      cmd: 'world',
+      path: ['world'],
+      args: []
+    });
     expect(context.sendMessage).toHaveBeenCalledWith('plugin reply');
 
     handleChatCommand(

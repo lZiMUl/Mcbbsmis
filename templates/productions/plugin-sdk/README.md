@@ -43,10 +43,15 @@ export default class MyPlugin extends Plugin implements IPlugin {
     cmd
       .description('Hello test command')
       .version([1, 0, 0])
-      .option('-n, --name', 'Name to greet', '')
-      .execute((invocation: IPluginCommandInvocation): void => {
-        invocation.sendMessage('hello');
+      .option('-n, --name', 'Name to greet', '');
+    cmd.commandGroup('world', 'Say hello to the world', group => {
+      group.execute((invocation: IPluginCommandInvocation): void => {
+        invocation.sendMessage('hello world');
       });
+    });
+    cmd.execute((invocation: IPluginCommandInvocation): void => {
+      invocation.sendMessage('hello');
+    });
     cmd.register(context);
     this.command = cmd;
   }
@@ -57,6 +62,8 @@ export default class MyPlugin extends Plugin implements IPlugin {
   }
 }
 ```
+
+Subcommands are declared only inside `commandGroup(name, description, (group) => { ... })` callbacks via `group.subCommand(name, description, handler?)`; the optional third argument binds a dedicated handler for that subcommand, and when it is omitted the handler falls back to the nearest ancestor group handler (`group.execute(handler)`) and then the root `execute` handler, which receives the invocation with `invocation.subcommands` as before. For multi-level subcommands, nest `group.commandGroup(name, description, (nested) => { ... })`, for example `cmd.commandGroup('lang', 'Language settings', (group) => { group.subCommand('set', 'Set language', handler); group.subCommand('list', 'List languages', handler); })`; `invocation.subcommands` exposes `cmd`, `path` and `args`, and `$name <subcommand> -h` shows subcommand help.
 
 Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The thrown error identifies the plugin and reserved name; the loader marks only that plugin as failed without stopping the server.
 

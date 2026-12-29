@@ -6,12 +6,14 @@ import type { IPluginCommandInfo } from '../interfaces/IPluginCommandInfo';
 import type { IPluginCommandInvocation } from '../interfaces/IPluginCommandInvocation';
 import type { IPluginCommandOwnerMetadata } from '../interfaces/IPluginCommandOwnerMetadata';
 import type { IPluginCommandRegistry } from '../interfaces/IPluginCommandRegistry';
+import type { IPluginCommandSubcommandDefinition } from '../interfaces/IPluginCommandSubcommandDefinition';
 import type { IRegisteredCommand } from '../interfaces/IRegisteredCommand';
 import type { TPluginCommandHandler } from '../types/TPluginCommandHandler';
 import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import { PluginCommandBuilder } from './plugin/pluginCommandBuilder';
 import {
+  findSubcommandChain,
   formatCommandHelp,
   parseCommandContent
 } from './plugin/pluginCommandParser';
@@ -184,13 +186,36 @@ class PluginCommandService {
       return false;
     }
     const definition: IPluginCommandDefinition = entry.definition;
-    const handler: TPluginCommandHandler | null = definition.handler;
     const parsed: IParsedCommandContent = parseCommandContent(
       definition,
       content
     );
-    if (parsed.help || handler === null) {
-      const lines: string[] = formatCommandHelp(definition);
+    const matchedChain: IPluginCommandSubcommandDefinition[] =
+      findSubcommandChain(definition, parsed.subcommands.path);
+    let matchedHandler: TPluginCommandHandler | null = null;
+    for (let index: number = matchedChain.length - 1; index >= 0; index -= 1) {
+      if (matchedChain[index].handler !== null) {
+        matchedHandler = matchedChain[index].handler;
+        break;
+      }
+    }
+    const handler: TPluginCommandHandler | null =
+      matchedHandler ?? definition.handler;
+    if (parsed.help) {
+      const lines: string[] = formatCommandHelp(
+        definition,
+        parsed.subcommands.path
+      );
+      for (const line of lines) {
+        sendMessage(line);
+      }
+      return true;
+    }
+    if (handler === null) {
+      const lines: string[] = formatCommandHelp(
+        definition,
+        parsed.subcommands.path
+      );
       for (const line of lines) {
         sendMessage(line);
       }
