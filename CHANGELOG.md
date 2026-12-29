@@ -12,6 +12,7 @@ fix(deploy): workspace panel/core layout, plugin APIs and production CLI launche
 - Core and panel log files now contain the same readable text format as the console (core `[mm/dd/yyyy HH:MM:ss] LEVEL: message`, panel `[yyyy-mm-dd HH:MM:ss] LEVEL [mcbbsmis-panel] message`) instead of raw JSON lines, without ANSI colors
 - Minecraft invalid event body warnings now log only the interception message (`#124`) instead of dumping the raw event body
 - Default configuration host changed from `0.0.0.0` to `127.0.0.1` so a fresh profile listens on loopback only (`0.0.0.0` still binds all interfaces when set explicitly)
+- Configuration panel auto-open URL now follows the configured host: `0.0.0.0` and loopback addresses open `http://127.0.0.1:3000`, any other bound IP opens `http://<ip>:3000`
 - Bump production CLI template version to `1.6.3` and production plugin SDK template version to `1.1.0`
 
 ## [1.6.2] - 2026-12-27

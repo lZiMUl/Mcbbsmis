@@ -27,7 +27,7 @@ The root `npm run config` starts the configuration panel together with the core 
 
 ## API Proxy
 
-The panel sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the core API. The default core API origin is `http://127.0.0.1:5701` (the core's `--configure-panel` web service binds to loopback on the configured profile port + 1, default `5700 + 1`).
+The panel sends requests to `/api/*` on its own origin, and `next.config.ts` rewrites them to the core API. The default core API origin is `http://127.0.0.1:5701` (the core's `--configure-panel` web service binds to loopback on the configured profile port + 1, default `5700 + 1`). The panel auto-open URL follows the configured host: `0.0.0.0` and loopback addresses open `http://127.0.0.1:3000`, any other IP opens `http://<ip>:3000`. The proxy forwards the original panel host in `x-forwarded-host` so the core accepts same-origin requests opened via a LAN IP.
 
 - `MCBBSMIS_API_ORIGIN`: override the core API origin.
 

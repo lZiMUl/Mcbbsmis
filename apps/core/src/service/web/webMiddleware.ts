@@ -20,7 +20,9 @@ function parseHost(host: string | undefined): string | null {
     return trimmed.toLowerCase();
   }
   const colon: number = trimmed.lastIndexOf(':');
-  return colon > 0 ? trimmed.slice(0, colon).toLowerCase() : trimmed.toLowerCase();
+  return colon > 0
+    ? trimmed.slice(0, colon).toLowerCase()
+    : trimmed.toLowerCase();
 }
 
 function isLoopback(host: string): boolean {
@@ -38,12 +40,33 @@ function isSameOriginHost(
   );
 }
 
+function isAllowedOriginHost(
+  candidate: string | null,
+  serverHost: string,
+  forwardedHost: string | null
+): boolean {
+  return (
+    isSameOriginHost(candidate, serverHost) ||
+    (forwardedHost !== null && candidate === forwardedHost)
+  );
+}
+
+function parseForwardedHost(ctx: Koa.Context): string | null {
+  const forwarded: string = ctx.get('x-forwarded-host');
+  if (!forwarded) {
+    return null;
+  }
+  const first: string = forwarded.split(',')[0];
+  return parseHost(first);
+}
+
 function isAllowedOrigin(ctx: Koa.Context): boolean {
   const hostHeader: string | undefined = ctx.get('host');
   const serverHost: string | null = parseHost(hostHeader);
   if (!serverHost || !isLoopback(serverHost)) {
     return false;
   }
+  const forwardedHost: string | null = parseForwardedHost(ctx);
 
   const origin: string = ctx.get('origin');
   if (origin) {
@@ -51,7 +74,7 @@ function isAllowedOrigin(ctx: Koa.Context): boolean {
       const parsed: URL = new URL(origin);
       const originHost: string | null = parseHost(parsed.host);
       if (
-        !isSameOriginHost(originHost, serverHost) ||
+        !isAllowedOriginHost(originHost, serverHost, forwardedHost) ||
         !(parsed.protocol === 'http:' || parsed.protocol === 'https:')
       ) {
         return false;
@@ -66,7 +89,7 @@ function isAllowedOrigin(ctx: Koa.Context): boolean {
         const parsed: URL = new URL(referer);
         const refererHost: string | null = parseHost(parsed.host);
         if (
-          !isSameOriginHost(refererHost, serverHost) ||
+          !isAllowedOriginHost(refererHost, serverHost, forwardedHost) ||
           !(parsed.protocol === 'http:' || parsed.protocol === 'https:')
         ) {
           return false;
@@ -96,31 +119,39 @@ export function registerWebMiddleware(
     await next();
   }
   async function csrfGuard(
-  ctx: Koa.Context,
-  next: () => Promise<void>
-): Promise<void> {
-  if (ctx.method === 'GET' || ctx.method === 'HEAD' || ctx.method === 'OPTIONS') {
+    ctx: Koa.Context,
+    next: () => Promise<void>
+  ): Promise<void> {
+    if (
+      ctx.method === 'GET' ||
+      ctx.method === 'HEAD' ||
+      ctx.method === 'OPTIONS'
+    ) {
+      await next();
+      return;
+    }
+    if (ctx.method !== 'POST') {
+      ctx.status = 405;
+      ctx.type = 'application/json';
+      ctx.body = JSON.stringify({ error: 'Method not allowed.' });
+      return;
+    }
+    const secFetchSite: string = ctx.get('sec-fetch-site');
+    if (
+      secFetchSite &&
+      secFetchSite !== 'same-origin' &&
+      secFetchSite !== 'none'
+    ) {
+      ctx.status = 403;
+      ctx.type = 'application/json';
+      ctx.body = JSON.stringify({ error: 'CSRF check failed.' });
+      return;
+    }
     await next();
-    return;
   }
-  if (ctx.method !== 'POST') {
-    ctx.status = 405;
-    ctx.type = 'application/json';
-    ctx.body = JSON.stringify({ error: 'Method not allowed.' });
-    return;
-  }
-  const secFetchSite: string = ctx.get('sec-fetch-site');
-  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
-    ctx.status = 403;
-    ctx.type = 'application/json';
-    ctx.body = JSON.stringify({ error: 'CSRF check failed.' });
-    return;
-  }
-  await next();
-}
 
-app.use(bodyParser());
-app.use(originGuard);
-app.use(csrfGuard);
-mountRouters(app);
+  app.use(bodyParser());
+  app.use(originGuard);
+  app.use(csrfGuard);
+  mountRouters(app);
 }

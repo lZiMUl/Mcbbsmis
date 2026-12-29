@@ -96,4 +96,4 @@ $plugin <reload | list | disabled <name> | enabled <name>> - 插件命令
 - `~/.local/share/mcbbsmis/plugins/`：运行时插件目录。
 - `~/.local/state/mcbbsmis/logs/`：核心与面板日志文件。核心日志异步写入并按大小轮转（默认每文件 10 MiB，最多保留 5 个归档）；面板每次启动写入一个日志文件。
 
-`LOG_DIR`、`LOG_LEVEL`、`LOG_MAX_SIZE_BYTES`、`LOG_MAX_FILES`、`MCBBSMIS_PANEL_URL`、`MCBBSMIS_WEB_HOST`、`MCBBSMIS_API_ORIGIN` 可覆盖日志、面板 URL、配置面板 API 监听与代理相关设置。配置面板模式下核心 API 仅监听回环地址；非回环主机配置会发出警告并回退到 `127.0.0.1`。详见[核心](apps/core/README.md)与[配置面板](apps/panel/README.md) README。
+`LOG_DIR`、`LOG_LEVEL`、`LOG_MAX_SIZE_BYTES`、`LOG_MAX_FILES`、`MCBBSMIS_PANEL_URL`、`MCBBSMIS_WEB_HOST`、`MCBBSMIS_API_ORIGIN` 可覆盖日志、面板 URL、配置面板 API 监听与代理相关设置。配置面板模式下，面板自动打开 URL 跟随所配置的主机（`0.0.0.0` 与回环地址打开 `http://127.0.0.1:3000`，其他 IP 打开 `http://<ip>:3000`），除非设置了 `MCBBSMIS_PANEL_URL`；核心 API 仅监听回环地址，非回环主机配置会发出警告并回退到 `127.0.0.1`。详见[核心](apps/core/README.md)与[配置面板](apps/panel/README.md) README。

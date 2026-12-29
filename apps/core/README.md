@@ -44,7 +44,7 @@ Run these from the repository root:
 
 ## Environment Variables
 
-- `MCBBSMIS_PANEL_URL`: override the configuration panel URL opened automatically in `--configure-panel` mode (default `http://127.0.0.1:3000`).
+- `MCBBSMIS_PANEL_URL`: override the configuration panel URL opened automatically in `--configure-panel` mode. By default the auto-open URL follows the configured host (`MCBBSMIS_WEB_HOST` or the profile `global.host`): `0.0.0.0`, `::`, `127.0.0.1`, `::1`, `localhost` and empty values open `http://127.0.0.1:3000`, while any other IP opens `http://<that-ip>:3000`.
 - `MCBBSMIS_WEB_HOST`: override the configuration panel API bind host. Only loopback hosts (`127.0.0.1`, `::1`, `localhost`) are accepted; a non-loopback value logs a warning and falls back to `127.0.0.1`.
 - `LOG_DIR`: override the core log directory (default `~/.local/state/mcbbsmis/logs`).
 - `LOG_LEVEL`: override the core log level (default `info`).
@@ -83,9 +83,9 @@ Plugins use `onLoad`, `onEnable`, `onDisable` and `onUnload` hooks; the plugin c
 
 ## Configuration Panel API and Security
 
-Configuration panel mode (`--configure-panel`) serves the HTTP API at the configured host and `port + 1` (the default profile port is `5700`, so the API listens on `5701`). The Next.js panel proxies `/api/*` to `http://127.0.0.1:5701` by default. The core name and version are read from the `package.json` three levels above the compiled core directory (the deployment root `productions/cli/package.json`, or the repository root `package.json` in the workspace).
+Configuration panel mode (`--configure-panel`) serves the HTTP API at the configured host and `port + 1` (the default profile port is `5700`, so the API listens on `5701`). The Next.js panel proxies `/api/*` to `http://127.0.0.1:5701` by default and forwards the original panel host in `x-forwarded-host`. The panel auto-open URL follows the configured host (`MCBBSMIS_WEB_HOST` or the profile `global.host`): `0.0.0.0`, `::`, `127.0.0.1`, `::1`, `localhost` and empty values open `http://127.0.0.1:3000`, while any other IP opens `http://<that-ip>:3000`; `MCBBSMIS_PANEL_URL` overrides it. The core name and version are read from the `package.json` three levels above the compiled core directory (the deployment root `productions/cli/package.json`, or the repository root `package.json` in the workspace).
 
 - The API binds to loopback only: `MCBBSMIS_WEB_HOST` or the profile `global.host` selects the bind address, but any non-loopback value logs a warning and falls back to `127.0.0.1`.
-- Middleware checks that the `Host` header is loopback and, when present, that `Origin` (or `Referer`) is same-origin over HTTP(S); requests that fail return `403`. Non-`GET`/`HEAD`/`OPTIONS` requests must be `POST` (otherwise `405`), and a `Sec-Fetch-Site` header other than `same-origin` or `none` returns `403`.
+- Middleware checks that the `Host` header is loopback and, when present, that `Origin` (or `Referer`) is same-origin over HTTP(S) with the server host or with the host forwarded in `x-forwarded-host` (the panel's original host, first entry when comma-separated), so same-origin panel requests opened via a LAN IP are accepted; requests that fail return `403`. Non-`GET`/`HEAD`/`OPTIONS` requests must be `POST` (otherwise `405`), and a `Sec-Fetch-Site` header other than `same-origin` or `none` returns `403`.
 - `GET /api/config` returns the active profile; `GET /api/language` lists the supported languages; `GET /api/locale` returns UI translation strings (using `?language=<code>` when a valid language code is supplied) plus the unprefixed panel logger keys `100`–`106`; `POST /api/save` validates the payload shape and ranges, formats and re-parses the TOML with string escaping, backs up the current profile to `<profile>.<timestamp>.bak`, writes the new profile, and reloads configuration. Invalid payloads return `400`; write failures return `500`.
 - If the active profile cannot be parsed on load, the core logs the error and, when no configuration has been loaded yet, backs up the unreadable file to `<profile>.<timestamp>.bak`, recreates a default profile, and retries loading.

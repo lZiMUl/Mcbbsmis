@@ -24,7 +24,10 @@ interface IContextLike {
   body?: string;
 }
 
-type TMiddleware = (ctx: IContextLike, next: () => Promise<void>) => Promise<void>;
+type TMiddleware = (
+  ctx: IContextLike,
+  next: () => Promise<void>
+) => Promise<void>;
 
 function createContext(headers: Record<string, string> = {}): IContextLike {
   return {
@@ -39,7 +42,10 @@ describe('registerWebMiddleware', (): void => {
     mocks.mountRouters.mockClear();
   });
 
-  function captureApp(): { use: ReturnType<typeof vi.fn>; middlewares: Array<TMiddleware> } {
+  function captureApp(): {
+    use: ReturnType<typeof vi.fn>;
+    middlewares: Array<TMiddleware>;
+  } {
     const middlewares: Array<TMiddleware> = [];
     const app = {
       use: vi.fn((middleware: unknown): void => {
@@ -77,11 +83,18 @@ describe('registerWebMiddleware', (): void => {
 
     expect(ctx.status).toBe(403);
     expect(ctx.type).toBe('application/json');
-    expect(JSON.parse(ctx.body as string)).toEqual({ error: 'Forbidden origin.' });
+    expect(JSON.parse(ctx.body as string)).toEqual({
+      error: 'Forbidden origin.'
+    });
     expect(next).not.toHaveBeenCalled();
   });
 
-  it.each(['http://evil.example:3000', 'https://127.0.0.1.evil.example', 'null', 'not-a-url'])(
+  it.each([
+    'http://evil.example:3000',
+    'https://127.0.0.1.evil.example',
+    'null',
+    'not-a-url'
+  ])(
     'rejects cross-origin request with Origin %s',
     async (origin: string): Promise<void> => {
       const { middlewares } = captureApp();
@@ -134,7 +147,9 @@ describe('registerWebMiddleware', (): void => {
 
     expect(guarded.status).toBe(403);
     expect(guarded.type).toBe('application/json');
-    expect(JSON.parse(guarded.body as string)).toEqual({ error: 'CSRF check failed.' });
+    expect(JSON.parse(guarded.body as string)).toEqual({
+      error: 'CSRF check failed.'
+    });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -152,5 +167,37 @@ describe('registerWebMiddleware', (): void => {
 
     expect(ctx.status).toBeUndefined();
     expect(next).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows same-origin proxied POST from the panel on a LAN host', async (): Promise<void> => {
+    const { middlewares } = captureApp();
+    const ctx: IContextLike = createContext({
+      host: '127.0.0.1:5701',
+      origin: 'http://192.168.1.10:3000',
+      'x-forwarded-host': '192.168.1.10:3000',
+      method: 'POST'
+    });
+    const next: ReturnType<typeof vi.fn> = vi.fn();
+
+    await middlewares[1](ctx, next);
+
+    expect(ctx.status).toBeUndefined();
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects proxied POST whose Origin does not match x-forwarded-host', async (): Promise<void> => {
+    const { middlewares } = captureApp();
+    const ctx: IContextLike = createContext({
+      host: '127.0.0.1:5701',
+      origin: 'http://evil.example:3000',
+      'x-forwarded-host': '192.168.1.10:3000',
+      method: 'POST'
+    });
+    const next: ReturnType<typeof vi.fn> = vi.fn();
+
+    await middlewares[1](ctx, next);
+
+    expect(ctx.status).toBe(403);
+    expect(next).not.toHaveBeenCalled();
   });
 });

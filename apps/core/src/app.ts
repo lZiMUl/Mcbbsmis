@@ -39,9 +39,29 @@ function isLoopbackHost(host: string): boolean {
   return host === '127.0.0.1' || host === '::1' || host === 'localhost';
 }
 
+function getConfiguredHost(): string | undefined {
+  return process.env.MCBBSMIS_WEB_HOST ?? Config.get('global', 'host');
+}
+
+function formatUrlHost(host: string): string {
+  return host.includes(':') ? `[${host}]` : host;
+}
+
+function resolvePanelHost(host: string | undefined): string {
+  const trimmed: string = (host ?? '').trim();
+  if (
+    !trimmed ||
+    trimmed === '0.0.0.0' ||
+    trimmed === '::' ||
+    isLoopbackHost(trimmed)
+  ) {
+    return '127.0.0.1';
+  }
+  return trimmed;
+}
+
 function resolveWebHost(): string {
-  const configured: string | undefined =
-    process.env.MCBBSMIS_WEB_HOST ?? Config.get('global', 'host');
+  const configured: string | undefined = getConfiguredHost();
   if (!configured) {
     return '127.0.0.1';
   }
@@ -72,6 +92,7 @@ function App(uuid: string): void {
       LOGGER.info(Config.LANGUAGE.translate('15'));
 
       if (options.configurePanel) {
+        const configuredHost: string | undefined = getConfiguredHost();
         const host: string = resolveWebHost();
         const port: number = Config.get('global', 'port') + 1;
         const server: Server = WebService.listen(
@@ -80,9 +101,10 @@ function App(uuid: string): void {
             port
           },
           async (): Promise<void> => {
-            const API_URL: string = `http://${host === '::1' ? '[::1]' : host}:${port}`;
+            const API_URL: string = `http://${formatUrlHost(host)}:${port}`;
             const CLIENT_URL: string =
-              process.env.MCBBSMIS_PANEL_URL ?? 'http://127.0.0.1:3000';
+              process.env.MCBBSMIS_PANEL_URL ??
+              `http://${formatUrlHost(resolvePanelHost(configuredHost))}:3000`;
             try {
               await open(CLIENT_URL);
             } catch (error) {
