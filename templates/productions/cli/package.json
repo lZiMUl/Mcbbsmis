@@ -26,7 +26,7 @@
   "types": "./packages/core/lib/index.d.ts",
   "typings": "./packages/core/lib/index.d.ts",
   "bin": {
-    "mcbbsmis": "./bin/mcbbsmis.mjs"
+    "mcbbsmis": "./bin/coreLauncher.mjs"
   },
   "license": "MIT",
   "workspaces": [
@@ -34,7 +34,7 @@
   ],
   "scripts": {
     "start": "npm run start -w @lzimul/mcbbsmis-core",
-    "config": "node ./bin/config.mjs"
+    "config": "node ./bin/configPanelLauncher.mjs"
   },
   "keywords": [
     "lZiMUl",
