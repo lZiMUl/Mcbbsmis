@@ -12,7 +12,7 @@
     "LOG_DIR",
     "PORT",
     "MCBBSMIS_API_ORIGIN",
-    "MCBBSMIS_CLIENT_URL"
+    "MCBBSMIS_PANEL_URL"
   ],
   "globalPassThroughEnv": [],
   "envMode": "strict",

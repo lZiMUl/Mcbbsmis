@@ -1,3 +1,4 @@
+import type { TPluginCommandGroupCallback } from '../types/TPluginCommandGroupCallback';
 import type { TPluginCommandHandler } from '../types/TPluginCommandHandler';
 import type { TPluginCommandOptionValue } from '../types/TPluginCommandOptionValue';
 import type { IPluginCommandOptions } from './IPluginCommandOptions';
@@ -12,7 +13,11 @@ export interface IPluginCommand {
     description: string,
     defaultValue?: TPluginCommandOptionValue
   ) => IPluginCommand;
-  subcommand: (name: string, description: string) => IPluginCommand;
+  commandGroup: (
+    name: string,
+    description: string,
+    callback: TPluginCommandGroupCallback
+  ) => void;
   execute: (handler: TPluginCommandHandler) => IPluginCommand;
   opts: (content: string | null) => IPluginCommandOptions;
   subcmds: (content: string | null) => IPluginCommandSubcommands;

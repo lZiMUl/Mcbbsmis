@@ -63,12 +63,12 @@ interface IWorkspaceManifest {
   [key: string]: unknown;
 }
 
-interface IClientExternalAlias {
+interface IPanelExternalAlias {
   alias: string;
   packageName: string;
 }
 
-const CLIENT_EXTERNAL_TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
+const PANEL_EXTERNAL_TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   '.js',
   '.mjs',
   '.cjs',
@@ -150,20 +150,20 @@ function stripDevDependencies(manifestPath: string): void {
 function copyWorkspaceManifests(stagingDirectory: string): void {
   const entries: ICopyEntry[] = [
     {
-      source: 'apps/server/package.json',
-      destination: 'apps/server/package.json',
+      source: 'apps/core/package.json',
+      destination: 'packages/core/package.json',
       optional: false,
       skippedRootEntries: []
     },
     {
-      source: 'apps/client/package.json',
-      destination: 'apps/client/package.json',
+      source: 'apps/panel/package.json',
+      destination: 'packages/panel/package.json',
       optional: false,
       skippedRootEntries: []
     },
     {
-      source: 'apps/client/next.config.ts',
-      destination: 'apps/client/next.config.ts',
+      source: 'apps/panel/next.config.ts',
+      destination: 'packages/panel/next.config.ts',
       optional: false,
       skippedRootEntries: []
     }
@@ -174,14 +174,12 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
   }
 
   stripDevDependencies(
-    join(stagingDirectory, 'apps', 'server', 'package.json')
+    join(stagingDirectory, 'packages', 'core', 'package.json')
   );
-  stripDevDependencies(
-    join(stagingDirectory, 'apps', 'client', 'package.json')
-  );
+  stripDevDependencies(join(stagingDirectory, 'packages', 'panel', 'package.json'));
 }
 
-function resolveClientExternalPackageName(
+function resolvePanelExternalPackageName(
   alias: string,
   targetPath: string
 ): string {
@@ -191,21 +189,21 @@ function resolveClientExternalPackageName(
   const nodeModulesIndex: number = segments.lastIndexOf('node_modules');
   if (nodeModulesIndex === -1) {
     throw new Error(
-      `Cannot resolve client external alias ${alias} target: ${targetPath}`
+      `Cannot resolve panel external alias ${alias} target: ${targetPath}`
     );
   }
 
   const packageSegment: string | undefined = segments[nodeModulesIndex + 1];
   if (packageSegment === void 0 || packageSegment.length === 0) {
     throw new Error(
-      `Cannot resolve client external alias ${alias} target: ${targetPath}`
+      `Cannot resolve panel external alias ${alias} target: ${targetPath}`
     );
   }
   if (packageSegment.startsWith('@')) {
     const scopedSegment: string | undefined = segments[nodeModulesIndex + 2];
     if (scopedSegment === void 0 || scopedSegment.length === 0) {
       throw new Error(
-        `Cannot resolve client external alias ${alias} target: ${targetPath}`
+        `Cannot resolve panel external alias ${alias} target: ${targetPath}`
       );
     }
 
@@ -222,7 +220,7 @@ function readDirectoryExternalPackageName(
   const manifestPath: string = join(entryPath, 'package.json');
   if (!existsSync(manifestPath)) {
     throw new Error(
-      `Cannot resolve client external alias ${alias}: missing ${manifestPath}`
+      `Cannot resolve panel external alias ${alias}: missing ${manifestPath}`
     );
   }
   const manifest: { name?: unknown } = JSON.parse(
@@ -230,17 +228,17 @@ function readDirectoryExternalPackageName(
   ) as { name?: unknown };
   if (typeof manifest.name !== 'string' || manifest.name.length === 0) {
     throw new Error(
-      `Cannot resolve client external alias ${alias}: missing package name in ${manifestPath}`
+      `Cannot resolve panel external alias ${alias}: missing package name in ${manifestPath}`
     );
   }
 
   return manifest.name;
 }
 
-function collectClientExternalAliases(
+function collectPanelExternalAliases(
   nodeModulesPath: string
-): IClientExternalAlias[] {
-  const aliases: IClientExternalAlias[] = [];
+): IPanelExternalAlias[] {
+  const aliases: IPanelExternalAlias[] = [];
   for (const entry of readdirSync(nodeModulesPath, { withFileTypes: true })) {
     const entryPath: string = join(nodeModulesPath, entry.name);
     const stats = lstatSync(entryPath);
@@ -251,7 +249,7 @@ function collectClientExternalAliases(
       );
       aliases.push({
         alias: entry.name,
-        packageName: resolveClientExternalPackageName(
+        packageName: resolvePanelExternalPackageName(
           entry.name,
           resolvedTarget
         )
@@ -266,22 +264,22 @@ function collectClientExternalAliases(
       continue;
     }
 
-    throw new Error(`Cannot resolve client external alias entry: ${entryPath}`);
+    throw new Error(`Cannot resolve panel external alias entry: ${entryPath}`);
   }
 
   return aliases.sort(
-    (left: IClientExternalAlias, right: IClientExternalAlias): number =>
+    (left: IPanelExternalAlias, right: IPanelExternalAlias): number =>
       right.alias.length - left.alias.length
   );
 }
 
-function isClientExternalTextFile(fileName: string): boolean {
-  return CLIENT_EXTERNAL_TEXT_EXTENSIONS.has(extname(fileName).toLowerCase());
+function isPanelExternalTextFile(fileName: string): boolean {
+  return PANEL_EXTERNAL_TEXT_EXTENSIONS.has(extname(fileName).toLowerCase());
 }
 
-function replaceClientExternalAliases(
+function replacePanelExternalAliases(
   directoryPath: string,
-  aliases: IClientExternalAlias[]
+  aliases: IPanelExternalAlias[]
 ): void {
   for (const entry of readdirSync(directoryPath, { withFileTypes: true })) {
     if (entry.isSymbolicLink()) {
@@ -292,10 +290,10 @@ function replaceClientExternalAliases(
       if (entry.name === 'node_modules') {
         continue;
       }
-      replaceClientExternalAliases(entryPath, aliases);
+      replacePanelExternalAliases(entryPath, aliases);
       continue;
     }
-    if (!entry.isFile() || !isClientExternalTextFile(entry.name)) {
+    if (!entry.isFile() || !isPanelExternalTextFile(entry.name)) {
       continue;
     }
 
@@ -312,7 +310,7 @@ function replaceClientExternalAliases(
   }
 }
 
-function assertWorkspacePackageIntact(alias: IClientExternalAlias): void {
+function assertWorkspacePackageIntact(alias: IPanelExternalAlias): void {
   const manifestPath: string = join(
     REPOSITORY_ROOT,
     'node_modules',
@@ -321,33 +319,33 @@ function assertWorkspacePackageIntact(alias: IClientExternalAlias): void {
   );
   if (!existsSync(manifestPath)) {
     throw new Error(
-      `Workspace package missing after client external normalization: ${alias.packageName}`
+      `Workspace package missing after panel external normalization: ${alias.packageName}`
     );
   }
 }
 
-function normalizeClientExternals(stagingDirectory: string): void {
+function normalizePanelExternals(stagingDirectory: string): void {
   const nextDirectory: string = join(
     stagingDirectory,
-    'apps',
-    'client',
+    'packages',
+    'panel',
     '.next'
   );
   const nodeModulesPath: string = join(
     REPOSITORY_ROOT,
     'apps',
-    'client',
+    'panel',
     '.next',
     'node_modules'
   );
   if (!existsSync(nodeModulesPath)) {
-    console.log('No client external aliases to normalize.');
+    console.log('No panel external aliases to normalize.');
     return;
   }
 
-  const aliases: IClientExternalAlias[] =
-    collectClientExternalAliases(nodeModulesPath);
-  replaceClientExternalAliases(nextDirectory, aliases);
+  const aliases: IPanelExternalAlias[] =
+    collectPanelExternalAliases(nodeModulesPath);
+  replacePanelExternalAliases(nextDirectory, aliases);
   for (const alias of aliases) {
     assertWorkspacePackageIntact(alias);
   }
@@ -368,32 +366,32 @@ function stageArtifacts(stagingDirectory: string): void {
       skippedRootEntries: []
     },
     {
-      source: 'apps/server/build',
-      destination: 'apps/server/build',
+      source: 'apps/core/build',
+      destination: 'packages/core/build',
       optional: false,
       skippedRootEntries: []
     },
     {
-      source: 'apps/server/lib',
-      destination: 'apps/server/lib',
+      source: 'apps/core/lib',
+      destination: 'packages/core/lib',
       optional: false,
       skippedRootEntries: []
     },
     {
-      source: 'apps/server/data',
-      destination: 'apps/server/data',
+      source: 'apps/core/data',
+      destination: 'packages/core/data',
       optional: false,
       skippedRootEntries: []
     },
     {
-      source: 'apps/server/lang',
-      destination: 'apps/server/lang',
+      source: 'apps/core/lang',
+      destination: 'packages/core/lang',
       optional: false,
       skippedRootEntries: []
     },
     {
-      source: 'apps/server/proto',
-      destination: 'apps/server/proto',
+      source: 'apps/core/proto',
+      destination: 'packages/core/proto',
       optional: false,
       skippedRootEntries: []
     },
@@ -404,14 +402,14 @@ function stageArtifacts(stagingDirectory: string): void {
       skippedRootEntries: []
     },
     {
-      source: 'apps/client/.next',
-      destination: 'apps/client/.next',
+      source: 'apps/panel/.next',
+      destination: 'packages/panel/.next',
       optional: false,
       skippedRootEntries: ['cache', 'diagnostics', 'node_modules']
     },
     {
-      source: 'apps/client/public',
-      destination: 'apps/client/public',
+      source: 'apps/panel/public',
+      destination: 'packages/panel/public',
       optional: true,
       skippedRootEntries: []
     }
@@ -548,7 +546,7 @@ function main(): void {
     stageTemplate(stagingDirectory);
     stageArtifacts(stagingDirectory);
     copyWorkspaceManifests(stagingDirectory);
-    normalizeClientExternals(stagingDirectory);
+    normalizePanelExternals(stagingDirectory);
     publishOutput(stagingDirectory);
     publishPluginSdk();
     runNpmInstall(CLI_OUTPUT_DIRECTORY);

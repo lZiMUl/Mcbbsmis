@@ -1,7 +1,7 @@
 {
   "name": "mcbbsmis",
   "description": "Minecraft Connect Bind BiliBili Sync Message Interaction Service",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "author": {
     "name": "lZiMUl",
     "email": "lZiMUl@lzimul.com",
@@ -22,21 +22,19 @@
     }
   ],
   "homepage": "https://projects.lzimul.com/mcbbsmis",
-  "main": "./apps/server/build/index.js",
-  "types": "./apps/server/lib/index.d.ts",
-  "typings": "./apps/server/lib/index.d.ts",
+  "main": "./packages/core/build/index.js",
+  "types": "./packages/core/lib/index.d.ts",
+  "typings": "./packages/core/lib/index.d.ts",
   "bin": {
-    "mcbbsmis": "./bin/mcbbsmis.mjs"
+    "mcbbsmis": "./bin/coreLauncher.mjs"
   },
   "license": "MIT",
-  "packageManager": "npm@11.20.0",
   "workspaces": [
-    "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "config": "turbo run config",
-    "start": "turbo run start"
+    "start": "npm run start -w @lzimul/mcbbsmis-core",
+    "config": "node ./bin/configPanelLauncher.mjs"
   },
   "keywords": [
     "lZiMUl",
@@ -74,7 +72,6 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.4",
     "tslib": "^2.9.1",
-    "turbo": "^2.11.17",
     "pino-pretty": "^13.2.0"
   },
   "repository": {

@@ -26,6 +26,6 @@ Layout comes first because the other files refer to its directories.
 
 ## Related
 
-- [`../typescript/type-extraction.md`](../typescript/type-extraction.md) — the `apps/client/src/interfaces/`, `apps/client/src/types/` and `apps/client/src/enums/` directories.
+- [`../typescript/type-extraction.md`](../typescript/type-extraction.md) — the `apps/panel/src/interfaces/`, `apps/panel/src/types/` and `apps/panel/src/enums/` directories.
 - [`../../../.agents/lZiMUl/guidelines/testing.md`](../../../.agents/lZiMUl/guidelines/testing.md) — the baseline obligation to report only executed tests.
 - [`../../../.agents/lZiMUl/policies/security.md`](../../../.agents/lZiMUl/policies/security.md) — the untrusted-data and external-transmission rules the MCP services fall under.

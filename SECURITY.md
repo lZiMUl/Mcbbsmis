@@ -13,8 +13,8 @@ Security updates are provided for the latest released minor version.
 
 This policy covers the following components:
 
-- Server
-- Client
+- Core
+- Panel
 - Plugin loader
 - Deployment package (the `mcbbsmis` npm package)
 
@@ -33,7 +33,7 @@ Use GitHub private vulnerability reporting instead:
 
 When reporting, include:
 
-- The affected version and component (server, client, plugin loader, deployment package)
+- The affected version and component (core, panel, plugin loader, deployment package)
 - Steps to reproduce and the expected impact
 - Any relevant logs or configuration with credentials, cookies, tokens and personal data removed
 
