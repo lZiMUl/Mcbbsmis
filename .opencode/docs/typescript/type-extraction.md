@@ -8,13 +8,13 @@ All interfaces, type aliases and enums are extracted from source code into dedic
 
 ## Layout
 
-The directories sit under the web workspace's `src/` (`apps/client/src/`)
+The directories sit under the web workspace's `src/` (`apps/panel/src/`)
 
 | Kind       | Directory                  | File name  | Export  | Examples                                                 |
 | ---------- | -------------------------- | ---------- | ------- | -------------------------------------------------------- |
-| Interface  | `apps/client/src/interfaces/` | `IXxxx.ts` | `IXxxx` | `ISession`, `IAuthResult`, `IPortalLoginProps`           |
-| Type alias | `apps/client/src/types/`      | `TXxxx.ts` | `TXxxx` | `TAuthResponse`, `TStatusResponse`, `TAdminLoginRequest` |
-| Enum       | `apps/client/src/enums/`      | `EXxxx.ts` | `EXxxx` | `EAuthMode`                                              |
+| Interface  | `apps/panel/src/interfaces/` | `IXxxx.ts` | `IXxxx` | `ISession`, `IAuthResult`, `IPortalLoginProps`           |
+| Type alias | `apps/panel/src/types/`      | `TXxxx.ts` | `TXxxx` | `TAuthResponse`, `TStatusResponse`, `TAdminLoginRequest` |
+| Enum       | `apps/panel/src/enums/`      | `EXxxx.ts` | `EXxxx` | `EAuthMode`                                              |
 
 ## Naming Rules
 
@@ -22,7 +22,7 @@ The directories sit under the web workspace's `src/` (`apps/client/src/`)
 - The file name equals the export name: `ISession.ts` exports `ISession`.
 - One declaration per file, as a named export. Do not use default exports.
 - Component props are interfaces and follow the same rule (`IPortalLoginProps`).
-- A type inferred from a Zod schema (`z.infer<typeof schema>`) is exported from `apps/client/src/types/` with the `T` prefix.
+- A type inferred from a Zod schema (`z.infer<typeof schema>`) is exported from `apps/panel/src/types/` with the `T` prefix.
 - Declare regular enums; do not use `const enum`.
 
 ## Import Rules

@@ -10,8 +10,8 @@ dist/
 /productions/
 # generated documentation output
 /docs/
-/apps/client/docs/
-/apps/server/docs/
+/apps/panel/docs/
+/apps/core/docs/
 # runtime logs
 logs/*
 !logs/.gitkeep
@@ -20,7 +20,7 @@ logs/*
 
 
 # runtime configuration and secrets
-apps/server/config/
+apps/core/config/
 config/
 .env
 .env.*
