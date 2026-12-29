@@ -29,7 +29,6 @@
     "mcbbsmis": "./bin/mcbbsmis.mjs"
   },
   "license": "MIT",
-  "packageManager": "npm@11.20.0",
   "workspaces": [
     "packages/*"
   ],
