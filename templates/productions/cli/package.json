@@ -22,16 +22,15 @@
     }
   ],
   "homepage": "https://projects.lzimul.com/mcbbsmis",
-  "main": "./apps/core/build/index.js",
-  "types": "./apps/core/lib/index.d.ts",
-  "typings": "./apps/core/lib/index.d.ts",
+  "main": "./packages/core/build/index.js",
+  "types": "./packages/core/lib/index.d.ts",
+  "typings": "./packages/core/lib/index.d.ts",
   "bin": {
     "mcbbsmis": "./bin/mcbbsmis.mjs"
   },
   "license": "MIT",
   "packageManager": "npm@11.20.0",
   "workspaces": [
-    "apps/*",
     "packages/*"
   ],
   "scripts": {

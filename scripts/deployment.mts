@@ -151,19 +151,19 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
   const entries: ICopyEntry[] = [
     {
       source: 'apps/core/package.json',
-      destination: 'apps/core/package.json',
+      destination: 'packages/core/package.json',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/panel/package.json',
-      destination: 'apps/panel/package.json',
+      destination: 'packages/panel/package.json',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/panel/next.config.ts',
-      destination: 'apps/panel/next.config.ts',
+      destination: 'packages/panel/next.config.ts',
       optional: false,
       skippedRootEntries: []
     }
@@ -174,9 +174,9 @@ function copyWorkspaceManifests(stagingDirectory: string): void {
   }
 
   stripDevDependencies(
-    join(stagingDirectory, 'apps', 'core', 'package.json')
+    join(stagingDirectory, 'packages', 'core', 'package.json')
   );
-  stripDevDependencies(join(stagingDirectory, 'apps', 'panel', 'package.json'));
+  stripDevDependencies(join(stagingDirectory, 'packages', 'panel', 'package.json'));
 }
 
 function resolvePanelExternalPackageName(
@@ -327,7 +327,7 @@ function assertWorkspacePackageIntact(alias: IPanelExternalAlias): void {
 function normalizePanelExternals(stagingDirectory: string): void {
   const nextDirectory: string = join(
     stagingDirectory,
-    'apps',
+    'packages',
     'panel',
     '.next'
   );
@@ -367,31 +367,31 @@ function stageArtifacts(stagingDirectory: string): void {
     },
     {
       source: 'apps/core/build',
-      destination: 'apps/core/build',
+      destination: 'packages/core/build',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/lib',
-      destination: 'apps/core/lib',
+      destination: 'packages/core/lib',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/data',
-      destination: 'apps/core/data',
+      destination: 'packages/core/data',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/lang',
-      destination: 'apps/core/lang',
+      destination: 'packages/core/lang',
       optional: false,
       skippedRootEntries: []
     },
     {
       source: 'apps/core/proto',
-      destination: 'apps/core/proto',
+      destination: 'packages/core/proto',
       optional: false,
       skippedRootEntries: []
     },
@@ -403,13 +403,13 @@ function stageArtifacts(stagingDirectory: string): void {
     },
     {
       source: 'apps/panel/.next',
-      destination: 'apps/panel/.next',
+      destination: 'packages/panel/.next',
       optional: false,
       skippedRootEntries: ['cache', 'diagnostics', 'node_modules']
     },
     {
       source: 'apps/panel/public',
-      destination: 'apps/panel/public',
+      destination: 'packages/panel/public',
       optional: true,
       skippedRootEntries: []
     }
