@@ -10,13 +10,13 @@ export function buildActionBar(
   messages: ILiveEventMessages,
   status: IListenEventOptions
 ): Array<string> {
-  const ActionBar: Array<string> = [];
+  const actionBar: Array<string> = [];
   const joinUser: string | null = tickerService.getData<string>(
     ELiveEvent.USER_JOIN
   );
 
   if (status.join && joinUser) {
-    ActionBar.push(
+    actionBar.push(
       minecraftTemplate(
         `%c${messages.join.replace('%s', `%c[%c${joinUser}%c]%c`)}`,
         EMinecraftColor.WHITE,
@@ -29,7 +29,7 @@ export function buildActionBar(
   }
 
   if (status.view) {
-    ActionBar.push(
+    actionBar.push(
       minecraftTemplate(
         `%c${messages.view}%c: %c[%c${
           tickerService.getData<number>(ELiveEvent.VIEW_COUNT) ||
@@ -44,7 +44,7 @@ export function buildActionBar(
     );
   }
   if (status.online) {
-    ActionBar.push(
+    actionBar.push(
       minecraftTemplate(
         `%c${messages.online}%c: %c[%c${
           tickerService.getData<number>(ELiveEvent.ONLINE_COUNT) ||
@@ -59,5 +59,5 @@ export function buildActionBar(
     );
   }
 
-  return ActionBar;
+  return actionBar;
 }

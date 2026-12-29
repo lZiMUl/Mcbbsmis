@@ -31,6 +31,7 @@ Plugin commands are declared with the `Command` builder and registered against t
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 import type {
   IPlugin,
+  IPluginCommandGroup,
   IPluginCommandInvocation,
   IPluginContext
 } from '@lzimul/mcbbsmis-plugin-sdk';
@@ -38,20 +39,62 @@ import type {
 export default class MyPlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
 
+  public onLoad(context: IPluginContext): void {
+    context.logger.info(`[${context.name}] loaded`);
+  }
+
   public onEnable(context: IPluginContext): void {
     const cmd: Command = new Command('hello');
     cmd
       .description('Hello test command')
       .version([1, 0, 0])
+      .option('-v, --version', 'Show command version', false)
       .option('-n, --name', 'Name to greet', '');
-    cmd.commandGroup('world', 'Say hello to the world', group => {
-      group.execute((invocation: IPluginCommandInvocation): void => {
-        invocation.sendMessage('hello world');
-      });
-    });
+    const version: string = cmd.getVersion();
+    cmd.commandGroup(
+      'world',
+      'Say hello to the world',
+      (group: IPluginCommandGroup) => {
+        group.execute((invocation: IPluginCommandInvocation): void => {
+          const args: string = invocation.subcommands.args.join(' ');
+          invocation.sendMessage(
+            args === '' ? 'hello world' : `hello world ${args}`
+          );
+        });
+      }
+    );
     cmd.execute((invocation: IPluginCommandInvocation): void => {
-      invocation.sendMessage('hello');
+      if (invocation.options.v === true) {
+        invocation.sendMessage(`hello command version ${version}`);
+        return;
+      }
+      const name: string =
+        typeof invocation.options.n === 'string' ? invocation.options.n : '';
+      invocation.sendMessage(name === '' ? 'hello' : `hello ${name}`);
     });
+    cmd.commandGroup(
+      'lang',
+      'Language settings',
+      (group: IPluginCommandGroup) => {
+        group.subCommand(
+          'set',
+          'Set the language',
+          (invocation: IPluginCommandInvocation): void => {
+            const args: string = invocation.subcommands.args.join(' ');
+            invocation.sendMessage(
+              args === '' ? 'language unchanged' : `language set to ${args}`
+            );
+          }
+        );
+        group.subCommand(
+          'list',
+          'List available languages',
+          (invocation: IPluginCommandInvocation): void => {
+            invocation.sendMessage('available languages: en_US, zh_CN');
+          }
+        );
+      }
+    );
     cmd.register(context);
     this.command = cmd;
   }
@@ -59,11 +102,16 @@ export default class MyPlugin extends Plugin implements IPlugin {
   public onDisable(context: IPluginContext): void {
     this.command?.unregister(context);
     this.command = null;
+    context.logger.info(`[${context.name}] disabled`);
+  }
+
+  public onUnload(context: IPluginContext): void {
+    context.logger.info(`[${context.name}] unloaded`);
   }
 }
 ```
 
-Subcommands are declared only inside `commandGroup(name, description, (group) => { ... })` callbacks via `group.subCommand(name, description, handler?)`; the optional third argument binds a dedicated handler for that subcommand, and when it is omitted the handler falls back to the nearest ancestor group handler (`group.execute(handler)`) and then the root `execute` handler, which receives the invocation with `invocation.subcommands` as before. For multi-level subcommands, nest `group.commandGroup(name, description, (nested) => { ... })`, for example `cmd.commandGroup('lang', 'Language settings', (group) => { group.subCommand('set', 'Set language', handler); group.subCommand('list', 'List languages', handler); })`; `invocation.subcommands` exposes `cmd`, `path` and `args`, and `$name <subcommand> -h` shows subcommand help.
+Subcommands are declared only inside `commandGroup(name, description, (group) => { ... })` callbacks via `group.subCommand(name, description, handler?)`; the optional third argument binds a dedicated handler for that subcommand, and when it is omitted the handler falls back to the nearest ancestor group handler (`group.execute(handler)`) and then the root `execute` handler, which receives the invocation with `invocation.subcommands` as before. For multi-level subcommands, nest `group.commandGroup(name, description, (nested) => { ... })`; the `lang` command group in the example above shows `group.subCommand` with typed handlers for `set` and `list`. `invocation.subcommands` exposes `cmd`, `path` and `args`, and `$name <subcommand> -h` shows subcommand help.
 
 Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The thrown error identifies the plugin and reserved name; the loader marks only that plugin as failed without stopping the server.
 

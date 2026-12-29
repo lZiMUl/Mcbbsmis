@@ -1,4 +1,4 @@
-import { assertCommandGroupCallback, CommandGroup } from './CommandGroup';
+import { assertCommandGroupCallback, CommandGroup } from './commandGroup';
 import type { ICommandOptionConfig } from './interfaces/ICommandOptionConfig';
 import type { ICommandSubcommandConfig } from './interfaces/ICommandSubcommandConfig';
 import type { IPluginCommand } from './interfaces/IPluginCommand';

@@ -57,12 +57,17 @@ Commands are declared with `new Command(name)` and registered with `register(con
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
 import type {
   IPlugin,
+  IPluginCommandGroup,
   IPluginCommandInvocation,
   IPluginContext
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
 export default class ExamplePlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
+
+  public onLoad(context: IPluginContext): void {
+    context.logger.info(`[${context.name}] loaded`);
+  }
 
   public onEnable(context: IPluginContext): void {
     const cmd: Command = new Command('hello');
@@ -71,36 +76,51 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
       .version([1, 0, 0])
       .option('-v, --version', 'Show command version', false)
       .option('-n, --name', 'Name to greet', '');
-    cmd.commandGroup('world', 'Say hello to the world', group => {
-      group.execute((invocation: IPluginCommandInvocation): void => {
-        invocation.sendMessage(
-          `hello world ${invocation.subcommands.args.join(' ')}`
-        );
-      });
-    });
+    const version: string = cmd.getVersion();
+    cmd.commandGroup(
+      'world',
+      'Say hello to the world',
+      (group: IPluginCommandGroup) => {
+        group.execute((invocation: IPluginCommandInvocation): void => {
+          const args: string = invocation.subcommands.args.join(' ');
+          invocation.sendMessage(
+            args === '' ? 'hello world' : `hello world ${args}`
+          );
+        });
+      }
+    );
     cmd.execute((invocation: IPluginCommandInvocation): void => {
-      const nameOption = invocation.options.n;
-      const name = typeof nameOption === 'string' ? nameOption : '';
+      if (invocation.options.v === true) {
+        invocation.sendMessage(`hello command version ${version}`);
+        return;
+      }
+      const name: string =
+        typeof invocation.options.n === 'string' ? invocation.options.n : '';
       invocation.sendMessage(name === '' ? 'hello' : `hello ${name}`);
     });
-    cmd.commandGroup('lang', 'Language settings', group => {
-      group.subCommand(
-        'set',
-        'Set the language',
-        (invocation: IPluginCommandInvocation): void => {
-          invocation.sendMessage(
-            `language set to ${invocation.subcommands.args.join(' ')}`
-          );
-        }
-      );
-      group.subCommand(
-        'list',
-        'List available languages',
-        (invocation: IPluginCommandInvocation): void => {
-          invocation.sendMessage('available languages: en_US, zh_CN');
-        }
-      );
-    });
+    cmd.commandGroup(
+      'lang',
+      'Language settings',
+      (group: IPluginCommandGroup) => {
+        group.subCommand(
+          'set',
+          'Set the language',
+          (invocation: IPluginCommandInvocation): void => {
+            const args: string = invocation.subcommands.args.join(' ');
+            invocation.sendMessage(
+              args === '' ? 'language unchanged' : `language set to ${args}`
+            );
+          }
+        );
+        group.subCommand(
+          'list',
+          'List available languages',
+          (invocation: IPluginCommandInvocation): void => {
+            invocation.sendMessage('available languages: en_US, zh_CN');
+          }
+        );
+      }
+    );
     cmd.register(context);
     this.command = cmd;
   }
@@ -108,6 +128,11 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
   public onDisable(context: IPluginContext): void {
     this.command?.unregister(context);
     this.command = null;
+    context.logger.info(`[${context.name}] disabled`);
+  }
+
+  public onUnload(context: IPluginContext): void {
+    context.logger.info(`[${context.name}] unloaded`);
   }
 }
 ```

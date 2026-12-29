@@ -7,7 +7,7 @@ import type { TLogSeparator } from '../types/TLogSeparator';
 import Config from '../config';
 import BaseUtils from './base';
 
-function EventOptionsGenerator(
+function eventOptionsGenerator(
   data: Array<keyof IListenEventOptions>
 ): IListenEventOptions {
   const options: IListenEventOptions = {
@@ -27,7 +27,7 @@ function EventOptionsGenerator(
   return options;
 }
 
-function CrossPlatformGenerator(
+function crossPlatformGenerator(
   data: Array<keyof ICrossPlatformOptions>
 ): ICrossPlatformOptions {
   const options: ICrossPlatformOptions = {
@@ -46,7 +46,7 @@ const max: number = 3;
 const retryBar: TLogSeparator = BaseUtils.createLogSeparator(max);
 const stepBar: TLogSeparator = BaseUtils.createLogSeparator(6);
 
-async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
+async function optionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
   try {
     if (i > max) {
       BaseUtils.exitWithMessage('Too many failed attempts. Exiting.');
@@ -133,7 +133,7 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
 
     // Listen Event Options
     stepBar('Next: Select Listen Events', 3);
-    const listenEventOptions: IListenEventOptions = EventOptionsGenerator(
+    const listenEventOptions: IListenEventOptions = eventOptionsGenerator(
       await checkbox({
         message: 'Listen Events: ',
         choices: [
@@ -159,7 +159,7 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
 
     // Cross-Platform Options
     stepBar('Next: Choose whether to enable cross-platform support', 5);
-    const crossPlatformOptions: ICrossPlatformOptions = CrossPlatformGenerator(
+    const crossPlatformOptions: ICrossPlatformOptions = crossPlatformGenerator(
       await checkbox({
         message: 'Cross-Platform: ',
         choices: [
@@ -173,7 +173,7 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
     stepBar('Final Step: Is the current configuration correct?', 6);
     // eslint-dis
     if (!(await confirm({ message: 'Continue?', default: true }))) {
-      return await OptionsUtils(i + 1);
+      return await optionsUtils(i + 1);
     }
 
     return {
@@ -194,4 +194,4 @@ async function OptionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
   }
 }
 
-export default OptionsUtils;
+export default optionsUtils;

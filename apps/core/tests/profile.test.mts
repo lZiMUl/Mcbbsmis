@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ProfileUtils, {
-  CreateProfileUnit,
+import profileUtils, {
+  createProfileUnit,
   ProfileManager
 } from '../src/utils/profile';
 import { EMenu } from '../src/enums/EMenu';
@@ -136,7 +136,7 @@ async function flushMicrotasks(times: number = 6): Promise<void> {
   }
 }
 
-describe('ProfileUtils', (): void => {
+describe('profileUtils', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     for (const mock of [
@@ -162,7 +162,7 @@ describe('ProfileUtils', (): void => {
   it('continues to the app for the last used profile from the main menu', async (): Promise<void> => {
     mocks.select.mockResolvedValueOnce(EMenu.CONTINUE);
 
-    ProfileUtils();
+    profileUtils();
 
     await vi.waitFor((): void => {
       expect(mocks.app).toHaveBeenCalledWith('last-uuid');
@@ -192,16 +192,16 @@ describe('ProfileUtils', (): void => {
 
   it('resolves true after continuing and false after exiting', async (): Promise<void> => {
     mocks.select.mockResolvedValueOnce(EMenu.CONTINUE);
-    await expect(ProfileUtils()).resolves.toBe(true);
+    await expect(profileUtils()).resolves.toBe(true);
 
     mocks.select.mockResolvedValueOnce(EMenu.EXIT);
-    await expect(ProfileUtils()).resolves.toBe(false);
+    await expect(profileUtils()).resolves.toBe(false);
   });
 
   it('exits from the main menu', async (): Promise<void> => {
     mocks.select.mockResolvedValueOnce(EMenu.EXIT);
 
-    ProfileUtils();
+    profileUtils();
 
     await vi.waitFor((): void => {
       expect(mocks.exitWithMessage).toHaveBeenCalledWith();
@@ -219,7 +219,7 @@ describe('ProfileUtils', (): void => {
       .mockResolvedValueOnce('a')
       .mockResolvedValueOnce(EMenu.EXIT);
 
-    ProfileUtils();
+    profileUtils();
 
     await vi.waitFor((): void => {
       expect(mocks.exitWithMessage).toHaveBeenCalledWith();
@@ -268,7 +268,7 @@ describe('ProfileUtils', (): void => {
       .mockResolvedValueOnce(ESelectProfileMenu.BACK)
       .mockResolvedValueOnce(EMenu.EXIT);
 
-    ProfileUtils();
+    profileUtils();
 
     await vi.waitFor((): void => {
       expect(mocks.exitWithMessage).toHaveBeenCalledWith();
@@ -285,7 +285,7 @@ describe('ProfileUtils', (): void => {
     mocks.input.mockResolvedValueOnce('New Profile');
     mocks.options.mockResolvedValueOnce(void 0);
 
-    ProfileUtils();
+    profileUtils();
 
     await vi.waitFor((): void => {
       expect(mocks.options).toHaveBeenCalledTimes(1);
@@ -308,7 +308,7 @@ describe('ProfileUtils', (): void => {
       throw new Error('closed');
     });
 
-    ProfileUtils();
+    profileUtils();
 
     expect(mocks.exitWithMessage).toHaveBeenCalledWith('force-exit');
     expect(mocks.app).not.toHaveBeenCalled();
@@ -319,7 +319,7 @@ describe('ProfileUtils', (): void => {
       .mockResolvedValueOnce(EMenu.PROFILE)
       .mockRejectedValueOnce(new Error('closed'));
 
-    ProfileUtils();
+    profileUtils();
 
     await vi.waitFor((): void => {
       expect(mocks.exitWithMessage).toHaveBeenCalledWith('force-exit');
@@ -327,7 +327,7 @@ describe('ProfileUtils', (): void => {
     expect(mocks.app).not.toHaveBeenCalled();
   });
 
-  describe('CreateProfileUnit', (): void => {
+  describe('createProfileUnit', (): void => {
     it('validates uniqueness, saves the formatted configuration and exits automatically', async (): Promise<void> => {
       const manager: FakeProfileManager = setupManager([
         { name: 'Profile A', uuid: 'a' }
@@ -356,7 +356,7 @@ describe('ProfileUtils', (): void => {
       mocks.input.mockResolvedValueOnce('NewProfile');
       mocks.options.mockResolvedValueOnce(generatedConfig);
 
-      await CreateProfileUnit();
+      await createProfileUnit();
 
       await vi.waitFor((): void => {
         expect(mocks.saveFile).toHaveBeenCalled();
@@ -389,7 +389,7 @@ describe('ProfileUtils', (): void => {
       mocks.input.mockResolvedValueOnce('CancelledProfile');
       mocks.options.mockResolvedValueOnce(void 0);
 
-      await CreateProfileUnit();
+      await createProfileUnit();
       await flushMicrotasks();
 
       expect(mocks.options).toHaveBeenCalledTimes(1);
@@ -401,7 +401,7 @@ describe('ProfileUtils', (): void => {
     it('force exits when the profile name prompt rejects', async (): Promise<void> => {
       mocks.input.mockRejectedValueOnce(new Error('cancelled'));
 
-      await CreateProfileUnit();
+      await createProfileUnit();
 
       expect(mocks.exitWithMessage).toHaveBeenCalledWith('force-exit');
       expect(mocks.saveFile).not.toHaveBeenCalled();

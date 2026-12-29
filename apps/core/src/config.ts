@@ -7,7 +7,7 @@ import type { IExitMessage } from './interfaces/IExitMessage';
 import type { IGlobalConfig } from './interfaces/IGlobalConfig';
 import type { INetworkUrl } from './interfaces/INetworkUrl';
 
-import InitUtils from './utils/init';
+import initUtils from './utils/init';
 import LanguageUtils from './utils/language';
 import {
   CONFIG_ROOT_PATH as SHARED_CONFIG_ROOT_PATH,
@@ -153,7 +153,7 @@ class Config {
       );
       if (!Config.CONFIG_CONTENT) {
         Config.backupCorruptConfig(profilePath);
-        void InitUtils(true);
+        void initUtils(true);
         try {
           Config.CONFIG_CONTENT = Config.parseConfigContent();
         } catch (retryError: unknown) {

@@ -4,9 +4,9 @@ import ShutdownService from './service/shutdownService';
 import WebsocketService from './service/webSocketService';
 import { getErrorMessage } from './service/plugin/pluginError';
 import App from './app';
-import InitUtils from './utils/init';
+import initUtils from './utils/init';
 import LogoUtils from './utils/logo';
-import UpdateUtils from './utils/update';
+import updateUtils from './utils/update';
 import { LOGGER } from './utils/logger';
 import { formatMessage } from './utils/formatMessage';
 
@@ -106,9 +106,9 @@ async function start(): Promise<void> {
   await LogoUtils(`${Config.APP_NAME}`, 50, 50);
   LOGGER.info(Config.LANGUAGE.translate('0'));
   LOGGER.info(Config.LANGUAGE.translate('3'));
-  await UpdateUtils();
+  await updateUtils();
   LOGGER.info(Config.LANGUAGE.translate('8'));
-  const started: boolean = await InitUtils();
+  const started: boolean = await initUtils();
   if (!started) {
     return;
   }

@@ -5,15 +5,6 @@ import type {
     IPluginContext
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
-type TDisposer = () => void;
-
-type TUserJoinData = {
-    uname?: string;
-};
-type TdisposeListen = TDisposer | undefined
-type TData = TUserJoinData | undefined
-type TUname = string | undefined
-
 /**
  * Example Mcbbsmis plugin.
  *
@@ -21,7 +12,7 @@ type TUname = string | undefined
  * viewer joins the Bilibili live room, send a welcome danmaku.
  */
 export default class MyPlugin extends Plugin implements IPlugin {
-    private disposeListen: TdisposeListen = void 0;
+    private disposeListen: (() => void) | undefined = void 0;
 
     public onLoad(context: IPluginContext): void {
         context.logger.info(`[${context.name}] loaded`);
@@ -33,8 +24,8 @@ export default class MyPlugin extends Plugin implements IPlugin {
                 if (event.source !== 'bilibili' || event.event !== 'USER_JOIN') {
                     return;
                 }
-                const data: TData = event.data as TData;
-                const uname: TUname = data?.uname;
+                const data: { uname?: string } | undefined = event.data as { uname?: string } | undefined;
+                const uname: string | undefined = data?.uname;
                 if (typeof uname !== 'string' || uname.trim() === '') {
                     return;
                 }

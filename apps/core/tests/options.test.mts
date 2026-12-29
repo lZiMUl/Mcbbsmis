@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import OptionsUtils from '../src/utils/options';
+import optionsUtils from '../src/utils/options';
 import { ELanguage } from '../src/enums/ELanguage';
 
 const mocks = vi.hoisted(
@@ -109,7 +109,7 @@ function queueRun(overrides: Partial<IPromptRun> = {}): IPromptRun {
   return run;
 }
 
-describe('OptionsUtils', (): void => {
+describe('optionsUtils', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     for (const mock of [
@@ -132,7 +132,7 @@ describe('OptionsUtils', (): void => {
   it('builds normalized options from all prompts', async (): Promise<void> => {
     queueRun();
 
-    const result: unknown = await OptionsUtils();
+    const result: unknown = await optionsUtils();
 
     expect(result).toEqual({
       host: '127.0.0.1',
@@ -222,7 +222,7 @@ describe('OptionsUtils', (): void => {
       cross: []
     });
 
-    const result: unknown = await OptionsUtils();
+    const result: unknown = await optionsUtils();
 
     expect(result).toEqual({
       host: '0.0.0.0',
@@ -262,7 +262,7 @@ describe('OptionsUtils', (): void => {
       cross: ['geyser', 'floodgate']
     });
 
-    const result: unknown = await OptionsUtils();
+    const result: unknown = await optionsUtils();
 
     expect(result).toMatchObject({
       join: true,
@@ -301,7 +301,7 @@ describe('OptionsUtils', (): void => {
       continue: true
     });
 
-    const result: unknown = await OptionsUtils();
+    const result: unknown = await optionsUtils();
 
     expect(mocks.select).toHaveBeenCalledTimes(2);
     expect(mocks.retryBar.mock.calls).toEqual([
@@ -336,7 +336,7 @@ describe('OptionsUtils', (): void => {
   it('exits with a force exit when a prompt throws', async (): Promise<void> => {
     mocks.select.mockRejectedValueOnce(new Error('cancelled'));
 
-    const result: unknown = await OptionsUtils();
+    const result: unknown = await optionsUtils();
 
     expect(result).toBeUndefined();
     expect(mocks.exitWithMessage).toHaveBeenCalledTimes(1);
@@ -346,7 +346,7 @@ describe('OptionsUtils', (): void => {
   it('reports too many attempts and then force exits on the next failure', async (): Promise<void> => {
     mocks.select.mockRejectedValueOnce(new Error('cancelled'));
 
-    const result: unknown = await OptionsUtils(4);
+    const result: unknown = await optionsUtils(4);
 
     expect(result).toBeUndefined();
     expect(mocks.exitWithMessage.mock.calls).toEqual([

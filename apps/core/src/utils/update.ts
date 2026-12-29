@@ -5,7 +5,7 @@ import Config from '../config';
 import { LOGGER } from './logger';
 import type { IVersionResult } from '../interfaces/IVersionResult';
 
-async function UpdateUtils(): Promise<void> {
+async function updateUtils(): Promise<void> {
   try {
     const { data }: AxiosResponse<IVersionResult> = await axios<IVersionResult>(
       {
@@ -27,4 +27,4 @@ async function UpdateUtils(): Promise<void> {
   }
 }
 
-export default UpdateUtils;
+export default updateUtils;

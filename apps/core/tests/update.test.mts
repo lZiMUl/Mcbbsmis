@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import UpdateUtils from '../src/utils/update';
+import updateUtils from '../src/utils/update';
 
 const mocks = vi.hoisted(
   (): {
@@ -52,7 +52,7 @@ vi.mock('../src/utils/logger', () => ({
   }
 }));
 
-describe('UpdateUtils', (): void => {
+describe('updateUtils', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     mocks.translate.mockImplementation((key: string): string => `T(${key})`);
@@ -61,7 +61,7 @@ describe('UpdateUtils', (): void => {
   it('logs a warning and requests the update endpoint when a newer version exists', async (): Promise<void> => {
     mocks.axios.mockResolvedValueOnce({ data: { version: '2.0.0' } });
 
-    await UpdateUtils();
+    await updateUtils();
 
     expect(mocks.axios).toHaveBeenCalledWith({
       baseURL: 'https://projects.lzimul.com',
@@ -77,7 +77,7 @@ describe('UpdateUtils', (): void => {
   it('logs info when the remote version is equal to the local version', async (): Promise<void> => {
     mocks.axios.mockResolvedValueOnce({ data: { version: '1.6.0' } });
 
-    await UpdateUtils();
+    await updateUtils();
 
     expect(mocks.info).toHaveBeenCalledWith('T(31)');
     expect(mocks.warn).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('UpdateUtils', (): void => {
   it('logs info when the remote version is older than the local version', async (): Promise<void> => {
     mocks.axios.mockResolvedValueOnce({ data: { version: '0.9.0' } });
 
-    await UpdateUtils();
+    await updateUtils();
 
     expect(mocks.info).toHaveBeenCalledWith('T(31)');
     expect(mocks.warn).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe('UpdateUtils', (): void => {
   it('treats a newer prerelease as newer than the local release', async (): Promise<void> => {
     mocks.axios.mockResolvedValueOnce({ data: { version: '1.6.1-beta.1' } });
 
-    await UpdateUtils();
+    await updateUtils();
 
     expect(mocks.warn).toHaveBeenCalledWith('T(4)');
     expect(mocks.info).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('UpdateUtils', (): void => {
   it('logs an error when the request fails', async (): Promise<void> => {
     mocks.axios.mockRejectedValueOnce(new Error('network down'));
 
-    await UpdateUtils();
+    await updateUtils();
 
     expect(mocks.error).toHaveBeenCalledWith('T(5)');
     expect(mocks.warn).not.toHaveBeenCalled();
@@ -116,7 +116,7 @@ describe('UpdateUtils', (): void => {
   it('logs an error when the remote version is invalid', async (): Promise<void> => {
     mocks.axios.mockResolvedValueOnce({ data: { version: 'not-a-version' } });
 
-    await UpdateUtils();
+    await updateUtils();
 
     expect(mocks.error).toHaveBeenCalledWith('T(5)');
     expect(mocks.warn).not.toHaveBeenCalled();

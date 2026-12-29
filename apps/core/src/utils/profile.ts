@@ -9,12 +9,12 @@ import type { IProfile } from '../interfaces/IProfile';
 import type { TChoice } from '../types/TChoice';
 import type { TLogSeparator } from '../types/TLogSeparator';
 import App from '../app';
-import OptionsUtils from './options';
+import optionsUtils from './options';
 import ProfileManager from './profileManager';
 
 const stepBar: TLogSeparator = BaseUtils.createLogSeparator(0);
 
-async function CreateProfileUnit(): Promise<void> {
+async function createProfileUnit(): Promise<void> {
   try {
     const profileManager: ProfileManager = ProfileManager.create();
     const profileName: string = await input({
@@ -32,7 +32,7 @@ async function CreateProfileUnit(): Promise<void> {
       }
     });
 
-    const result: IOptionsGenerator | void = await OptionsUtils();
+    const result: IOptionsGenerator | void = await optionsUtils();
     if (result) {
       BaseUtils.saveFile(
         profileManager.buildProfilePath(profileName),
@@ -46,7 +46,7 @@ async function CreateProfileUnit(): Promise<void> {
   }
 }
 
-async function SelectProfile(
+async function selectProfile(
   profileManager: ProfileManager,
   onBack: () => Promise<boolean>
 ): Promise<boolean> {
@@ -75,7 +75,7 @@ async function SelectProfile(
 
     switch (selectProfileMenu) {
       case ESelectProfileMenu.CREATE:
-        await CreateProfileUnit();
+        await createProfileUnit();
         return false;
       case ESelectProfileMenu.BACK:
         return await onBack();
@@ -91,7 +91,7 @@ async function SelectProfile(
   }
 }
 
-async function ProfileUtils(): Promise<boolean> {
+async function profileUtils(): Promise<boolean> {
   const profileManager: ProfileManager = ProfileManager.create();
 
   try {
@@ -119,7 +119,7 @@ async function ProfileUtils(): Promise<boolean> {
         App(profileManager.getLastUsed);
         return true;
       case EMenu.PROFILE:
-        return await SelectProfile(profileManager, ProfileUtils);
+        return await selectProfile(profileManager, profileUtils);
       case EMenu.EXIT:
         BaseUtils.exitWithMessage();
         return false;
@@ -130,5 +130,5 @@ async function ProfileUtils(): Promise<boolean> {
   return false;
 }
 
-export default ProfileUtils;
-export { ProfileManager, CreateProfileUnit };
+export default profileUtils;
+export { ProfileManager, createProfileUnit };

@@ -3,10 +3,10 @@ import Config from '../config';
 import { LOGGER } from './logger';
 import BaseUtils from './base';
 import { ELanguage } from '../enums/ELanguage';
-import ProfileUtils, { CreateProfileUnit } from './profile';
+import profileUtils, { createProfileUnit } from './profile';
 import ProfileManager from './profileManager';
 
-async function InitUtils(force: boolean = false): Promise<boolean> {
+async function initUtils(force: boolean = false): Promise<boolean> {
   if (!existsSync(Config.CONFIG_ROOT_PATH)) {
     mkdirSync(Config.CONFIG_ROOT_PATH, { recursive: true });
   }
@@ -52,7 +52,7 @@ async function InitUtils(force: boolean = false): Promise<boolean> {
   const profilesExists: boolean = existsSync(Config.PROFILES_FILE_PATH);
 
   if (!profilesExists) {
-    await CreateProfileUnit();
+    await createProfileUnit();
     return false;
   }
 
@@ -66,11 +66,11 @@ async function InitUtils(force: boolean = false): Promise<boolean> {
     LOGGER.warn(Config.LANGUAGE.translate('1'));
     LOGGER.info(Config.LANGUAGE.translate('2'));
     profileManager.delete();
-    await CreateProfileUnit();
+    await createProfileUnit();
     return false;
   }
 
-  return await ProfileUtils();
+  return await profileUtils();
 }
 
-export default InitUtils;
+export default initUtils;

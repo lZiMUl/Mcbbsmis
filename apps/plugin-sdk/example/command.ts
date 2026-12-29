@@ -3,8 +3,7 @@ import type {
   IPlugin,
   IPluginCommandGroup,
   IPluginCommandInvocation,
-  IPluginContext,
-  TPluginCommandOptionValue
+  IPluginContext
 } from '@lzimul/mcbbsmis-plugin-sdk';
 
 /**
@@ -50,9 +49,8 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
         invocation.sendMessage(`hello command version ${version}`);
         return;
       }
-      const nameOption: TPluginCommandOptionValue | undefined =
-        invocation.options.n;
-      const name: string = typeof nameOption === 'string' ? nameOption : '';
+      const name: string =
+        typeof invocation.options.n === 'string' ? invocation.options.n : '';
       invocation.sendMessage(name === '' ? 'hello' : `hello ${name}`);
     });
     cmd.commandGroup(

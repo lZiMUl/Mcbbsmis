@@ -19,7 +19,7 @@ import {
   vi
 } from 'vitest';
 
-import InitUtils from '../src/utils/init';
+import initUtils from '../src/utils/init';
 import { ELanguage } from '../src/enums/ELanguage';
 
 const mocks = vi.hoisted(
@@ -108,7 +108,7 @@ vi.mock('../src/utils/base', () => ({
 
 vi.mock('../src/utils/profile', () => ({
   default: mocks.profile,
-  CreateProfileUnit: mocks.createProfileUnit
+  createProfileUnit: mocks.createProfileUnit
 }));
 
 vi.mock('../src/utils/profileManager', () => ({
@@ -164,7 +164,7 @@ function writeProfilesFile(): void {
   writeFileSync(mocks.profilesFile, '{"lastUsed":"","profiles":[]}', 'utf-8');
 }
 
-describe('InitUtils', (): void => {
+describe('initUtils', (): void => {
   beforeEach((): void => {
     vi.clearAllMocks();
     process.argv = ['node', 'vitest'];
@@ -176,7 +176,7 @@ describe('InitUtils', (): void => {
   });
 
   it('creates directories and writes the default profile when forced', (): void => {
-    InitUtils(true);
+    initUtils(true);
 
     expect(existsSync(mocks.configRoot)).toBe(true);
     expect(existsSync(mocks.profilesDir)).toBe(true);
@@ -224,7 +224,7 @@ describe('InitUtils', (): void => {
     (flag: string): void => {
       process.argv = ['node', 'vitest', flag];
 
-      InitUtils();
+      initUtils();
 
       expect(mocks.createProfileUnit).toHaveBeenCalledTimes(1);
       expect(mocks.logError).not.toHaveBeenCalled();
@@ -233,7 +233,7 @@ describe('InitUtils', (): void => {
   );
 
   it('creates missing directories and starts profile creation when profiles do not exist', (): void => {
-    InitUtils();
+    initUtils();
 
     expect(existsSync(mocks.configRoot)).toBe(true);
     expect(existsSync(mocks.profilesDir)).toBe(true);
@@ -250,7 +250,7 @@ describe('InitUtils', (): void => {
     writeProfilesFile();
     const manager = createManager(join(mocks.profilesDir, 'last-uuid.toml'));
 
-    InitUtils();
+    initUtils();
 
     expect(manager.getFilePathById).toHaveBeenCalledWith('last-uuid');
     expect(mocks.logWarn).toHaveBeenCalledWith('T(1)');
@@ -268,10 +268,10 @@ describe('InitUtils', (): void => {
     createManager(profileFile);
 
     mocks.profile.mockResolvedValueOnce(true);
-    await expect(InitUtils()).resolves.toBe(true);
+    await expect(initUtils()).resolves.toBe(true);
 
     mocks.profile.mockResolvedValueOnce(false);
-    await expect(InitUtils()).resolves.toBe(false);
+    await expect(initUtils()).resolves.toBe(false);
   });
 
   it('opens the profile menu when the profile exists', (): void => {
@@ -282,7 +282,7 @@ describe('InitUtils', (): void => {
     writeFileSync(profileFile, 'host = "0.0.0.0"', 'utf-8');
     createManager(profileFile);
 
-    InitUtils();
+    initUtils();
 
     expect(mocks.profile).toHaveBeenCalledTimes(1);
     expect(mocks.app).not.toHaveBeenCalled();
