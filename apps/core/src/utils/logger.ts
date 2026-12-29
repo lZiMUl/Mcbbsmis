@@ -105,7 +105,7 @@ function createLogger(): Logger {
   const formatConsoleLine: (line: string) => string = prettyFactory({
     colorize: true,
     ignore: 'pid,hostname',
-    translateTime: 'SYS:standard'
+    translateTime: 'SYS:mm/dd/yyyy HH:MM:ss'
   });
 
   // Write console logs synchronously so output emitted before an interactive
