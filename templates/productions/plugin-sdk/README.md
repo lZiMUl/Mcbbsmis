@@ -117,7 +117,7 @@ Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and ali
 
 ## Exports
 
-The package exports the `Plugin` runtime base class, the `IPlugin` interface, `Command`, and every public plugin-facing interface, type alias and enum (`IPluginContext`, `IPluginTool`, `ISendDanmaku`, `ELanguage`, and so on). The raw command registry is internal to the SDK/server and is not exported from the package root.
+The package exports the `Plugin` runtime base class, the `IPlugin` interface, the `Command` and `CommandGroup` classes, and every public plugin-facing interface, type alias and enum (`IPluginContext`, `IPluginTool`, `ISendDanmaku`, `ELanguage`, and so on). The raw command registry is internal to the SDK/server and is not exported from the package root.
 
 See [plugin authoring guide](https://github.com/lZiMUl/Mcbbsmis/blob/main/apps/plugin-sdk/example/README.md) for the full plugin authoring guide and [core README](https://github.com/lZiMUl/Mcbbsmis/blob/main/apps/core/README.md) for how plugins are loaded.
 

@@ -13,7 +13,7 @@ Each plugin directory contains a `manifest.json`:
 }
 ```
 
-`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` in the plugin directory; the optional `entry` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, the plugin is still loaded as a metadata-only plugin without hooks or tools.
+`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` in the plugin directory; the optional `entry` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, loading fails with an error and the plugin is recorded with `ERROR` status without stopping the server.
 
 Plugins are written in TypeScript. Native type stripping handles erasable syntax directly, and plugins that use non-erasable TypeScript syntax such as `enum` are transformed through `jiti`. No build step is required.
 
@@ -144,7 +144,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 - Calling `register(context)` replays the saved configuration onto `context.command`; `unregister(context)` removes the command only from a context where it was registered.
 - `$name <subcommand> -h` (including nested paths such as `$name lang set -h`) shows subcommand-specific help; `$name -h` shows the full command help with nested subcommands indented.
 
-Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <content> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.
+Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <message> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.
 
 ### Intercepting sends and listens
 
@@ -229,7 +229,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 ```
 
 - `context.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
-- `context.configs.danmaku.list()` / `add(content)` / `remove(content)` manage danmaku keywords; `isBlocked(content)` checks whether a danmaku would be filtered.
+- `context.configs.danmaku.list()` / `add(content)` / `remove(content)` manage the danmaku blacklist; `isBlocked(content)` checks whether a danmaku would be filtered.
 - `context.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
 - Changes are persisted to `~/.config/mcbbsmis/blacklist.json` and take effect immediately.
 
