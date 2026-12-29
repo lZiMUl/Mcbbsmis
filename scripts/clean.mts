@@ -9,17 +9,17 @@ const REPOSITORY_ROOT: string = resolve(
 
 const CLEAN_TARGETS: ReadonlyArray<string> = [
   'productions',
-  'apps/client/.next',
-  'apps/client/.turbo',
-  'apps/client/docs',
+  'apps/panel/.next',
+  'apps/panel/.turbo',
+  'apps/panel/docs',
   'apps/plugin-sdk/.turbo',
   'apps/plugin-sdk/build',
   'apps/plugin-sdk/lib',
   'apps/plugin-sdk/tsconfig.tsbuildinfo',
-  'apps/server/.turbo',
-  'apps/server/build',
-  'apps/server/lib',
-  'apps/server/tsconfig.tsbuildinfo'
+  'apps/core/.turbo',
+  'apps/core/build',
+  'apps/core/lib',
+  'apps/core/tsconfig.tsbuildinfo'
 ];
 
 function isWithinRepository(targetPath: string): boolean {

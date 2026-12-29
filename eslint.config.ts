@@ -9,7 +9,7 @@ import js from '@eslint/js';
 import css from '@eslint/css';
 import markdown from '@eslint/markdown';
 
-const clientFiles: string[] = ['apps/client/**/*.{js,jsx,mjs,ts,tsx,mts,cts}'];
+const panelFiles: string[] = ['apps/panel/**/*.{js,jsx,mjs,ts,tsx,mts,cts}'];
 
 const restrictedAreas: string[] = [
   '**/tests/**',
@@ -33,7 +33,7 @@ for (const config of [...nextVitals, ...nextTs] as Linter.Config[]) {
 
   nextConfigs.push({
     ...config,
-    files: clientFiles,
+    files: panelFiles,
     ignores: [...(config.ignores ?? []), ...restrictedAreas]
   });
 }
@@ -41,7 +41,7 @@ for (const config of [...nextVitals, ...nextTs] as Linter.Config[]) {
 export default defineConfig([
   ...nextConfigs,
   {
-    files: clientFiles,
+    files: panelFiles,
     ignores: restrictedAreas,
     languageOptions: {
       globals: { ...globals.browser }

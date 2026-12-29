@@ -1,3 +1,20 @@
+## [1.6.3] - 2026-12-29
+
+fix(deploy): workspace panel/core layout, plugin APIs and production CLI launcher
+
+- Rename the `client`/`server` workspaces to `panel`/`core` (`apps/panel`, `apps/core`, `@lzimul/mcbbsmis-panel`, `@lzimul/mcbbsmis-core`), stage them as `packages/core` and `packages/panel` in the production template, skip copying the client `.next` `node_modules` and drop the normalized alias deployment log, and remove `packageManager` from the production template
+- Plugin runtime context gains `chat.send(message)` (`IPluginChat`, `IMinecraftSender`), which sends `Plugin <name>: <message>` through the send interceptors with the Mcbbsmis prefix and resolves to `false` when cancelled, the plugin owner is inactive, or no Minecraft connection is available; add the matching language keys and SDK interface exports
+- Redesign the plugin command group and subcommand API: add `CommandGroup` (`IPluginCommandGroup`, `TPluginCommandGroupCallback`), rework `Command` subcommand registration and the command parser, and update the SDK example, tests and documentation
+- Normalize plugin SDK examples and core identifiers: function names use lower camel case (`initUtils`, `profileUtils`, `optionsUtils`, `updateUtils`, `actionBar`), SDK source files are renamed to lower camel case (`command.ts`, `commandGroup.ts`, `plugin.ts`), and the SDK examples inline their types without helper types or helper functions
+- Refresh the root and workspace READMEs plus the plugin SDK READMEs for the `panel`/`core` layout, `context.chat.send`, command groups and example behavior, and update the supported versions table in `SECURITY.md`
+- Production CLI: remove `concurrently` from `templates/productions/cli`, run `start` directly on the core workspace, and replace the `config` script with `bin/configPanelLauncher.mjs` (panel via `next start` with suppressed stdout, core config prompt with inherited TTY stdio), fixing the misaligned ASCII logo animation and the `@inquirer/prompts` prompts that could not be selected; rename the CLI entry to `bin/coreLauncher.mjs`
+- Console log timestamps use `[mm/dd/yyyy HH:MM:ss]` (for example `[12/29/2026 11:18:36]`) instead of pino-pretty's `SYS:standard` format
+- Core and panel log files now contain the same readable text format as the console (core `[mm/dd/yyyy HH:MM:ss] LEVEL: message`, panel `[yyyy-mm-dd HH:MM:ss] LEVEL [mcbbsmis-panel] message`) instead of raw JSON lines, without ANSI colors
+- Minecraft invalid event body warnings now log only the interception message (`#124`) instead of dumping the raw event body
+- Default configuration host changed from `0.0.0.0` to `127.0.0.1` so a fresh profile listens on loopback only (`0.0.0.0` still binds all interfaces when set explicitly)
+- Configuration panel auto-open URL now follows the configured host: `0.0.0.0` and loopback addresses open `http://127.0.0.1:3000`, any other bound IP opens `http://<ip>:3000`
+- Bump production CLI template version to `1.6.3` and production plugin SDK template version to `1.1.0`
+
 ## [1.6.2] - 2026-12-27
 
 fix(logging): client console logger and deployment pino alias normalization

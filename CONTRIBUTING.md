@@ -21,7 +21,7 @@ The root workspace provides these scripts:
 
 | Script               | Description                                     |
 | -------------------- | ----------------------------------------------- |
-| `npm run dev`        | Start the server and client in development mode |
+| `npm run dev`        | Start the core and panel in development mode |
 | `npm run config`     | Start the configuration panel                   |
 | `npm run build`      | Build all workspaces                            |
 | `npm run start`      | Start the built application                     |
@@ -34,8 +34,8 @@ The root workspace provides these scripts:
 
 ## Monorepo Layout
 
-- `apps/server` — server, plugin loader, Minecraft/BiliBili integrations and configuration API
-- `apps/client` — configuration panel web client
+- `apps/core` — core, plugin loader, Minecraft/BiliBili integrations and configuration API
+- `apps/panel` — configuration panel web app
 - `apps/plugin-sdk` — plugin SDK package and example plugin
 - `packages/typescript-config` — shared TypeScript configuration presets
 
@@ -61,7 +61,7 @@ The root workspace provides these scripts:
 - Prefer top-level `function` declarations; use arrow functions only as callbacks.
 - Do not use `eslint-disable` comments.
 - Do not use runtime `undefined` literals; use `void 0` instead. Type annotations may still use `undefined`.
-- Localize `LOGGER` messages through language keys instead of hardcoding strings. Server logging keys start at `#100`; language JSON files keep the `#NNN` key form, while call sites pass unprefixed keys to `translate`.
+- Localize `LOGGER` messages through language keys instead of hardcoding strings. Core logging keys start at `#100`; language JSON files keep the `#NNN` key form, while call sites pass unprefixed keys to `translate`.
 - Keep `tiny-bilibili-ws` pinned to the exact version `1.0.2`.
 - Do not commit generated caches or build outputs such as `build/`, `lib/`, `.next/` and `.vitest/`.
 
