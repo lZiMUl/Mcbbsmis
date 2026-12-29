@@ -184,7 +184,7 @@ describe('initUtils', (): void => {
     expect(existsSync(mocks.pluginsDir)).toBe(true);
 
     const expectedConfig = {
-      host: '0.0.0.0',
+      host: '127.0.0.1',
       port: 5700,
       language: ELanguage.EN_US,
       identifier: '$',

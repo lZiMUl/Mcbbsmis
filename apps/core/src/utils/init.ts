@@ -25,7 +25,7 @@ async function initUtils(force: boolean = false): Promise<boolean> {
     BaseUtils.saveFile(
       Config.getProfilePath,
       BaseUtils.formatConfigurationTemplate({
-        host: '0.0.0.0',
+        host: '127.0.0.1',
         port: 5700,
         language: ELanguage.EN_US,
         identifier: '$',

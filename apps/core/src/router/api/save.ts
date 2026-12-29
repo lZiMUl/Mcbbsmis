@@ -85,7 +85,7 @@ function normalizeConfig(body: unknown): IConfigurationTemplate | null {
   }
 
   return {
-    host: readString(data, 'host', '0.0.0.0'),
+    host: readString(data, 'host', '127.0.0.1'),
     port,
     language,
     identifier: readString(data, 'identifier', '$'),

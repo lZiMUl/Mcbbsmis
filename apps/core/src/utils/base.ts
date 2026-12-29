@@ -110,7 +110,7 @@ class BaseUtils {
 # Global Settings
 # ==============================
 [global]
-# Host address to listen on. Default '0.0.0.0' means all network interfaces.
+# Host address to listen on. Default '127.0.0.1' (loopback only); use '0.0.0.0' to bind all network interfaces.
 host = "${escapeTomlString(host)}"
 
 # Port to listen on.

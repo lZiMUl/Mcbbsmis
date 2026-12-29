@@ -100,7 +100,7 @@ async function optionsUtils(i: number = 1): Promise<IOptionsGenerator | void> {
       username_bili,
       username_xbox
     ]: [string, number, string, number, number, string, string] = [
-      await input({ message: 'Host: ', default: '0.0.0.0', required: true }),
+      await input({ message: 'Host: ', default: '127.0.0.1', required: true }),
       await number({ message: 'Port: ', default: 5700, required: true }),
       await input({
         message: 'Command Identifier: ',
