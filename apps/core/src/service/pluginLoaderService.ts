@@ -14,6 +14,7 @@ import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import BlacklistService from './blacklistService';
 import { createPluginConfigsApi } from './plugin/pluginConfigs';
+import { createPluginConfigStoreFactory } from './plugin/pluginConfigStore';
 import { discoverPlugins } from './plugin/pluginDiscovery';
 import { getErrorMessage } from './plugin/pluginError';
 import { invokeHookWithTimeout } from './plugin/pluginHookTimeout';
@@ -22,6 +23,13 @@ import { loadPluginState, savePluginState } from './plugin/pluginStateStore';
 import PluginCommandService from './pluginCommandService';
 import PluginRuntimeService from './pluginRuntimeService';
 import ToolService from './toolService';
+
+const PLUGIN_COMMAND_REGISTRY_KEY: symbol = Symbol.for(
+  'mcbbsmis.pluginCommandRegistry'
+);
+const PLUGIN_CONFIG_STORE_KEY: symbol = Symbol.for(
+  'mcbbsmis.pluginConfigStore'
+);
 
 function createPluginLogger(pluginName: string): IPluginLogger {
   const prefix: string = `[plugin:${pluginName}]`;
@@ -68,6 +76,7 @@ class PluginLoaderService {
   private readonly runtimeService: PluginRuntimeService;
   private readonly blacklistService: BlacklistService;
   private readonly commandService: PluginCommandService;
+  private readonly pluginConfigsDirPath: string;
   private readonly records: Map<string, IPluginRecord> = new Map();
   private readonly loadedPlugins: Map<string, ILoadedPlugin> = new Map();
   private state: IPluginState = { disabled: [] };
@@ -78,7 +87,8 @@ class PluginLoaderService {
     toolService: ToolService = new ToolService(),
     runtimeService: PluginRuntimeService = PluginRuntimeService.getInstance(),
     blacklistService: BlacklistService = BlacklistService.getInstance(),
-    commandService: PluginCommandService = PluginCommandService.getInstance()
+    commandService: PluginCommandService = PluginCommandService.getInstance(),
+    pluginConfigsDirPath: string = Config.PLUGIN_CONFIGS_DIR_PATH
   ) {
     this.pluginsDirPath = pluginsDirPath;
     this.stateFilePath = stateFilePath;
@@ -86,6 +96,7 @@ class PluginLoaderService {
     this.runtimeService = runtimeService;
     this.blacklistService = blacklistService;
     this.commandService = commandService;
+    this.pluginConfigsDirPath = pluginConfigsDirPath;
   }
 
   public static getInstance(): PluginLoaderService {
@@ -366,20 +377,40 @@ class PluginLoaderService {
 
     const pluginModule: IPluginModule = await loadPluginModule(descriptor);
     const context: IPluginContext = {
-      name: descriptor.name,
-      version: descriptor.version,
-      rootPath: descriptor.rootPath,
-      logger: createPluginLogger(descriptor.name),
+      info: {
+        id: descriptor.id,
+        name: descriptor.name,
+        version: descriptor.version,
+        description: descriptor.description
+      },
+      path: {
+        root: descriptor.rootPath
+      },
+      system: {
+        logger: createPluginLogger(descriptor.name),
+        config: createPluginConfigsApi(this.blacklistService)
+      },
       tools: this.toolService.createScopedRegistry(descriptor.name),
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
-      danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
-      chat: this.runtimeService.createChatApi(descriptor.name),
-      configs: createPluginConfigsApi(this.blacklistService),
-      command: this.commandService.createScopedRegistry(descriptor.name, {
+      message: {
+        danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
+        chat: this.runtimeService.createChatApi(descriptor.name)
+      }
+    };
+    Object.defineProperty(context, PLUGIN_COMMAND_REGISTRY_KEY, {
+      value: this.commandService.createScopedRegistry(descriptor.name, {
         description: descriptor.description,
         version: descriptor.version
-      })
-    };
+      }),
+      enumerable: false
+    });
+    Object.defineProperty(context, PLUGIN_CONFIG_STORE_KEY, {
+      value: createPluginConfigStoreFactory(
+        descriptor.name,
+        this.pluginConfigsDirPath
+      ),
+      enumerable: false
+    });
 
     try {
       if (pluginModule.onLoad) {

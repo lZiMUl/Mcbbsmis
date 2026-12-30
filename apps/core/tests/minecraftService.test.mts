@@ -587,8 +587,25 @@ describe('MinecraftService', (): void => {
     mocks.handleChatCommand.mockClear();
     runtime
       .createInterceptorRegistry('beta')
-      .listen((): { cancel: boolean } => ({
-        cancel: true
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
+      }));
+
+    service.parseEventResult(
+      JSON.stringify({
+        body: { message: '!help', sender: 'Steve', type: 'chat' }
+      }),
+      {} as never
+    );
+
+    expect(mocks.handleChatCommand).not.toHaveBeenCalled();
+
+    runtime
+      .createInterceptorRegistry('gamma')
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: 'custom'
       }));
 
     service.parseEventResult(

@@ -1,4 +1,5 @@
 export interface IPluginDescriptor {
+  id: string;
   name: string;
   description: string;
   version: number[];

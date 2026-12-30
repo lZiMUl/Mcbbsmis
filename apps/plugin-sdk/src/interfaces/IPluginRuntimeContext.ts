@@ -1,18 +1,15 @@
-import type { IPluginConfigs } from './IPluginConfigs';
-import type { IPluginChat } from './IPluginChat';
-import type { IPluginDanmaku } from './IPluginDanmaku';
+import type { IPluginInfo } from './IPluginInfo';
 import type { IPluginInterceptorRegistry } from './IPluginInterceptorRegistry';
-import type { IPluginLogger } from './IPluginLogger';
+import type { IPluginMessage } from './IPluginMessage';
+import type { IPluginPath } from './IPluginPath';
+import type { IPluginSystem } from './IPluginSystem';
 import type { IPluginToolRegistry } from './IPluginToolRegistry';
 
 export interface IPluginRuntimeContext {
-  name: string;
-  version: number[];
-  rootPath: string;
-  logger: IPluginLogger;
+  info: IPluginInfo;
+  path: IPluginPath;
+  system: IPluginSystem;
   tools: IPluginToolRegistry;
   intercept: IPluginInterceptorRegistry;
-  danmaku: IPluginDanmaku;
-  chat: IPluginChat;
-  configs: IPluginConfigs;
+  message: IPluginMessage;
 }

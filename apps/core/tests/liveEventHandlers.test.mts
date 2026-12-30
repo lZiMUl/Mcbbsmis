@@ -81,7 +81,10 @@ interface ISetupOptions {
   minecraft?: boolean;
 }
 
-let registered: Map<string, (data: unknown) => void>;
+let registered: Map<
+  string,
+  (data: unknown, suppressed?: boolean, override?: string) => void
+>;
 let biliBiliService: {
   addService: ReturnType<typeof vi.fn>;
   giftDebounce: ReturnType<typeof vi.fn>;
@@ -89,16 +92,25 @@ let biliBiliService: {
 let tickerService: {
   setData: ReturnType<typeof vi.fn>;
   getData: ReturnType<typeof vi.fn>;
+  setOverride: ReturnType<typeof vi.fn>;
+  getOverride: ReturnType<typeof vi.fn>;
 };
 let minecraft: { sendMessage: ReturnType<typeof vi.fn> };
 
 function setup(options: ISetupOptions = {}): void {
-  registered = new Map<string, (data: unknown) => void>();
+  registered = new Map<
+    string,
+    (data: unknown, suppressed?: boolean, override?: string) => void
+  >();
   biliBiliService = {
     addService: vi.fn(
       (
         event: string,
-        callback: (data: unknown) => void,
+        callback: (
+          data: unknown,
+          suppressed?: boolean,
+          override?: string
+        ) => void,
         status: boolean
       ): void => {
         if (status) {
@@ -110,7 +122,9 @@ function setup(options: ISetupOptions = {}): void {
   };
   tickerService = {
     setData: vi.fn(),
-    getData: vi.fn()
+    getData: vi.fn(),
+    setOverride: vi.fn(),
+    getOverride: vi.fn()
   };
   minecraft = { sendMessage: vi.fn() };
 
@@ -140,7 +154,9 @@ function setup(options: ISetupOptions = {}): void {
   registerLiveEventHandlers(context);
 }
 
-function handler(event: ELiveEvent): (data: unknown) => void {
+function handler(
+  event: ELiveEvent
+): (data: unknown, suppressed?: boolean, override?: string) => void {
   const callback = registered.get(event);
   if (!callback) {
     throw new Error(`Missing handler for ${event}`);
@@ -282,15 +298,149 @@ describe('registerLiveEventHandlers', (): void => {
     handler(ELiveEvent.SEND_GIFT)(gift);
 
     expect(biliBiliService.giftDebounce).toHaveBeenCalledTimes(1);
-    const [debounced, data] = biliBiliService.giftDebounce.mock.calls[0];
+    const [debounced, data, suppressed, override] =
+      biliBiliService.giftDebounce.mock.calls[0];
     expect(data).toEqual(gift);
+    expect(suppressed).toBe(false);
+    expect(override).toBeUndefined();
 
-    (debounced as (value: unknown) => void)(data);
+    (debounced as (value: unknown, flag: boolean, custom?: string) => void)(
+      data,
+      suppressed as boolean,
+      override as string | undefined
+    );
 
     expect(mocks.info).toHaveBeenCalledWith('[alice]: 投喂 辣条 * 3');
     expect(minecraft.sendMessage).toHaveBeenCalledWith(
       '§9Gift §b[§calice§b]§d: §6投喂 §b辣条 §6* §a3'
     );
+  });
+
+  it('logs but does not send to minecraft when an event is suppressed', (): void => {
+    const gift = {
+      uname: 'alice',
+      action: '投喂',
+      giftName: '辣条',
+      num: 3
+    };
+
+    handler(ELiveEvent.USER_FOLLOW)({ uname: 'alice' }, true);
+    handler(ELiveEvent.USER_SHARE)({ uname: 'alice' }, true);
+    handler(ELiveEvent.USER_LIKE)({ uname: 'alice' }, true);
+    handler(ELiveEvent.SEND_DANMAKU)(
+      {
+        uname: 'alice',
+        danmu: 'hello',
+        medalStatus: false,
+        medalLevel: 0,
+        medalName: ''
+      },
+      true
+    );
+    handler(ELiveEvent.SEND_GIFT)(gift, true);
+
+    const [debounced, data, suppressed, override] =
+      biliBiliService.giftDebounce.mock.calls[0];
+    expect(suppressed).toBe(true);
+    expect(override).toBeUndefined();
+    (debounced as (value: unknown, flag: boolean, custom?: string) => void)(
+      data,
+      suppressed as boolean,
+      override as string | undefined
+    );
+
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: follow');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: share');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: like');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: hello');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: 投喂 辣条 * 3');
+    expect(minecraft.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('sends the override string instead of the default chat output', (): void => {
+    handler(ELiveEvent.USER_FOLLOW)(
+      { uname: 'alice' },
+      true,
+      'follow override'
+    );
+    handler(ELiveEvent.USER_SHARE)({ uname: 'alice' }, true, 'share override');
+    handler(ELiveEvent.USER_LIKE)({ uname: 'alice' }, true, 'like override');
+    handler(ELiveEvent.SEND_DANMAKU)(
+      {
+        uname: 'alice',
+        danmu: 'hello',
+        medalStatus: false,
+        medalLevel: 0,
+        medalName: ''
+      },
+      true,
+      'danmaku override'
+    );
+
+    expect(minecraft.sendMessage).toHaveBeenNthCalledWith(1, 'follow override');
+    expect(minecraft.sendMessage).toHaveBeenNthCalledWith(2, 'share override');
+    expect(minecraft.sendMessage).toHaveBeenNthCalledWith(3, 'like override');
+    expect(minecraft.sendMessage).toHaveBeenNthCalledWith(
+      4,
+      'danmaku override'
+    );
+  });
+
+  it('sends the gift override string from the debounced callback', (): void => {
+    const gift = {
+      uname: 'alice',
+      action: '投喂',
+      giftName: '辣条',
+      num: 3
+    };
+
+    handler(ELiveEvent.SEND_GIFT)(gift, true, 'gift override');
+
+    const [debounced, data, suppressed, override] =
+      biliBiliService.giftDebounce.mock.calls[0];
+    expect(suppressed).toBe(true);
+    expect(override).toBe('gift override');
+    (debounced as (value: unknown, flag: boolean, custom?: string) => void)(
+      data,
+      suppressed as boolean,
+      override as string | undefined
+    );
+
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: 投喂 辣条 * 3');
+    expect(minecraft.sendMessage).toHaveBeenCalledWith('gift override');
+  });
+
+  it('logs but skips action bar updates for suppressed join, view and online events', (): void => {
+    handler(ELiveEvent.USER_JOIN)({ uname: 'alice' }, true);
+    handler(ELiveEvent.VIEW_COUNT)({ num: 99 }, true);
+    handler(ELiveEvent.ONLINE_COUNT)({ count: 5 }, true);
+
+    expect(mocks.info).toHaveBeenCalledWith('join [alice]');
+    expect(tickerService.setData).not.toHaveBeenCalled();
+    expect(tickerService.setOverride).not.toHaveBeenCalled();
+    expect(mocks.hideUserJoin).not.toHaveBeenCalled();
+  });
+
+  it('sets action bar overrides for join, view and online events', (): void => {
+    handler(ELiveEvent.USER_JOIN)({ uname: 'alice' }, true, 'join override');
+    handler(ELiveEvent.VIEW_COUNT)({ num: 99 }, true, 'view override');
+    handler(ELiveEvent.ONLINE_COUNT)({ count: 5 }, true, 'online override');
+
+    expect(mocks.info).toHaveBeenCalledWith('join [alice]');
+    expect(tickerService.setOverride).toHaveBeenCalledWith(
+      ELiveEvent.USER_JOIN,
+      'join override'
+    );
+    expect(tickerService.setOverride).toHaveBeenCalledWith(
+      ELiveEvent.VIEW_COUNT,
+      'view override'
+    );
+    expect(tickerService.setOverride).toHaveBeenCalledWith(
+      ELiveEvent.ONLINE_COUNT,
+      'online override'
+    );
+    expect(tickerService.setData).not.toHaveBeenCalled();
+    expect(mocks.hideUserJoin).toHaveBeenCalledWith(null);
   });
 
   it('tolerates a missing minecraft connection', (): void => {

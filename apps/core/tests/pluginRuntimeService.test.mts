@@ -112,7 +112,7 @@ describe('PluginRuntimeService', (): void => {
     expect(result).toEqual({ cancelled: false, content: 'fixed' });
   });
 
-  it('rewrites and cancels listened events', (): void => {
+  it('rewrites and suppresses listened events', (): void => {
     runtime.createInterceptorRegistry('alpha').listen(event => {
       if (event.source === 'bilibili' && event.event === 'SEND_DANMAKU') {
         return {
@@ -131,21 +131,194 @@ describe('PluginRuntimeService', (): void => {
       data: { uname: 'original' }
     });
     expect(rewritten).toEqual({
-      cancelled: false,
+      suppressed: false,
       data: { uname: 'rewritten' }
     });
 
     runtime
       .createInterceptorRegistry('beta')
-      .listen((): { cancel: boolean } => ({
-        cancel: true
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
       }));
     const cancelled: IInterceptedListen = runtime.interceptListen({
       source: 'minecraft',
       event: 'chat',
       data: { message: 'hi', sender: 'Steve', type: 'chat' }
     });
-    expect(cancelled.cancelled).toBe(true);
+    expect(cancelled.suppressed).toBe(true);
+  });
+
+  it('keeps running listen interceptors after cancel and isolates the original data', (): void => {
+    const calls: string[] = [];
+    const received: unknown[] = [];
+    runtime.createInterceptorRegistry('alpha').listen(
+      (event): { cancel: true; data: string } => {
+        calls.push('cancel');
+        received.push(event.data);
+        return { cancel: true, data: 'first-rewrite' };
+      },
+      { priority: 3 }
+    );
+    runtime.createInterceptorRegistry('beta').listen(
+      (event): { data: unknown } => {
+        calls.push('rewrite');
+        received.push(event.data);
+        return { data: 'second-rewrite' };
+      },
+      { priority: 2 }
+    );
+    runtime.createInterceptorRegistry('gamma').listen(
+      (event): void => {
+        calls.push('observer');
+        received.push(event.data);
+      },
+      { priority: 1 }
+    );
+
+    const result: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+
+    expect(calls).toEqual(['cancel', 'rewrite', 'observer']);
+    expect(received).toEqual(['original', 'original', 'original']);
+    expect(result).toEqual({
+      suppressed: true,
+      data: 'second-rewrite',
+      override: 'first-rewrite'
+    });
+  });
+
+  it('derives an override only from a cancel with non-empty string data', (): void => {
+    runtime
+      .createInterceptorRegistry('alpha')
+      .listen((): { cancel: true } => ({ cancel: true }));
+    const noData: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(noData).toEqual({ suppressed: true, data: 'original' });
+    expect(noData.override).toBeUndefined();
+
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
+      }));
+    const empty: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(empty).toEqual({ suppressed: true, data: 'original' });
+    expect(empty.override).toBeUndefined();
+
+    runtime
+      .createInterceptorRegistry('delta')
+      .listen(((): unknown => ({ cancel: true, data: 123 })) as never);
+    const nonString: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(nonString).toEqual({ suppressed: true, data: 'original' });
+    expect(nonString.override).toBeUndefined();
+
+    runtime
+      .createInterceptorRegistry('gamma')
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: 'custom'
+      }));
+    const overridden: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(overridden).toEqual({
+      suppressed: true,
+      data: 'original',
+      override: 'custom'
+    });
+  });
+
+  it('lets the last cancel interceptor decide the override', (): void => {
+    runtime
+      .createInterceptorRegistry('alpha')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: 'A' }),
+        { priority: 2 }
+      );
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: '' }),
+        { priority: 1 }
+      );
+    const noOverride: IInterceptedListen = runtime.interceptListen({
+      source: 'bilibili',
+      event: 'USER_FOLLOW',
+      data: 'original'
+    });
+    expect(noOverride).toEqual({ suppressed: true, data: 'original' });
+    expect(noOverride.override).toBeUndefined();
+
+    runtime.unregisterOwner('alpha');
+    runtime.unregisterOwner('beta');
+    runtime
+      .createInterceptorRegistry('gamma')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: '' }),
+        { priority: 2 }
+      );
+    runtime
+      .createInterceptorRegistry('delta')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: 'B' }),
+        { priority: 1 }
+      );
+    const overridden: IInterceptedListen = runtime.interceptListen({
+      source: 'bilibili',
+      event: 'USER_FOLLOW',
+      data: 'original'
+    });
+    expect(overridden).toEqual({
+      suppressed: true,
+      data: 'original',
+      override: 'B'
+    });
+  });
+
+  it('keeps non-cancel data rewrites working alongside a cancel override', (): void => {
+    runtime.createInterceptorRegistry('alpha').listen(
+      (): { cancel: true; data: string } => ({
+        cancel: true,
+        data: 'custom'
+      }),
+      { priority: 2 }
+    );
+    runtime.createInterceptorRegistry('beta').listen(
+      (event): { data: unknown } => ({
+        data: `${String(event.data)}-rewritten`
+      }),
+      { priority: 1 }
+    );
+
+    const result: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+
+    expect(result).toEqual({
+      suppressed: true,
+      data: 'original-rewritten',
+      override: 'custom'
+    });
   });
 
   it('sends danmaku through interceptors and the attached sender', async (): Promise<void> => {
@@ -279,9 +452,11 @@ describe('PluginRuntimeService', (): void => {
 
   it('runs listen interceptors by descending priority with stable ties', (): void => {
     const calls: string[] = [];
+    const received: unknown[] = [];
     runtime.createInterceptorRegistry('alpha').listen(
       (event: { data: unknown }): { data: unknown } => {
         calls.push('low');
+        received.push(event.data);
         return { data: `${String(event.data)}-low` };
       },
       { priority: 1 }
@@ -290,11 +465,13 @@ describe('PluginRuntimeService', (): void => {
       .createInterceptorRegistry('beta')
       .listen((event): { data: unknown } => {
         calls.push('default');
+        received.push(event.data);
         return { data: `${String(event.data)}-default` };
       });
     runtime.createInterceptorRegistry('gamma').listen(
       (event: { data: unknown }): { data: unknown } => {
         calls.push('high');
+        received.push(event.data);
         return { data: `${String(event.data)}-high` };
       },
       { priority: 5 }
@@ -307,9 +484,10 @@ describe('PluginRuntimeService', (): void => {
     });
 
     expect(calls).toEqual(['high', 'low', 'default']);
+    expect(received).toEqual(['start', 'start', 'start']);
     expect(result).toEqual({
-      cancelled: false,
-      data: 'start-high-low-default'
+      suppressed: false,
+      data: 'start-default'
     });
   });
 
@@ -362,7 +540,7 @@ describe('PluginRuntimeService', (): void => {
       data: 'original'
     });
 
-    expect(result).toEqual({ cancelled: false, data: 'fixed' });
+    expect(result).toEqual({ suppressed: false, data: 'fixed' });
     await new Promise<void>((resolve: () => void): void => {
       setTimeout(resolve, 0);
     });

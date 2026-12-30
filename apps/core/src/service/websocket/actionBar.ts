@@ -15,48 +15,69 @@ export function buildActionBar(
     ELiveEvent.USER_JOIN
   );
 
-  if (status.join && joinUser) {
-    actionBar.push(
-      minecraftTemplate(
-        `%c${messages.join.replace('%s', `%c[%c${joinUser}%c]%c`)}`,
-        EMinecraftColor.WHITE,
-        EMinecraftColor.AQUA,
-        EMinecraftColor.RED,
-        EMinecraftColor.AQUA,
-        EMinecraftColor.WHITE
-      )
+  if (status.join) {
+    const joinOverride: string | null = tickerService.getOverride(
+      ELiveEvent.USER_JOIN
     );
+    if (joinOverride !== null) {
+      actionBar.push(joinOverride);
+    } else if (joinUser) {
+      actionBar.push(
+        minecraftTemplate(
+          `%c${messages.join.replace('%s', `%c[%c${joinUser}%c]%c`)}`,
+          EMinecraftColor.WHITE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.RED,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.WHITE
+        )
+      );
+    }
   }
 
   if (status.view) {
-    actionBar.push(
-      minecraftTemplate(
-        `%c${messages.view}%c: %c[%c${
-          tickerService.getData<number>(ELiveEvent.VIEW_COUNT) ||
-          messages.loading
-        }%c]`,
-        EMinecraftColor.WHITE,
-        EMinecraftColor.LIGHT_PURPLE,
-        EMinecraftColor.AQUA,
-        EMinecraftColor.WHITE,
-        EMinecraftColor.AQUA
-      )
+    const viewOverride: string | null = tickerService.getOverride(
+      ELiveEvent.VIEW_COUNT
     );
+    if (viewOverride !== null) {
+      actionBar.push(viewOverride);
+    } else {
+      actionBar.push(
+        minecraftTemplate(
+          `%c${messages.view}%c: %c[%c${
+            tickerService.getData<number>(ELiveEvent.VIEW_COUNT) ||
+            messages.loading
+          }%c]`,
+          EMinecraftColor.WHITE,
+          EMinecraftColor.LIGHT_PURPLE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.WHITE,
+          EMinecraftColor.AQUA
+        )
+      );
+    }
   }
   if (status.online) {
-    actionBar.push(
-      minecraftTemplate(
-        `%c${messages.online}%c: %c[%c${
-          tickerService.getData<number>(ELiveEvent.ONLINE_COUNT) ||
-          messages.loading
-        }%c]`,
-        EMinecraftColor.WHITE,
-        EMinecraftColor.LIGHT_PURPLE,
-        EMinecraftColor.AQUA,
-        EMinecraftColor.WHITE,
-        EMinecraftColor.AQUA
-      )
+    const onlineOverride: string | null = tickerService.getOverride(
+      ELiveEvent.ONLINE_COUNT
     );
+    if (onlineOverride !== null) {
+      actionBar.push(onlineOverride);
+    } else {
+      actionBar.push(
+        minecraftTemplate(
+          `%c${messages.online}%c: %c[%c${
+            tickerService.getData<number>(ELiveEvent.ONLINE_COUNT) ||
+            messages.loading
+          }%c]`,
+          EMinecraftColor.WHITE,
+          EMinecraftColor.LIGHT_PURPLE,
+          EMinecraftColor.AQUA,
+          EMinecraftColor.WHITE,
+          EMinecraftColor.AQUA
+        )
+      );
+    }
   }
 
   return actionBar;

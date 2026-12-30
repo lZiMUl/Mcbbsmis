@@ -76,7 +76,7 @@ describe('BiliBiliService', (): void => {
 
     service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
 
-    expect(callback).toHaveBeenCalledWith({ uname: 'alice' });
+    expect(callback).toHaveBeenCalledWith({ uname: 'alice' }, false, void 0);
   });
 
   it('ignores disabled services', (): void => {
@@ -106,10 +106,14 @@ describe('BiliBiliService', (): void => {
 
     service.giftDebounce(callback, gift);
 
-    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift);
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, false, void 0);
+
+    service.giftDebounce(callback, gift, true);
+
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, true, void 0);
   });
 
-  it('lets plugins rewrite and cancel emitted events', (): void => {
+  it('lets plugins rewrite and suppress emitted events', (): void => {
     const runtime = new PluginRuntimeService();
     runtime.createInterceptorRegistry('alpha').listen(event => {
       if (event.event === ELiveEvent.USER_JOIN) {
@@ -122,23 +126,39 @@ describe('BiliBiliService', (): void => {
     service.addService(ELiveEvent.USER_JOIN, callback, true);
 
     service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
-    expect(callback).toHaveBeenCalledWith({ uname: 'rewritten' });
+    expect(callback).toHaveBeenCalledWith(
+      { uname: 'rewritten' },
+      false,
+      void 0
+    );
 
     callback.mockClear();
     runtime
       .createInterceptorRegistry('beta')
-      .listen((): { cancel: boolean } => ({
-        cancel: true
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
       }));
 
     service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
-    expect(callback).not.toHaveBeenCalled();
+    expect(callback).toHaveBeenCalledWith({ uname: 'rewritten' }, true, void 0);
   });
 
   it('forwards incoming danmaku to plugin danmaku listeners', (): void => {
     const runtime = new PluginRuntimeService();
     const listener = vi.fn();
     runtime.createDanmakuApi('alpha').on(listener);
+    runtime.createInterceptorRegistry('beta').listen(event => {
+      if (
+        event.source === 'bilibili' &&
+        event.event === ELiveEvent.SEND_DANMAKU
+      ) {
+        return {
+          data: { ...(event.data as ISendDanmaku), uname: 'rewritten' }
+        };
+      }
+      return void 0;
+    });
     const service = new BiliBiliService({} as never, runtime);
     const danmaku: ISendDanmaku = {
       danmu: 'hello',
@@ -151,6 +171,76 @@ describe('BiliBiliService', (): void => {
     service.emit(ELiveEvent.SEND_DANMAKU, danmaku);
 
     expect(listener).toHaveBeenCalledWith(danmaku);
+  });
+
+  it('isolates the original data from listen rewrites for other listeners and danmaku listeners', (): void => {
+    const runtime = new PluginRuntimeService();
+    const seen: unknown[] = [];
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (
+        event.source === 'bilibili' &&
+        event.event === ELiveEvent.SEND_DANMAKU
+      ) {
+        return {
+          data: { ...(event.data as ISendDanmaku), uname: 'rewritten' }
+        };
+      }
+      return void 0;
+    });
+    runtime.createInterceptorRegistry('beta').listen(event => {
+      if (
+        event.source === 'bilibili' &&
+        event.event === ELiveEvent.SEND_DANMAKU
+      ) {
+        seen.push(event.data);
+      }
+    });
+    const danmakuListener = vi.fn();
+    runtime.createDanmakuApi('alpha').on(danmakuListener);
+    const service = new BiliBiliService({} as never, runtime);
+    const serviceCallback = vi.fn();
+    service.addService(ELiveEvent.SEND_DANMAKU, serviceCallback, true);
+    const danmaku: ISendDanmaku = {
+      danmu: 'hello',
+      uname: 'alice',
+      medalStatus: false,
+      medalLevel: 0,
+      medalName: ''
+    };
+
+    service.emit(ELiveEvent.SEND_DANMAKU, danmaku);
+
+    expect(seen).toEqual([danmaku]);
+    expect(danmakuListener).toHaveBeenCalledWith(danmaku);
+    expect(serviceCallback).toHaveBeenCalledWith(
+      { ...danmaku, uname: 'rewritten' },
+      false,
+      void 0
+    );
+  });
+
+  it('forwards a cancel override to emitted listeners', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (
+        event.source === 'bilibili' &&
+        event.event === ELiveEvent.USER_FOLLOW
+      ) {
+        return { cancel: true, data: 'custom follow' };
+      }
+      return void 0;
+    });
+    const service = new BiliBiliService({} as never, runtime);
+    const callback = vi.fn();
+    service.addService(ELiveEvent.USER_FOLLOW, callback, true);
+
+    service.emit(ELiveEvent.USER_FOLLOW, { uname: 'alice' });
+
+    expect(callback).toHaveBeenCalledWith(
+      { uname: 'alice' },
+      true,
+      'custom follow'
+    );
   });
 
   it('drops events blocked by the user and danmaku blacklists', (): void => {
@@ -173,7 +263,7 @@ describe('BiliBiliService', (): void => {
     };
 
     expect(service.emit(ELiveEvent.SEND_DANMAKU, danmaku)).toBe(true);
-    expect(callback).toHaveBeenCalledWith(danmaku);
+    expect(callback).toHaveBeenCalledWith(danmaku, false, void 0);
     expect(listener).toHaveBeenCalledWith(danmaku);
 
     expect(
@@ -275,7 +365,7 @@ describe('BiliBiliService', (): void => {
     expect(events).toEqual([]);
   });
 
-  it('does not dispatch keyword events when Bilibili listen is cancelled', (): void => {
+  it('dispatches keyword events even when Bilibili listen is cancelled', (): void => {
     const runtime = new PluginRuntimeService();
     const events: Array<{ source: string; event: string; data: unknown }> = [];
     runtime.createInterceptorRegistry('alpha').listen(event => {
@@ -292,7 +382,7 @@ describe('BiliBiliService', (): void => {
         event.source === 'bilibili' &&
         event.event === ELiveEvent.SEND_DANMAKU
       ) {
-        return { cancel: true };
+        return { cancel: true, data: '' };
       }
       return void 0;
     });
@@ -310,7 +400,14 @@ describe('BiliBiliService', (): void => {
       medalName: ''
     };
 
-    expect(service.emit(ELiveEvent.SEND_DANMAKU, danmaku)).toBe(false);
-    expect(events).toEqual([]);
+    service.emit(ELiveEvent.SEND_DANMAKU, danmaku);
+
+    expect(events).toEqual([
+      {
+        source: 'keyword',
+        event: 'greet',
+        data: { keyword: 'hello', action: 'greet', danmaku }
+      }
+    ]);
   });
 });
