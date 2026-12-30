@@ -52,7 +52,7 @@ The plugin context exposes `info` (`id`, `name`, `version`, `description`), `pat
 
 ### Declaring commands
 
-Commands are declared with `new Command(name)` and registered with `register(context)`; plugins cannot access the command registry directly (`context.command` does not exist on `IPluginContext`), and commands are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
+Commands are declared with `new Command(name)` and registered with `register(context)`; plugins cannot access the command registry directly (there is no command API on `IPluginContext`), and commands are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
 
 ```ts
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
