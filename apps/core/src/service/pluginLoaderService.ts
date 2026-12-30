@@ -379,14 +379,15 @@ class PluginLoaderService {
     const context: IPluginContext = {
       info: {
         name: descriptor.name,
-        version: descriptor.version
+        version: descriptor.version,
+        description: descriptor.description
       },
       path: {
         root: descriptor.rootPath
       },
       system: {
         logger: createPluginLogger(descriptor.name),
-        configs: createPluginConfigsApi(this.blacklistService)
+        config: createPluginConfigsApi(this.blacklistService)
       },
       tools: this.toolService.createScopedRegistry(descriptor.name),
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),

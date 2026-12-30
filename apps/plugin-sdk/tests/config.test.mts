@@ -56,7 +56,8 @@ function createContext(pluginName: string): IFakeContextResult {
   const context: IPluginContext = {
     info: {
       name: pluginName,
-      version: [1, 0, 0]
+      version: [1, 0, 0],
+      description: ''
     },
     path: {
       root: ''
@@ -68,7 +69,7 @@ function createContext(pluginName: string): IFakeContextResult {
         warn: (): void => {},
         error: (): void => {}
       },
-      configs: {}
+      config: {}
     },
     tools: {
       register: (): never => {

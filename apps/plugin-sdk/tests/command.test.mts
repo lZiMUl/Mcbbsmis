@@ -179,7 +179,8 @@ const createContext = (
   const context: IPluginContext = {
     info: {
       name,
-      version: [1, 0, 0]
+      version: [1, 0, 0],
+      description: ''
     },
     path: {
       root: ''
@@ -191,7 +192,7 @@ const createContext = (
         warn: (): void => {},
         error: (): void => {}
       },
-      configs: {}
+      config: {}
     },
     tools: {
       register: (): never => {

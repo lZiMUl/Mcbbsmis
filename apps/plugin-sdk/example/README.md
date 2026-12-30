@@ -47,7 +47,7 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes `info` (`name`, `version`), `path` (`root`), `system` (`logger`, `configs`), `tools`, `intercept` and `message` (`danmaku`, `chat`). The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes `info` (`name`, `version`, `description`), `path` (`root`), `system` (`logger`, `config`), `tools`, `intercept` and `message` (`danmaku`, `chat`). The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
@@ -148,7 +148,7 @@ Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and ali
 
 ### Persistent plugin configuration
 
-Plugins persist their own key-value configuration with the SDK `Config` class. The config store is not exposed on `context` (`context.config` does not exist on `IPluginContext`); `context.system.configs` remains the global configuration and blacklist API. Create a `Config`, register it with the context, and read or write JSON-serializable values:
+Plugins persist their own key-value configuration with the SDK `Config` class. The config store is not exposed on `context` (`context.config` does not exist on `IPluginContext`); `context.system.config` remains the global configuration and blacklist API. Create a `Config`, register it with the context, and read or write JSON-serializable values:
 
 ```ts
 import { Config, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
@@ -236,27 +236,27 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 
 ### Reading and updating configuration
 
-`context.system.configs` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
+`context.system.config` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
 
 ```ts
 export default class ExamplePlugin extends Plugin implements IPlugin {
   public onLoad(context: IPluginContext): void {
-    context.system.configs.danmaku.add('blocked word');
-    context.system.configs.user.add('spammer');
+    context.system.config.danmaku.add('blocked word');
+    context.system.config.user.add('spammer');
     context.tools.register({
       name: 'demo.room',
       description: 'Read the configured room id',
       execute() {
-        return context.system.configs.get('bilibili', 'roomid');
+        return context.system.config.get('bilibili', 'roomid');
       }
     });
   }
 }
 ```
 
-- `context.system.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
-- `context.system.configs.danmaku.list()` / `add(content)` / `remove(content)` manage the danmaku blacklist; `isBlocked(content)` checks whether a danmaku would be filtered.
-- `context.system.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
+- `context.system.config.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
+- `context.system.config.danmaku.list()` / `add(content)` / `remove(content)` manage the danmaku blacklist; `isBlocked(content)` checks whether a danmaku would be filtered.
+- `context.system.config.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
 - Changes are persisted to `~/.config/mcbbsmis/blacklist.json` and take effect immediately.
 
 Chat commands:

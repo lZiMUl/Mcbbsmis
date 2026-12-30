@@ -15,14 +15,14 @@ vi.mock('../src/config', () => ({
   }
 }));
 
-import type { IPluginConfigs } from '../src/interfaces/IPluginConfigs';
+import type { IPluginConfig } from '../src/interfaces/IPluginConfig';
 import BlacklistService from '../src/service/blacklistService';
 import { createPluginConfigsApi } from '../src/service/plugin/pluginConfigs';
 
 describe('createPluginConfigsApi', (): void => {
   let tempRoot: string;
   let blacklist: BlacklistService;
-  let configs: IPluginConfigs;
+  let configs: IPluginConfig;
 
   beforeEach((): void => {
     tempRoot = mkdtempSync(join(tmpdir(), 'mcbbsmis-plugin-configs-'));

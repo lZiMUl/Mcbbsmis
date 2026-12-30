@@ -934,9 +934,10 @@ module.exports = {
     onLoad(context) {
       events.push('info-name:' + context.info.name);
       events.push('info-version:' + context.info.version.join('.'));
+      events.push('info-description:' + context.info.description);
       events.push('path-root:' + context.path.root.endsWith('meta-demo'));
       events.push('system-logger:' + typeof context.system.logger.info);
-      events.push('system-configs:' + typeof context.system.configs.get);
+      events.push('system-config:' + typeof context.system.config.get);
       events.push('message-danmaku:' + typeof context.message.danmaku.send);
       events.push('message-chat:' + typeof context.message.chat.send);
     }
@@ -960,9 +961,10 @@ module.exports = {
     expect(events).toEqual([
       'info-name:meta-demo',
       'info-version:2.3.1',
+      'info-description:Meta plugin',
       'path-root:true',
       'system-logger:function',
-      'system-configs:function',
+      'system-config:function',
       'message-danmaku:function',
       'message-chat:function'
     ]);
