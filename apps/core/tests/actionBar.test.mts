@@ -33,11 +33,15 @@ function createStatus(
 }
 
 function createTicker(
-  values: Record<string, string | number | null> = {}
+  values: Record<string, string | number | null> = {},
+  overrides: Record<string, string> = {}
 ): TickerService<string | number | null> {
   return {
     getData: vi.fn((key: string): string | number | null =>
       key in values ? values[key] : null
+    ),
+    getOverride: vi.fn((key: string): string | null =>
+      key in overrides ? overrides[key] : null
     )
   } as unknown as TickerService<string | number | null>;
 }
@@ -117,5 +121,54 @@ describe('buildActionBar', (): void => {
       '§f观看§d: §b[§f5§b]',
       '§f在线§d: §b[§f8§b]'
     ]);
+  });
+
+  it('renders override entries for join, view and online', (): void => {
+    const ticker = createTicker(
+      {
+        [ELiveEvent.USER_JOIN]: 'Bob',
+        [ELiveEvent.VIEW_COUNT]: 5,
+        [ELiveEvent.ONLINE_COUNT]: 8
+      },
+      {
+        [ELiveEvent.USER_JOIN]: 'join override',
+        [ELiveEvent.VIEW_COUNT]: 'view override',
+        [ELiveEvent.ONLINE_COUNT]: 'online override'
+      }
+    );
+
+    expect(
+      buildActionBar(
+        ticker,
+        messages,
+        createStatus({ join: true, view: true, online: true })
+      )
+    ).toEqual(['join override', 'view override', 'online override']);
+  });
+
+  it('renders the join override without a cached user', (): void => {
+    const ticker = createTicker(
+      {},
+      {
+        [ELiveEvent.USER_JOIN]: 'join override'
+      }
+    );
+
+    expect(
+      buildActionBar(ticker, messages, createStatus({ join: true }))
+    ).toEqual(['join override']);
+  });
+
+  it('omits overridden entries when the option is disabled', (): void => {
+    const ticker = createTicker(
+      {},
+      {
+        [ELiveEvent.USER_JOIN]: 'join override',
+        [ELiveEvent.VIEW_COUNT]: 'view override',
+        [ELiveEvent.ONLINE_COUNT]: 'online override'
+      }
+    );
+
+    expect(buildActionBar(ticker, messages, createStatus())).toEqual([]);
   });
 });

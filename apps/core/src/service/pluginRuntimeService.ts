@@ -177,6 +177,7 @@ class PluginRuntimeService {
     const originalData: unknown = event.data;
     let data: unknown = originalData;
     let suppressed: boolean = false;
+    let override: string | undefined = void 0;
     for (const entry of this.getOrderedEntries(this.listenInterceptors)) {
       let result: IListenInterceptResult | void;
       try {
@@ -207,12 +208,17 @@ class PluginRuntimeService {
       }
       if (result.cancel === true) {
         suppressed = true;
-      }
-      if (result.data !== void 0) {
+        override =
+          typeof result.data === 'string' && result.data.length > 0
+            ? result.data
+            : void 0;
+      } else if (result.data !== void 0) {
         data = result.data;
       }
     }
-    return { suppressed, data };
+    return override === void 0
+      ? { suppressed, data }
+      : { suppressed, data, override };
   }
 
   public async sendDanmaku(message: string, owner: string): Promise<boolean> {

@@ -35,7 +35,7 @@ class BiliBiliService extends EventEmitter {
 
   public addService<T>(
     event: ELiveEvent,
-    cb: (data: T, suppressed?: boolean) => void,
+    cb: (data: T, suppressed?: boolean, override?: string) => void,
     status: boolean = false
   ): void {
     if (status) {
@@ -44,11 +44,12 @@ class BiliBiliService extends EventEmitter {
   }
 
   public giftDebounce<T extends ISendGift>(
-    cb: (data: T, suppressed: boolean) => void,
+    cb: (data: T, suppressed: boolean, override?: string) => void,
     data: T,
-    suppressed: boolean = false
+    suppressed: boolean = false,
+    override?: string
   ): void {
-    this.giftDebouncer.debounce<T>(cb, data, suppressed);
+    this.giftDebouncer.debounce<T>(cb, data, suppressed, override);
   }
 
   public emit(eventName: ELiveEvent, ...args: unknown[]): boolean {
@@ -87,7 +88,12 @@ class BiliBiliService extends EventEmitter {
         }
       }
     }
-    return super.emit(eventName, intercepted.data, intercepted.suppressed);
+    return super.emit(
+      eventName,
+      intercepted.data,
+      intercepted.suppressed,
+      intercepted.override
+    );
   }
 
   private isBlocked(eventName: ELiveEvent, data: unknown): boolean {

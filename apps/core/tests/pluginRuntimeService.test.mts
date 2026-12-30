@@ -137,8 +137,9 @@ describe('PluginRuntimeService', (): void => {
 
     runtime
       .createInterceptorRegistry('beta')
-      .listen((): { cancel: boolean } => ({
-        cancel: true
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
       }));
     const cancelled: IInterceptedListen = runtime.interceptListen({
       source: 'minecraft',
@@ -152,7 +153,7 @@ describe('PluginRuntimeService', (): void => {
     const calls: string[] = [];
     const received: unknown[] = [];
     runtime.createInterceptorRegistry('alpha').listen(
-      (event): { cancel: boolean; data: unknown } => {
+      (event): { cancel: true; data: string } => {
         calls.push('cancel');
         received.push(event.data);
         return { cancel: true, data: 'first-rewrite' };
@@ -183,7 +184,141 @@ describe('PluginRuntimeService', (): void => {
 
     expect(calls).toEqual(['cancel', 'rewrite', 'observer']);
     expect(received).toEqual(['original', 'original', 'original']);
-    expect(result).toEqual({ suppressed: true, data: 'second-rewrite' });
+    expect(result).toEqual({
+      suppressed: true,
+      data: 'second-rewrite',
+      override: 'first-rewrite'
+    });
+  });
+
+  it('derives an override only from a cancel with non-empty string data', (): void => {
+    runtime
+      .createInterceptorRegistry('alpha')
+      .listen(((): unknown => ({ cancel: true })) as never);
+    const noData: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(noData).toEqual({ suppressed: true, data: 'original' });
+    expect(noData.override).toBeUndefined();
+
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
+      }));
+    const empty: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(empty).toEqual({ suppressed: true, data: 'original' });
+    expect(empty.override).toBeUndefined();
+
+    runtime
+      .createInterceptorRegistry('delta')
+      .listen(((): unknown => ({ cancel: true, data: 123 })) as never);
+    const nonString: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(nonString).toEqual({ suppressed: true, data: 'original' });
+    expect(nonString.override).toBeUndefined();
+
+    runtime
+      .createInterceptorRegistry('gamma')
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: 'custom'
+      }));
+    const overridden: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+    expect(overridden).toEqual({
+      suppressed: true,
+      data: 'original',
+      override: 'custom'
+    });
+  });
+
+  it('lets the last cancel interceptor decide the override', (): void => {
+    runtime
+      .createInterceptorRegistry('alpha')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: 'A' }),
+        { priority: 2 }
+      );
+    runtime
+      .createInterceptorRegistry('beta')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: '' }),
+        { priority: 1 }
+      );
+    const noOverride: IInterceptedListen = runtime.interceptListen({
+      source: 'bilibili',
+      event: 'USER_FOLLOW',
+      data: 'original'
+    });
+    expect(noOverride).toEqual({ suppressed: true, data: 'original' });
+    expect(noOverride.override).toBeUndefined();
+
+    runtime.unregisterOwner('alpha');
+    runtime.unregisterOwner('beta');
+    runtime
+      .createInterceptorRegistry('gamma')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: '' }),
+        { priority: 2 }
+      );
+    runtime
+      .createInterceptorRegistry('delta')
+      .listen(
+        (): { cancel: true; data: string } => ({ cancel: true, data: 'B' }),
+        { priority: 1 }
+      );
+    const overridden: IInterceptedListen = runtime.interceptListen({
+      source: 'bilibili',
+      event: 'USER_FOLLOW',
+      data: 'original'
+    });
+    expect(overridden).toEqual({
+      suppressed: true,
+      data: 'original',
+      override: 'B'
+    });
+  });
+
+  it('keeps non-cancel data rewrites working alongside a cancel override', (): void => {
+    runtime.createInterceptorRegistry('alpha').listen(
+      (): { cancel: true; data: string } => ({
+        cancel: true,
+        data: 'custom'
+      }),
+      { priority: 2 }
+    );
+    runtime.createInterceptorRegistry('beta').listen(
+      (event): { data: unknown } => ({
+        data: `${String(event.data)}-rewritten`
+      }),
+      { priority: 1 }
+    );
+
+    const result: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+
+    expect(result).toEqual({
+      suppressed: true,
+      data: 'original-rewritten',
+      override: 'custom'
+    });
   });
 
   it('sends danmaku through interceptors and the attached sender', async (): Promise<void> => {

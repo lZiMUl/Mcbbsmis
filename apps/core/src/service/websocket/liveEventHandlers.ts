@@ -25,11 +25,11 @@ function isString(value: unknown): value is string {
 
 function safeHandler(
   eventName: string,
-  handler: (payload: unknown, suppressed: boolean) => void
-): (payload: unknown, suppressed?: boolean) => void {
-  return (payload: unknown, suppressed?: boolean): void => {
+  handler: (payload: unknown, suppressed: boolean, override?: string) => void
+): (payload: unknown, suppressed?: boolean, override?: string) => void {
+  return (payload: unknown, suppressed?: boolean, override?: string): void => {
     try {
-      handler(payload, suppressed ?? false);
+      handler(payload, suppressed ?? false, override);
     } catch (error: unknown) {
       LOGGER.warn(
         { err: error },
@@ -60,7 +60,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.USER_JOIN,
     safeHandler(
       ELiveEvent.USER_JOIN,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (!isRecord(payload) || !isString(payload.uname)) {
           LOGGER.warn(
             formatMessage(Config.LANGUAGE.translate('160'), [
@@ -71,7 +71,10 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         }
         const { uname } = payload;
         LOGGER.info(messages.join.replace('%s', `[${uname}]`));
-        if (!suppressed) {
+        if (override !== void 0) {
+          tickerService.setOverride(ELiveEvent.USER_JOIN, override);
+          hideUserJoin(null);
+        } else if (!suppressed) {
           tickerService.setData(ELiveEvent.USER_JOIN, uname);
           hideUserJoin(null);
         }
@@ -83,7 +86,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.USER_FOLLOW,
     safeHandler(
       ELiveEvent.USER_FOLLOW,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (!isRecord(payload) || !isString(payload.uname)) {
           LOGGER.warn(
             formatMessage(Config.LANGUAGE.translate('160'), [
@@ -99,7 +102,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
             messages.follow
           ])
         );
-        if (!suppressed) {
+        if (override !== void 0) {
+          getMinecraft()?.sendMessage(override);
+        } else if (!suppressed) {
           getMinecraft()?.sendMessage(
             minecraftTemplate(
               `%cFollow %c[%c${uname}%c]%c: §g${messages.follow}`,
@@ -119,7 +124,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.USER_SHARE,
     safeHandler(
       ELiveEvent.USER_SHARE,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (!isRecord(payload) || !isString(payload.uname)) {
           LOGGER.warn(
             formatMessage(Config.LANGUAGE.translate('160'), [
@@ -135,7 +140,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
             messages.share
           ])
         );
-        if (!suppressed) {
+        if (override !== void 0) {
+          getMinecraft()?.sendMessage(override);
+        } else if (!suppressed) {
           getMinecraft()?.sendMessage(
             minecraftTemplate(
               `%cShare %c[%c${uname}%c]%c: §v${messages.share}`,
@@ -155,7 +162,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.VIEW_COUNT,
     safeHandler(
       ELiveEvent.VIEW_COUNT,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (!isRecord(payload) || typeof payload.num !== 'number') {
           LOGGER.warn(
             formatMessage(Config.LANGUAGE.translate('160'), [
@@ -164,7 +171,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           );
           return;
         }
-        if (!suppressed) {
+        if (override !== void 0) {
+          tickerService.setOverride(ELiveEvent.VIEW_COUNT, override);
+        } else if (!suppressed) {
           tickerService.setData(ELiveEvent.VIEW_COUNT, payload.num);
         }
       }
@@ -175,7 +184,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.ONLINE_COUNT,
     safeHandler(
       ELiveEvent.ONLINE_COUNT,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (!isRecord(payload) || typeof payload.count !== 'number') {
           LOGGER.warn(
             formatMessage(Config.LANGUAGE.translate('160'), [
@@ -184,7 +193,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           );
           return;
         }
-        if (!suppressed) {
+        if (override !== void 0) {
+          tickerService.setOverride(ELiveEvent.ONLINE_COUNT, override);
+        } else if (!suppressed) {
           tickerService.setData(ELiveEvent.ONLINE_COUNT, payload.count);
         }
       }
@@ -196,7 +207,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.USER_LIKE,
     safeHandler(
       ELiveEvent.USER_LIKE,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (!isRecord(payload) || !isString(payload.uname)) {
           LOGGER.warn(
             formatMessage(Config.LANGUAGE.translate('160'), [
@@ -212,7 +223,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
             messages.like
           ])
         );
-        if (!suppressed) {
+        if (override !== void 0) {
+          getMinecraft()?.sendMessage(override);
+        } else if (!suppressed) {
           getMinecraft()?.sendMessage(
             minecraftTemplate(
               `%cLike %c[%c${uname}%c]%c: %c${messages.like}`,
@@ -234,7 +247,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.SEND_DANMAKU,
     safeHandler(
       ELiveEvent.SEND_DANMAKU,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (
           !isRecord(payload) ||
           !isString(payload.uname) ||
@@ -266,7 +279,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
           ])
         );
 
-        if (!suppressed) {
+        if (override !== void 0) {
+          getMinecraft()?.sendMessage(override);
+        } else if (!suppressed) {
           getMinecraft()?.sendMessage(
             minecraftTemplate(
               `%cDanmaku %c[${medal}%c${uname}%c]%c: %c${
@@ -293,7 +308,7 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
     ELiveEvent.SEND_GIFT,
     safeHandler(
       ELiveEvent.SEND_GIFT,
-      (payload: unknown, suppressed: boolean): void => {
+      (payload: unknown, suppressed: boolean, override?: string): void => {
         if (
           !isRecord(payload) ||
           !isString(payload.uname) ||
@@ -312,7 +327,8 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         biliBiliService.giftDebounce(
           (
             { uname, action, giftName, num }: ISendGift,
-            suppressed: boolean
+            suppressed: boolean,
+            override?: string
           ): void => {
             LOGGER.info(
               formatMessage(Config.LANGUAGE.translate('168'), [
@@ -322,7 +338,9 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
                 num
               ])
             );
-            if (!suppressed) {
+            if (override !== void 0) {
+              getMinecraft()?.sendMessage(override);
+            } else if (!suppressed) {
               getMinecraft()?.sendMessage(
                 minecraftTemplate(
                   `%cGift %c[%c${uname}%c]%c: %c${action} %c${giftName} %c* %c${num}`,
@@ -340,7 +358,8 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
             }
           },
           { uname, action, giftName, num },
-          suppressed
+          suppressed,
+          override
         );
       }
     ),

@@ -124,4 +124,30 @@ describe('TickerService', (): void => {
     expect(mocks.scheduleInterval).toHaveBeenCalledTimes(2);
     expect(mocks.scheduleInterval).toHaveBeenLastCalledWith(nextCallback, 1);
   });
+
+  it('stores, reads and clears overrides without touching data', (): void => {
+    const service = new TickerService<string>();
+    service.setData('join', 'alice');
+
+    expect(service.getOverride('join')).toBeNull();
+
+    service.setOverride('join', 'custom');
+
+    expect(service.getOverride('join')).toBe('custom');
+    expect(service.getData<string>('join')).toBe('alice');
+
+    service.clearOverride('join');
+
+    expect(service.getOverride('join')).toBeNull();
+    expect(service.getData<string>('join')).toBe('alice');
+  });
+
+  it('clears an override when data is set', (): void => {
+    const service = new TickerService<string>();
+    service.setOverride('join', 'custom');
+    service.setData('join', 'alice');
+
+    expect(service.getOverride('join')).toBeNull();
+    expect(service.getData<string>('join')).toBe('alice');
+  });
 });

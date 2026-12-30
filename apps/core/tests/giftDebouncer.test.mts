@@ -138,4 +138,35 @@ describe('GiftDebouncer', (): void => {
     vi.advanceTimersByTime(1200);
     expect(calls).toEqual([{ uname: 'alice', num: 1, suppressed: false }]);
   });
+
+  it('passes the last override in the window and clears it on a later non-override event', (): void => {
+    vi.useFakeTimers();
+    const debouncer: GiftDebouncer = new GiftDebouncer();
+    const calls: Array<{
+      num: number;
+      suppressed: boolean;
+      override?: string;
+    }> = [];
+    const callback = (
+      data: { uname: string; action: string; giftName: string; num: number },
+      suppressed: boolean,
+      override?: string
+    ): void => {
+      calls.push({ num: data.num, suppressed, override });
+    };
+    const gift = { uname: 'alice', action: '投喂', giftName: '辣条', num: 1 };
+
+    debouncer.debounce(callback, gift, true, 'first');
+    debouncer.debounce(callback, gift, true, 'second');
+    vi.advanceTimersByTime(1200);
+    expect(calls).toEqual([{ num: 2, suppressed: true, override: 'second' }]);
+
+    calls.length = 0;
+    debouncer.debounce(callback, gift, true, 'first');
+    debouncer.debounce(callback, gift, true);
+    vi.advanceTimersByTime(1200);
+    expect(calls[0].num).toBe(2);
+    expect(calls[0].suppressed).toBe(true);
+    expect(calls[0].override).toBeUndefined();
+  });
 });

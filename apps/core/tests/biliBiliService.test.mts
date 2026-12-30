@@ -76,7 +76,7 @@ describe('BiliBiliService', (): void => {
 
     service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
 
-    expect(callback).toHaveBeenCalledWith({ uname: 'alice' }, false);
+    expect(callback).toHaveBeenCalledWith({ uname: 'alice' }, false, void 0);
   });
 
   it('ignores disabled services', (): void => {
@@ -106,11 +106,11 @@ describe('BiliBiliService', (): void => {
 
     service.giftDebounce(callback, gift);
 
-    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, false);
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, false, void 0);
 
     service.giftDebounce(callback, gift, true);
 
-    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, true);
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, true, void 0);
   });
 
   it('lets plugins rewrite and suppress emitted events', (): void => {
@@ -126,17 +126,22 @@ describe('BiliBiliService', (): void => {
     service.addService(ELiveEvent.USER_JOIN, callback, true);
 
     service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
-    expect(callback).toHaveBeenCalledWith({ uname: 'rewritten' }, false);
+    expect(callback).toHaveBeenCalledWith(
+      { uname: 'rewritten' },
+      false,
+      void 0
+    );
 
     callback.mockClear();
     runtime
       .createInterceptorRegistry('beta')
-      .listen((): { cancel: boolean } => ({
-        cancel: true
+      .listen((): { cancel: true; data: string } => ({
+        cancel: true,
+        data: ''
       }));
 
     service.emit(ELiveEvent.USER_JOIN, { uname: 'alice' });
-    expect(callback).toHaveBeenCalledWith({ uname: 'rewritten' }, true);
+    expect(callback).toHaveBeenCalledWith({ uname: 'rewritten' }, true, void 0);
   });
 
   it('forwards incoming danmaku to plugin danmaku listeners', (): void => {
@@ -209,7 +214,32 @@ describe('BiliBiliService', (): void => {
     expect(danmakuListener).toHaveBeenCalledWith(danmaku);
     expect(serviceCallback).toHaveBeenCalledWith(
       { ...danmaku, uname: 'rewritten' },
-      false
+      false,
+      void 0
+    );
+  });
+
+  it('forwards a cancel override to emitted listeners', (): void => {
+    const runtime = new PluginRuntimeService();
+    runtime.createInterceptorRegistry('alpha').listen(event => {
+      if (
+        event.source === 'bilibili' &&
+        event.event === ELiveEvent.USER_FOLLOW
+      ) {
+        return { cancel: true, data: 'custom follow' };
+      }
+      return void 0;
+    });
+    const service = new BiliBiliService({} as never, runtime);
+    const callback = vi.fn();
+    service.addService(ELiveEvent.USER_FOLLOW, callback, true);
+
+    service.emit(ELiveEvent.USER_FOLLOW, { uname: 'alice' });
+
+    expect(callback).toHaveBeenCalledWith(
+      { uname: 'alice' },
+      true,
+      'custom follow'
     );
   });
 
@@ -233,7 +263,7 @@ describe('BiliBiliService', (): void => {
     };
 
     expect(service.emit(ELiveEvent.SEND_DANMAKU, danmaku)).toBe(true);
-    expect(callback).toHaveBeenCalledWith(danmaku, false);
+    expect(callback).toHaveBeenCalledWith(danmaku, false, void 0);
     expect(listener).toHaveBeenCalledWith(danmaku);
 
     expect(
@@ -352,7 +382,7 @@ describe('BiliBiliService', (): void => {
         event.source === 'bilibili' &&
         event.event === ELiveEvent.SEND_DANMAKU
       ) {
-        return { cancel: true };
+        return { cancel: true, data: '' };
       }
       return void 0;
     });
