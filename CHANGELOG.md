@@ -1,3 +1,15 @@
+## [1.7.0] - 2026-12-30
+
+feat(plugin): rework plugin context, manifest identity and persistent plugin configuration
+
+- Unify `intercept.listen` cancel semantics: `IInterceptedListen` exposes `suppressed` and `data`, a listener may return `{ cancel: true, data: '<non-empty string>' }` to replace the core default output (with `data` optional), every interceptor keeps seeing the original event data, cancelling action-bar events suppresses the ticker output (`actionBar`, `tickerService`), and Bilibili gift events with suppressed or overridden output are debounced through `giftDebouncer`
+- Plugin commands can only be registered through the SDK `Command`/`CommandGroup` builder's `register(context)` backed by a hidden symbol-keyed command registry; the plugin context no longer exposes `command`
+- Add persistent plugin configuration through the SDK `Config` class (`new Config(init?, { format? })`, `register(context)`, `get`/`set`/`has`/`delete`/`all`); core stores files atomically under `~/.config/mcbbsmis/plugins/<name>.json` via `pluginConfigStore` (default name `context.info.name`, `json` format only) and adds language key `#170` for unreadable config files
+- Regroup the plugin runtime context: `context.info` (`id`, `name`, `version`, `description`), `context.path` (`root`), `context.system` (`logger`, `config`), `context.tools`, `context.intercept` and `context.message` (`danmaku`, `chat`); rename `IPluginConfigs` to `IPluginConfig` (now `context.system.config`)
+- Require a `manifest.json` `id` (non-empty string containing only letters, digits, `.`, `_` and `-`) and deduplicate discovered plugins by both `id` and `name` (case-insensitive), rejecting the later plugin with `Duplicate plugin id` or `Duplicate plugin name`; `id` is used only for duplicate detection and `context.info.id`, while `name` remains the host-side identity (records, `disable`/`enable`, tool/command/intercept ownership, `[plugin:<name>]` log prefix, `plugins.json` disabled entries and the default `Config` file name)
+- Update the root `README.md`/`README_zh_cn.md`, `apps/core/README.md`, `apps/plugin-sdk/README.md`, `apps/plugin-sdk/example/README.md` and `templates/productions/plugin-sdk/README.md` for the new plugin context, manifest, command and `Config` APIs
+- Bump production CLI template version to `1.7.0` and production plugin SDK template version to `1.2.0`
+
 ## [1.6.3] - 2026-12-29
 
 fix(deploy): workspace panel/core layout, plugin APIs and production CLI launcher
