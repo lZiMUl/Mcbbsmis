@@ -81,7 +81,7 @@ interface ISetupOptions {
   minecraft?: boolean;
 }
 
-let registered: Map<string, (data: unknown) => void>;
+let registered: Map<string, (data: unknown, suppressed?: boolean) => void>;
 let biliBiliService: {
   addService: ReturnType<typeof vi.fn>;
   giftDebounce: ReturnType<typeof vi.fn>;
@@ -93,12 +93,12 @@ let tickerService: {
 let minecraft: { sendMessage: ReturnType<typeof vi.fn> };
 
 function setup(options: ISetupOptions = {}): void {
-  registered = new Map<string, (data: unknown) => void>();
+  registered = new Map<string, (data: unknown, suppressed?: boolean) => void>();
   biliBiliService = {
     addService: vi.fn(
       (
         event: string,
-        callback: (data: unknown) => void,
+        callback: (data: unknown, suppressed?: boolean) => void,
         status: boolean
       ): void => {
         if (status) {
@@ -140,7 +140,9 @@ function setup(options: ISetupOptions = {}): void {
   registerLiveEventHandlers(context);
 }
 
-function handler(event: ELiveEvent): (data: unknown) => void {
+function handler(
+  event: ELiveEvent
+): (data: unknown, suppressed?: boolean) => void {
   const callback = registered.get(event);
   if (!callback) {
     throw new Error(`Missing handler for ${event}`);
@@ -291,6 +293,40 @@ describe('registerLiveEventHandlers', (): void => {
     expect(minecraft.sendMessage).toHaveBeenCalledWith(
       '§9Gift §b[§calice§b]§d: §6投喂 §b辣条 §6* §a3'
     );
+  });
+
+  it('logs but does not send to minecraft when an event is suppressed', (): void => {
+    const gift = {
+      uname: 'alice',
+      action: '投喂',
+      giftName: '辣条',
+      num: 3
+    };
+
+    handler(ELiveEvent.USER_FOLLOW)({ uname: 'alice' }, true);
+    handler(ELiveEvent.USER_SHARE)({ uname: 'alice' }, true);
+    handler(ELiveEvent.USER_LIKE)({ uname: 'alice' }, true);
+    handler(ELiveEvent.SEND_DANMAKU)(
+      {
+        uname: 'alice',
+        danmu: 'hello',
+        medalStatus: false,
+        medalLevel: 0,
+        medalName: ''
+      },
+      true
+    );
+    handler(ELiveEvent.SEND_GIFT)(gift, true);
+
+    const [debounced, data] = biliBiliService.giftDebounce.mock.calls[0];
+    (debounced as (value: unknown) => void)(data);
+
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: follow');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: share');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: like');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: hello');
+    expect(mocks.info).toHaveBeenCalledWith('[alice]: 投喂 辣条 * 3');
+    expect(minecraft.sendMessage).not.toHaveBeenCalled();
   });
 
   it('tolerates a missing minecraft connection', (): void => {

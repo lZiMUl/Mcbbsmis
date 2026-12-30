@@ -174,14 +174,16 @@ class PluginRuntimeService {
   }
 
   public interceptListen(event: IListenInterceptEvent): IInterceptedListen {
-    let data: unknown = event.data;
+    const originalData: unknown = event.data;
+    let data: unknown = originalData;
+    let suppressed: boolean = false;
     for (const entry of this.getOrderedEntries(this.listenInterceptors)) {
       let result: IListenInterceptResult | void;
       try {
         result = entry.handler({
           source: event.source,
           event: event.event,
-          data
+          data: originalData
         });
       } catch (error: unknown) {
         LOGGER.warn(
@@ -204,13 +206,13 @@ class PluginRuntimeService {
         continue;
       }
       if (result.cancel === true) {
-        return { cancelled: true, data };
+        suppressed = true;
       }
       if (result.data !== void 0) {
         data = result.data;
       }
     }
-    return { cancelled: false, data };
+    return { suppressed, data };
   }
 
   public async sendDanmaku(message: string, owner: string): Promise<boolean> {

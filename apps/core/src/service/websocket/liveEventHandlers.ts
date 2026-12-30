@@ -25,11 +25,11 @@ function isString(value: unknown): value is string {
 
 function safeHandler(
   eventName: string,
-  handler: (payload: unknown) => void
-): (payload: unknown) => void {
-  return (payload: unknown): void => {
+  handler: (payload: unknown, suppressed: boolean) => void
+): (payload: unknown, suppressed?: boolean) => void {
+  return (payload: unknown, suppressed?: boolean): void => {
     try {
-      handler(payload);
+      handler(payload, suppressed ?? false);
     } catch (error: unknown) {
       LOGGER.warn(
         { err: error },
@@ -76,64 +76,74 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
   );
   biliBiliService.addService<TUserFollow>(
     ELiveEvent.USER_FOLLOW,
-    safeHandler(ELiveEvent.USER_FOLLOW, (payload: unknown): void => {
-      if (!isRecord(payload) || !isString(payload.uname)) {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.USER_FOLLOW
+    safeHandler(
+      ELiveEvent.USER_FOLLOW,
+      (payload: unknown, suppressed: boolean): void => {
+        if (!isRecord(payload) || !isString(payload.uname)) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.USER_FOLLOW
+            ])
+          );
+          return;
+        }
+        const { uname } = payload;
+        LOGGER.info(
+          formatMessage(Config.LANGUAGE.translate('166'), [
+            uname,
+            messages.follow
           ])
         );
-        return;
+        if (!suppressed) {
+          getMinecraft()?.sendMessage(
+            minecraftTemplate(
+              `%cFollow %c[%c${uname}%c]%c: §g${messages.follow}`,
+              EMinecraftColor.BLUE,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.RED,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.LIGHT_PURPLE
+            )
+          );
+        }
       }
-      const { uname } = payload;
-      LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('166'), [
-          uname,
-          messages.follow
-        ])
-      );
-      getMinecraft()?.sendMessage(
-        minecraftTemplate(
-          `%cFollow %c[%c${uname}%c]%c: §g${messages.follow}`,
-          EMinecraftColor.BLUE,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.RED,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.LIGHT_PURPLE
-        )
-      );
-    }),
+    ),
     status.follow
   );
   biliBiliService.addService<TUserShare>(
     ELiveEvent.USER_SHARE,
-    safeHandler(ELiveEvent.USER_SHARE, (payload: unknown): void => {
-      if (!isRecord(payload) || !isString(payload.uname)) {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.USER_SHARE
+    safeHandler(
+      ELiveEvent.USER_SHARE,
+      (payload: unknown, suppressed: boolean): void => {
+        if (!isRecord(payload) || !isString(payload.uname)) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.USER_SHARE
+            ])
+          );
+          return;
+        }
+        const { uname } = payload;
+        LOGGER.info(
+          formatMessage(Config.LANGUAGE.translate('166'), [
+            uname,
+            messages.share
           ])
         );
-        return;
+        if (!suppressed) {
+          getMinecraft()?.sendMessage(
+            minecraftTemplate(
+              `%cShare %c[%c${uname}%c]%c: §v${messages.share}`,
+              EMinecraftColor.BLUE,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.RED,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.LIGHT_PURPLE
+            )
+          );
+        }
       }
-      const { uname } = payload;
-      LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('166'), [
-          uname,
-          messages.share
-        ])
-      );
-      getMinecraft()?.sendMessage(
-        minecraftTemplate(
-          `%cShare %c[%c${uname}%c]%c: §v${messages.share}`,
-          EMinecraftColor.BLUE,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.RED,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.LIGHT_PURPLE
-        )
-      );
-    }),
+    ),
     status.share
   );
   biliBiliService.addService<IViewCount>(
@@ -169,134 +179,152 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
 
   biliBiliService.addService<TUserLike>(
     ELiveEvent.USER_LIKE,
-    safeHandler(ELiveEvent.USER_LIKE, (payload: unknown): void => {
-      if (!isRecord(payload) || !isString(payload.uname)) {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.USER_LIKE
-          ])
-        );
-        return;
-      }
-      const { uname } = payload;
-      LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('166'), [uname, messages.like])
-      );
-      getMinecraft()?.sendMessage(
-        minecraftTemplate(
-          `%cLike %c[%c${uname}%c]%c: %c${messages.like}`,
-          EMinecraftColor.BLUE,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.RED,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.LIGHT_PURPLE,
-          EMinecraftColor.DARK_PURPLE
-        )
-      );
-    }),
-    status.like
-  );
-
-  biliBiliService.addService<ISendDanmaku>(
-    ELiveEvent.SEND_DANMAKU,
-    safeHandler(ELiveEvent.SEND_DANMAKU, (payload: unknown): void => {
-      if (
-        !isRecord(payload) ||
-        !isString(payload.uname) ||
-        !isString(payload.danmu) ||
-        typeof payload.medalStatus !== 'boolean'
-      ) {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.SEND_DANMAKU
-          ])
-        );
-        return;
-      }
-      const { uname, danmu, medalStatus, medalLevel, medalName } = payload;
-      const safeMedalLevel: number =
-        typeof medalLevel === 'number' ? medalLevel : 0;
-      const safeMedalName: string = isString(medalName) ? medalName : '';
-      const medal: string = medalStatus
-        ? minecraftTemplate(
-            `%c(${safeMedalName} ${safeMedalLevel}) `,
-            EMinecraftColor.GOLD
-          )
-        : '';
-      LOGGER.info(
-        formatMessage(Config.LANGUAGE.translate('167'), [
-          medal.replace(EMinecraftColor.GOLD, ''),
-          uname,
-          danmu
-        ])
-      );
-
-      getMinecraft()?.sendMessage(
-        minecraftTemplate(
-          `%cDanmaku %c[${medal}%c${uname}%c]%c: %c${
-            resourcePack
-              ? danmu.replace(/\[([^\]]+)\]/g, (name: string): string =>
-                  Config.EMOJIS.getCodeByName(name)
-                )
-              : danmu
-          }`,
-          EMinecraftColor.BLUE,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.RED,
-          EMinecraftColor.AQUA,
-          EMinecraftColor.LIGHT_PURPLE,
-          EMinecraftColor.AQUA
-        )
-      );
-    }),
-    status.danmaku
-  );
-  biliBiliService.addService<ISendGift>(
-    ELiveEvent.SEND_GIFT,
-    safeHandler(ELiveEvent.SEND_GIFT, (payload: unknown): void => {
-      if (
-        !isRecord(payload) ||
-        !isString(payload.uname) ||
-        !isString(payload.action) ||
-        !isString(payload.giftName) ||
-        typeof payload.num !== 'number'
-      ) {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.SEND_GIFT
-          ])
-        );
-        return;
-      }
-      const { uname, action, giftName, num } = payload;
-      biliBiliService.giftDebounce(
-        ({ uname, action, giftName, num }: ISendGift): void => {
-          LOGGER.info(
-            formatMessage(Config.LANGUAGE.translate('168'), [
-              uname,
-              action,
-              giftName,
-              num
+    safeHandler(
+      ELiveEvent.USER_LIKE,
+      (payload: unknown, suppressed: boolean): void => {
+        if (!isRecord(payload) || !isString(payload.uname)) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.USER_LIKE
             ])
           );
+          return;
+        }
+        const { uname } = payload;
+        LOGGER.info(
+          formatMessage(Config.LANGUAGE.translate('166'), [
+            uname,
+            messages.like
+          ])
+        );
+        if (!suppressed) {
           getMinecraft()?.sendMessage(
             minecraftTemplate(
-              `%cGift %c[%c${uname}%c]%c: %c${action} %c${giftName} %c* %c${num}`,
+              `%cLike %c[%c${uname}%c]%c: %c${messages.like}`,
               EMinecraftColor.BLUE,
               EMinecraftColor.AQUA,
               EMinecraftColor.RED,
               EMinecraftColor.AQUA,
               EMinecraftColor.LIGHT_PURPLE,
-              EMinecraftColor.GOLD,
-              EMinecraftColor.AQUA,
-              EMinecraftColor.GOLD,
-              EMinecraftColor.GREEN
+              EMinecraftColor.DARK_PURPLE
             )
           );
-        },
-        { uname, action, giftName, num }
-      );
-    }),
+        }
+      }
+    ),
+    status.like
+  );
+
+  biliBiliService.addService<ISendDanmaku>(
+    ELiveEvent.SEND_DANMAKU,
+    safeHandler(
+      ELiveEvent.SEND_DANMAKU,
+      (payload: unknown, suppressed: boolean): void => {
+        if (
+          !isRecord(payload) ||
+          !isString(payload.uname) ||
+          !isString(payload.danmu) ||
+          typeof payload.medalStatus !== 'boolean'
+        ) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.SEND_DANMAKU
+            ])
+          );
+          return;
+        }
+        const { uname, danmu, medalStatus, medalLevel, medalName } = payload;
+        const safeMedalLevel: number =
+          typeof medalLevel === 'number' ? medalLevel : 0;
+        const safeMedalName: string = isString(medalName) ? medalName : '';
+        const medal: string = medalStatus
+          ? minecraftTemplate(
+              `%c(${safeMedalName} ${safeMedalLevel}) `,
+              EMinecraftColor.GOLD
+            )
+          : '';
+        LOGGER.info(
+          formatMessage(Config.LANGUAGE.translate('167'), [
+            medal.replace(EMinecraftColor.GOLD, ''),
+            uname,
+            danmu
+          ])
+        );
+
+        if (!suppressed) {
+          getMinecraft()?.sendMessage(
+            minecraftTemplate(
+              `%cDanmaku %c[${medal}%c${uname}%c]%c: %c${
+                resourcePack
+                  ? danmu.replace(/\[([^\]]+)\]/g, (name: string): string =>
+                      Config.EMOJIS.getCodeByName(name)
+                    )
+                  : danmu
+              }`,
+              EMinecraftColor.BLUE,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.RED,
+              EMinecraftColor.AQUA,
+              EMinecraftColor.LIGHT_PURPLE,
+              EMinecraftColor.AQUA
+            )
+          );
+        }
+      }
+    ),
+    status.danmaku
+  );
+  biliBiliService.addService<ISendGift>(
+    ELiveEvent.SEND_GIFT,
+    safeHandler(
+      ELiveEvent.SEND_GIFT,
+      (payload: unknown, suppressed: boolean): void => {
+        if (
+          !isRecord(payload) ||
+          !isString(payload.uname) ||
+          !isString(payload.action) ||
+          !isString(payload.giftName) ||
+          typeof payload.num !== 'number'
+        ) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.SEND_GIFT
+            ])
+          );
+          return;
+        }
+        const { uname, action, giftName, num } = payload;
+        biliBiliService.giftDebounce(
+          ({ uname, action, giftName, num }: ISendGift): void => {
+            LOGGER.info(
+              formatMessage(Config.LANGUAGE.translate('168'), [
+                uname,
+                action,
+                giftName,
+                num
+              ])
+            );
+            if (!suppressed) {
+              getMinecraft()?.sendMessage(
+                minecraftTemplate(
+                  `%cGift %c[%c${uname}%c]%c: %c${action} %c${giftName} %c* %c${num}`,
+                  EMinecraftColor.BLUE,
+                  EMinecraftColor.AQUA,
+                  EMinecraftColor.RED,
+                  EMinecraftColor.AQUA,
+                  EMinecraftColor.LIGHT_PURPLE,
+                  EMinecraftColor.GOLD,
+                  EMinecraftColor.AQUA,
+                  EMinecraftColor.GOLD,
+                  EMinecraftColor.GREEN
+                )
+              );
+            }
+          },
+          { uname, action, giftName, num }
+        );
+      }
+    ),
     status.gift
   );
 }

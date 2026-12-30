@@ -1,4 +1,4 @@
 export interface IInterceptedListen {
-  cancelled: boolean;
+  suppressed: boolean;
   data: unknown;
 }

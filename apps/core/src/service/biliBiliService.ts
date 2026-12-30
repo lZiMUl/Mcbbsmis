@@ -35,7 +35,7 @@ class BiliBiliService extends EventEmitter {
 
   public addService<T>(
     event: ELiveEvent,
-    cb: (data: T) => void,
+    cb: (data: T, suppressed?: boolean) => void,
     status: boolean = false
   ): void {
     if (status) {
@@ -60,11 +60,8 @@ class BiliBiliService extends EventEmitter {
       event: eventName,
       data
     });
-    if (intercepted.cancelled) {
-      return false;
-    }
     if (eventName === ELiveEvent.SEND_DANMAKU) {
-      const danmaku: ISendDanmaku = intercepted.data as ISendDanmaku;
+      const danmaku: ISendDanmaku = data as ISendDanmaku;
       this.pluginRuntime.notifyDanmaku(danmaku);
       if (
         this.keywordMatcher !== void 0 &&
@@ -89,7 +86,7 @@ class BiliBiliService extends EventEmitter {
         }
       }
     }
-    return super.emit(eventName, intercepted.data);
+    return super.emit(eventName, intercepted.data, intercepted.suppressed);
   }
 
   private isBlocked(eventName: ELiveEvent, data: unknown): boolean {

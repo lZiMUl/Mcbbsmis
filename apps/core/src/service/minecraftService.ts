@@ -236,7 +236,7 @@ class MinecraftService {
               event: 'chat',
               data: { message, sender, type }
             });
-          if (intercepted.cancelled) {
+          if (intercepted.suppressed) {
             break;
           }
           const interceptedBody: unknown = intercepted.data;

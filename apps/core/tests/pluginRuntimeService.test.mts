@@ -131,7 +131,7 @@ describe('PluginRuntimeService', (): void => {
       data: { uname: 'original' }
     });
     expect(rewritten).toEqual({
-      cancelled: false,
+      suppressed: false,
       data: { uname: 'rewritten' }
     });
 
@@ -145,7 +145,45 @@ describe('PluginRuntimeService', (): void => {
       event: 'chat',
       data: { message: 'hi', sender: 'Steve', type: 'chat' }
     });
-    expect(cancelled.cancelled).toBe(true);
+    expect(cancelled.suppressed).toBe(true);
+  });
+
+  it('keeps running listen interceptors after cancel and isolates the original data', (): void => {
+    const calls: string[] = [];
+    const received: unknown[] = [];
+    runtime.createInterceptorRegistry('alpha').listen(
+      (event): { cancel: boolean; data: unknown } => {
+        calls.push('cancel');
+        received.push(event.data);
+        return { cancel: true, data: 'first-rewrite' };
+      },
+      { priority: 3 }
+    );
+    runtime.createInterceptorRegistry('beta').listen(
+      (event): { data: unknown } => {
+        calls.push('rewrite');
+        received.push(event.data);
+        return { data: 'second-rewrite' };
+      },
+      { priority: 2 }
+    );
+    runtime.createInterceptorRegistry('gamma').listen(
+      (event): void => {
+        calls.push('observer');
+        received.push(event.data);
+      },
+      { priority: 1 }
+    );
+
+    const result: IInterceptedListen = runtime.interceptListen({
+      source: 'minecraft',
+      event: 'chat',
+      data: 'original'
+    });
+
+    expect(calls).toEqual(['cancel', 'rewrite', 'observer']);
+    expect(received).toEqual(['original', 'original', 'original']);
+    expect(result).toEqual({ suppressed: true, data: 'second-rewrite' });
   });
 
   it('sends danmaku through interceptors and the attached sender', async (): Promise<void> => {
@@ -279,9 +317,11 @@ describe('PluginRuntimeService', (): void => {
 
   it('runs listen interceptors by descending priority with stable ties', (): void => {
     const calls: string[] = [];
+    const received: unknown[] = [];
     runtime.createInterceptorRegistry('alpha').listen(
       (event: { data: unknown }): { data: unknown } => {
         calls.push('low');
+        received.push(event.data);
         return { data: `${String(event.data)}-low` };
       },
       { priority: 1 }
@@ -290,11 +330,13 @@ describe('PluginRuntimeService', (): void => {
       .createInterceptorRegistry('beta')
       .listen((event): { data: unknown } => {
         calls.push('default');
+        received.push(event.data);
         return { data: `${String(event.data)}-default` };
       });
     runtime.createInterceptorRegistry('gamma').listen(
       (event: { data: unknown }): { data: unknown } => {
         calls.push('high');
+        received.push(event.data);
         return { data: `${String(event.data)}-high` };
       },
       { priority: 5 }
@@ -307,9 +349,10 @@ describe('PluginRuntimeService', (): void => {
     });
 
     expect(calls).toEqual(['high', 'low', 'default']);
+    expect(received).toEqual(['start', 'start', 'start']);
     expect(result).toEqual({
-      cancelled: false,
-      data: 'start-high-low-default'
+      suppressed: false,
+      data: 'start-default'
     });
   });
 
@@ -362,7 +405,7 @@ describe('PluginRuntimeService', (): void => {
       data: 'original'
     });
 
-    expect(result).toEqual({ cancelled: false, data: 'fixed' });
+    expect(result).toEqual({ suppressed: false, data: 'fixed' });
     await new Promise<void>((resolve: () => void): void => {
       setTimeout(resolve, 0);
     });
