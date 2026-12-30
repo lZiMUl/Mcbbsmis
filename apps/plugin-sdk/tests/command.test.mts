@@ -14,6 +14,10 @@ import type {
   TPluginCommandHandler
 } from '../src/index';
 
+const COMMAND_REGISTRY_KEY: symbol = Symbol.for(
+  'mcbbsmis.pluginCommandRegistry'
+);
+
 type TFakeSubcommandConfig = {
   name: string;
   description: string;
@@ -200,9 +204,12 @@ const createContext = (
     danmaku: {
       send: (): Promise<never> => Promise.reject(new Error('not used'))
     },
-    configs: {},
-    command: registry
+    configs: {}
   };
+  Object.defineProperty(context, COMMAND_REGISTRY_KEY, {
+    value: registry,
+    enumerable: false
+  });
   return { context, registry };
 };
 
@@ -391,12 +398,24 @@ describe('Command', (): void => {
     expect(first.registry.unregisterCalls).toEqual(['hello']);
   });
 
+  it('keeps the command registry non-enumerable and registers through Command', (): void => {
+    const { context, registry } = createContext('plugin-a');
+    const command: Command = new Command('hello');
+
+    expect('command' in context).toBe(false);
+    expect(Object.keys(context)).not.toContain('command');
+    expect(
+      Object.getOwnPropertyDescriptor(context, COMMAND_REGISTRY_KEY)?.enumerable
+    ).toBe(false);
+
+    command.register(context);
+
+    expect(registry.registerCalls).toEqual(['hello']);
+  });
+
   it('rejects a context without a command registry', (): void => {
     const { context } = createContext('plugin-a');
-    const brokenContext: IPluginContext = {
-      ...context,
-      command: void 0
-    } as unknown as IPluginContext;
+    const brokenContext: IPluginContext = { ...context };
     const command: Command = new Command('hello');
 
     expect(() => command.register(brokenContext)).toThrow(

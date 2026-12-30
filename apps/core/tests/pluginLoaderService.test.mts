@@ -35,6 +35,7 @@ import { PLUGIN_HOOK_TIMEOUT_MS } from '../src/service/plugin/pluginHookTimeout'
 import PluginLoaderService from '../src/service/pluginLoaderService';
 import PluginRuntimeService from '../src/service/pluginRuntimeService';
 import ToolService from '../src/service/toolService';
+import { Command } from '../../plugin-sdk/src/command';
 
 interface IDeferred {
   promise: Promise<void>;
@@ -91,12 +92,16 @@ describe('PluginLoaderService', (): void => {
     events = [];
     (globalThis as unknown as Record<string, unknown>).__mcbbsmisPluginEvents =
       events;
+    (globalThis as unknown as Record<string, unknown>).__mcbbsmisPluginCommand =
+      Command;
   });
 
   afterEach((): void => {
     rmSync(tempRoot, { recursive: true, force: true });
     delete (globalThis as unknown as Record<string, unknown>)
       .__mcbbsmisPluginEvents;
+    delete (globalThis as unknown as Record<string, unknown>)
+      .__mcbbsmisPluginCommand;
   });
 
   it('loads plugins, runs lifecycle hooks, and persists disabled state', async (): Promise<void> => {
@@ -517,12 +522,15 @@ module.exports = {
       { name: 'cmd-demo', version: [1, 0, 0], description: 'Command plugin' },
       `
 const events = globalThis.__mcbbsmisPluginEvents;
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
       events.push('enable:command');
-      context.command.register('hello');
-      context.command.register('custom').description('Custom').version([2, 3, 4]);
+      events.push('command-in-context:' + ('command' in context));
+      events.push('command-enumerable:' + Object.keys(context).includes('command'));
+      new Command('hello').register(context);
+      new Command('custom').description('Custom').version([2, 3, 4]).register(context);
     }
   }
 };
@@ -559,7 +567,11 @@ module.exports = {
         plugin: 'cmd-demo'
       }
     ]);
-    expect(events).toEqual(['enable:command']);
+    expect(events).toEqual([
+      'enable:command',
+      'command-in-context:false',
+      'command-enumerable:false'
+    ]);
 
     await loader.disable('cmd-demo');
     expect(commandService.has('hello')).toBe(false);
@@ -570,10 +582,11 @@ module.exports = {
       join(pluginsDirectory, 'cmd-broken'),
       { name: 'cmd-broken', version: [1, 0, 0], description: 'Broken' },
       `
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
-      context.command.register('ghost').description('Ghost');
+      new Command('ghost').description('Ghost').register(context);
       throw new Error('enable failed');
     }
   }
@@ -596,10 +609,11 @@ module.exports = {
       join(pluginsDirectory, 'reserved-cmd'),
       { name: 'reserved-cmd', version: [1, 0, 0], description: 'Reserved' },
       `
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
-      context.command.register('help');
+      new Command('help').register(context);
     }
   }
 };
@@ -609,10 +623,11 @@ module.exports = {
       join(pluginsDirectory, 'valid-cmd'),
       { name: 'valid-cmd', version: [1, 0, 0], description: 'Valid' },
       `
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
-      context.command.register('validcmd').description('Valid');
+      new Command('validcmd').description('Valid').register(context);
     }
   }
 };

@@ -9,6 +9,10 @@ import type { TPluginCommandGroupCallback } from './types/TPluginCommandGroupCal
 import type { TPluginCommandHandler } from './types/TPluginCommandHandler';
 import type { TPluginCommandOptionValue } from './types/TPluginCommandOptionValue';
 
+const COMMAND_REGISTRY_KEY: symbol = Symbol.for(
+  'mcbbsmis.pluginCommandRegistry'
+);
+
 function replayGroupSubcommands(
   group: IPluginCommandGroup,
   subcommands: ICommandSubcommandConfig[]
@@ -121,7 +125,9 @@ export class Command {
   }
 
   private static getRegistry(context: IPluginContext): IPluginCommandRegistry {
-    const registry: IPluginCommandRegistry | undefined = context.command;
+    const registry: IPluginCommandRegistry | undefined = (
+      context as unknown as Record<symbol, IPluginCommandRegistry | undefined>
+    )[COMMAND_REGISTRY_KEY];
     if (!registry) {
       throw new Error(
         'Command requires a plugin context with a command registry.'

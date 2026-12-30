@@ -47,11 +47,11 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes six capability groups: `tools`, `intercept`, `danmaku`, `chat`, `configs`, and `command`. `context.command` is the scoped command registry used by `Command.register` and `Command.unregister`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes five capability groups: `tools`, `intercept`, `danmaku`, `chat`, and `configs`. The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
-Commands are declared with `new Command(name)` and registered with `register(context)`; the `IPluginContext` passed to lifecycle hooks carries `context.command`, and commands are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
+Commands are declared with `new Command(name)` and registered with `register(context)`; plugins cannot access the command registry directly (`context.command` does not exist on `IPluginContext`), and commands are removed when the plugin is disabled, reloaded, or unloaded. See `command.ts` in this directory for a complete example:
 
 ```ts
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
@@ -141,7 +141,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 - `commandGroup(name, description, callback)` declares a subcommand group; subcommands are declared only inside its callback, whose group exposes `subCommand(name, description, handler?)`, `description(...)`, `execute(...)` and nested `commandGroup(...)` without chaining. Parsed values are available in `invocation.subcommands` as `cmd` (deepest matched subcommand name), `path` (full matched chain such as `['lang', 'set']`) and `args` (remaining positional tokens).
 - A subcommand without a handler falls back to its nearest ancestor group handler and then the root `execute` handler; a group-level `execute(handler)` acts as the default for its children.
 - `execute(handler)` on the root command sets the command handler, which receives an `IPluginCommandInvocation` with `sendMessage`, `options` and `subcommands`. A matched subcommand handler takes precedence over its ancestor group handlers and the root handler.
-- Calling `register(context)` replays the saved configuration onto `context.command`; `unregister(context)` removes the command only from a context where it was registered.
+- Calling `register(context)` replays the saved configuration onto the plugin command registry bound to that context; `unregister(context)` removes the command only from a context where it was registered.
 - `$name <subcommand> -h` (including nested paths such as `$name lang set -h`) shows subcommand-specific help; `$name -h` shows the full command help with nested subcommands indented.
 
 Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <message> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.

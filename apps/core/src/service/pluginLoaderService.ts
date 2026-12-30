@@ -23,6 +23,10 @@ import PluginCommandService from './pluginCommandService';
 import PluginRuntimeService from './pluginRuntimeService';
 import ToolService from './toolService';
 
+const PLUGIN_COMMAND_REGISTRY_KEY: symbol = Symbol.for(
+  'mcbbsmis.pluginCommandRegistry'
+);
+
 function createPluginLogger(pluginName: string): IPluginLogger {
   const prefix: string = `[plugin:${pluginName}]`;
   return {
@@ -374,12 +378,15 @@ class PluginLoaderService {
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
       danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
       chat: this.runtimeService.createChatApi(descriptor.name),
-      configs: createPluginConfigsApi(this.blacklistService),
-      command: this.commandService.createScopedRegistry(descriptor.name, {
+      configs: createPluginConfigsApi(this.blacklistService)
+    };
+    Object.defineProperty(context, PLUGIN_COMMAND_REGISTRY_KEY, {
+      value: this.commandService.createScopedRegistry(descriptor.name, {
         description: descriptor.description,
         version: descriptor.version
-      })
-    };
+      }),
+      enumerable: false
+    });
 
     try {
       if (pluginModule.onLoad) {
