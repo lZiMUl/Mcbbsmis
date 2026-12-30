@@ -11,6 +11,7 @@
 <div class="tsd-panel tsd-typography"><h1 id="mcbbsmis-plugin-sdk-workspace" class="tsd-anchor-link">Mcbbsmis Plugin SDK Workspace<a href="#mcbbsmis-plugin-sdk-workspace" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p><code>apps/plugin-sdk</code> is the workspace for the shared Mcbbsmis plugin SDK package (<code>@lzimul/mcbbsmis-plugin-sdk</code>). It contains the plugin contracts and runtime base class used by Mcbbsmis plugins, along with SDK tests and the example plugin.</p>
 <p>The package documentation lives in <a href="media/README.md"><code>templates/productions/plugin-sdk/README.md</code></a>, and plugin authoring guidance lives in <a href="media/README-1.md"><code>example/README.md</code></a>.</p>
+<p>A plugin directory pairs a <code>manifest.json</code> with an entry module. The manifest requires <code>id</code> and <code>name</code> (each unique among installed plugins, compared case-insensitively), <code>description</code> and <code>version</code>; <code>name</code> is the host-side identity and display name, while <code>id</code> only detects duplicate plugins.</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

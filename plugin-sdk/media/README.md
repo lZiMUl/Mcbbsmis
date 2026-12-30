@@ -18,14 +18,34 @@ import type { IPlugin, IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
 
 export default class MyPlugin extends Plugin implements IPlugin {
   public onLoad(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] loaded`);
+    context.system.logger.info(`[${context.info.name}] loaded`);
   }
 }
 ```
 
+## Manifest
+
+Each plugin directory contains a `manifest.json`:
+
+```json
+{
+  "id": "my-plugin",
+  "name": "my-plugin",
+  "description": "Example plugin",
+  "version": [1, 0, 0],
+  "entry": "index.ts"
+}
+```
+
+`id` and `name` are required non-empty strings that must each be unique among installed plugins (compared case-insensitively); a later plugin that repeats an `id` or a `name` is rejected with a discovery error. `id` only detects duplicate plugins and may contain letters, digits, `.`, `_` and `-`. `name` is the display name and the host-side identity: it keys plugin records, `disable`/`enable`, the `plugins.json` disabled list, ownership of tools, commands and interceptors, the `[plugin:<name>]` log prefix and the default `Config` file name (`~/.config/mcbbsmis/plugins/<name>.json`). `description` is a string, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` and can be overridden with `entry`; it must stay inside the plugin directory.
+
+## Plugin context
+
+Lifecycle hooks receive an `IPluginContext` exposing `info` (`id`, `name`, `version`, `description`), `path` (`root`), `system` (`logger`, `config`), `tools`, `intercept` and `message` (`danmaku`, `chat`). The command registry is not exposed on `context`; commands are registered with `register(context)`.
+
 ## Commands
 
-Plugin commands are declared with the `Command` builder and registered against the plugin context:
+Plugin commands are declared with the `Command` builder and registered against the plugin context; the command registry itself is not exposed:
 
 ```ts
 import { Command, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
@@ -40,7 +60,7 @@ export default class MyPlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
 
   public onLoad(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] loaded`);
+    context.system.logger.info(`[${context.info.name}] loaded`);
   }
 
   public onEnable(context: IPluginContext): void {
@@ -102,11 +122,11 @@ export default class MyPlugin extends Plugin implements IPlugin {
   public onDisable(context: IPluginContext): void {
     this.command?.unregister(context);
     this.command = null;
-    context.logger.info(`[${context.name}] disabled`);
+    context.system.logger.info(`[${context.info.name}] disabled`);
   }
 
   public onUnload(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] unloaded`);
+    context.system.logger.info(`[${context.info.name}] unloaded`);
   }
 }
 ```
