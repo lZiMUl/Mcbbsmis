@@ -378,6 +378,7 @@ class PluginLoaderService {
     const pluginModule: IPluginModule = await loadPluginModule(descriptor);
     const context: IPluginContext = {
       info: {
+        id: descriptor.id,
         name: descriptor.name,
         version: descriptor.version,
         description: descriptor.description

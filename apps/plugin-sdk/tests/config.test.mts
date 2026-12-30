@@ -43,7 +43,10 @@ interface IFakeContextResult {
   store: FakeConfigStore;
 }
 
-function createContext(pluginName: string): IFakeContextResult {
+function createContext(
+  pluginId: string,
+  pluginName: string = pluginId
+): IFakeContextResult {
   const store: FakeConfigStore = new FakeConfigStore();
   const calls: Array<{ name: string | undefined; format: string | undefined }> =
     [];
@@ -55,6 +58,7 @@ function createContext(pluginName: string): IFakeContextResult {
   };
   const context: IPluginContext = {
     info: {
+      id: pluginId,
       name: pluginName,
       version: [1, 0, 0],
       description: ''
@@ -127,6 +131,15 @@ describe('Config', (): void => {
     expect(config.delete('theme')).toBe(true);
     expect(config.delete('theme')).toBe(false);
     expect(config.has('theme')).toBe(false);
+  });
+
+  it('uses the plugin name rather than the id as the default file name', (): void => {
+    const { context, calls } = createContext('demo-id', 'Demo Display Name');
+    const config: Config = new Config();
+
+    config.register(context);
+
+    expect(calls).toEqual([{ name: 'Demo Display Name', format: 'json' }]);
   });
 
   it('uses an explicit config name and accepts explicit json format', (): void => {

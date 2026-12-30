@@ -6,6 +6,7 @@ Each plugin directory contains a `manifest.json`:
 
 ```json
 {
+  "id": "example-plugin",
   "name": "example-plugin",
   "description": "Example plugin demonstrating tools, send/listen interception and danmaku",
   "version": [1, 0, 0],
@@ -13,7 +14,7 @@ Each plugin directory contains a `manifest.json`:
 }
 ```
 
-`name` and `description` are strings, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` in the plugin directory; the optional `entry` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, loading fails with an error and the plugin is recorded with `ERROR` status without stopping the server.
+`id` and `name` are required non-empty strings that must each be unique among installed plugins (compared case-insensitively); a later plugin that repeats an `id` or a `name` is rejected with a discovery error. `id` only detects duplicate plugins: it may contain letters, digits, `.`, `_` and `-`. `name` is the display name and the host-side identity: it keys plugin records, `disable`/`enable`, the `plugins.json` disabled list, tool/command/intercept ownership, the `[plugin:<name>]` log prefix and the default `Config` file name. `description` is a string, and `version` is a non-empty array of numbers. The entry module defaults to `index.ts` in the plugin directory; the optional `entry` field can override it, and the entry file must stay inside the plugin directory. If the entry file is absent, loading fails with an error and the plugin is recorded with `ERROR` status without stopping the server.
 
 Plugins are written in TypeScript. Native type stripping handles erasable syntax directly, and plugins that use non-erasable TypeScript syntax such as `enum` are transformed through `jiti`. No build step is required.
 
@@ -47,7 +48,7 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes `info` (`name`, `version`, `description`), `path` (`root`), `system` (`logger`, `config`), `tools`, `intercept` and `message` (`danmaku`, `chat`). The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes `info` (`id`, `name`, `version`, `description`), `path` (`root`), `system` (`logger`, `config`), `tools`, `intercept` and `message` (`danmaku`, `chat`). The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
@@ -169,7 +170,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 ```
 
 - `new Config(init?, config?)` optionally takes a config file name (without `.json`, or with it) and an options object `{ format?: 'json' }`; `json` is the default and currently the only supported format.
-- Without `init`, `register(context)` uses the plugin name from `context.info.name`; with `init`, that name is used instead. Files live under `~/.config/mcbbsmis/plugins/` (for example `<pluginName>.json` or `custom.json`).
+- Without `init`, `register(context)` uses the plugin name from `context.info.name`; with `init`, that name is used instead. Files live under `~/.config/mcbbsmis/plugins/` (for example `<name>.json` or `custom.json`).
 - `get(key, defaultValue?)` returns the stored value, the default when the key is missing, or `undefined` when no default is provided; `set(key, value)` validates JSON serializability and writes the file immediately; `has(key)`, `delete(key)` and `all()` (a copy of all key-value pairs) complete the API. Methods called before `register(context)` throw.
 
 ### Intercepting sends and listens

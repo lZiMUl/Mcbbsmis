@@ -178,6 +178,7 @@ const createContext = (
   const registry: FakeCommandRegistry = new FakeCommandRegistry();
   const context: IPluginContext = {
     info: {
+      id: 'plugin-a',
       name,
       version: [1, 0, 0],
       description: ''

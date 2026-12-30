@@ -21,6 +21,18 @@ function readRequiredString(
   return value.trim();
 }
 
+const PLUGIN_ID_PATTERN: RegExp = /^[A-Za-z0-9._-]+$/;
+
+function readId(manifest: Record<string, unknown>): string {
+  const id: string = readRequiredString(manifest, 'id');
+  if (!PLUGIN_ID_PATTERN.test(id)) {
+    throw new Error(
+      `Plugin manifest field "id" may only contain letters, digits, ".", "_" and "-".`
+    );
+  }
+  return id;
+}
+
 function readVersion(manifest: Record<string, unknown>): number[] {
   const value: unknown = manifest.version;
   if (!Array.isArray(value) || value.length === 0) {
@@ -94,6 +106,7 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
     );
   }
 
+  const id: string = readId(parsed);
   const name: string = readRequiredString(parsed, 'name');
   const description: string = readString(parsed, 'description');
   const version: number[] = readVersion(parsed);
@@ -113,6 +126,7 @@ export function readPluginManifest(manifestPath: string): IPluginDescriptor {
   }
 
   return {
+    id,
     name,
     version,
     description,

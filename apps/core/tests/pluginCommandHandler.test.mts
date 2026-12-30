@@ -53,6 +53,7 @@ describe('handlePluginCommand', (): void => {
     writeFileSync(
       join(pluginDirectory, 'manifest.json'),
       JSON.stringify({
+        id: 'demo',
         name: 'demo',
         version: [1, 0, 0],
         description: 'Demo plugin'

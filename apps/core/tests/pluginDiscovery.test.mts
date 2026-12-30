@@ -33,16 +33,19 @@ describe('discoverPlugins', (): void => {
 
   it('discovers nested manifests and skips node_modules', (): void => {
     writeManifest(join(pluginsRoot, 'nested', 'first'), {
+      id: 'first-plugin',
       name: 'first',
       version: [1, 0, 0],
       description: 'First plugin'
     });
     writeManifest(join(pluginsRoot, 'second'), {
+      id: 'second-plugin',
       name: 'second',
       version: [1, 0, 0],
       description: 'Second plugin'
     });
     writeManifest(join(pluginsRoot, 'node_modules', 'ignored'), {
+      id: 'ignored-plugin',
       name: 'ignored',
       version: [1, 0, 0],
       description: 'Ignored plugin'
@@ -51,14 +54,71 @@ describe('discoverPlugins', (): void => {
     const result: IPluginDiscoveryResult = discoverPlugins(pluginsRoot);
 
     expect(result.errors).toEqual([]);
-    expect(result.plugins.map((plugin): string => plugin.name)).toEqual([
-      'first',
-      'second'
+    expect(result.plugins.map((plugin): string => plugin.id)).toEqual([
+      'first-plugin',
+      'second-plugin'
     ]);
   });
 
-  it('reports duplicate names and invalid manifests', (): void => {
+  it('reports a duplicate id even when the names differ', (): void => {
     writeManifest(join(pluginsRoot, 'one'), {
+      id: 'shared-id',
+      name: 'first-name',
+      version: [1, 0, 0],
+      description: 'First plugin'
+    });
+    const duplicateManifestPath: string = writeManifest(
+      join(pluginsRoot, 'two'),
+      {
+        id: 'SHARED-ID',
+        name: 'second-name',
+        version: [1, 0, 0],
+        description: 'Second plugin'
+      }
+    );
+
+    const result: IPluginDiscoveryResult = discoverPlugins(pluginsRoot);
+
+    expect(result.plugins.map((plugin): string => plugin.name)).toEqual([
+      'first-name'
+    ]);
+    expect(result.errors).toContainEqual({
+      path: duplicateManifestPath,
+      message: expect.stringContaining('Duplicate plugin id "SHARED-ID"')
+    });
+  });
+
+  it('reports a duplicate name even when the ids differ', (): void => {
+    writeManifest(join(pluginsRoot, 'one'), {
+      id: 'first-id',
+      name: 'shared-name',
+      version: [1, 0, 0],
+      description: 'First plugin'
+    });
+    const duplicateManifestPath: string = writeManifest(
+      join(pluginsRoot, 'two'),
+      {
+        id: 'second-id',
+        name: 'SHARED-NAME',
+        version: [1, 0, 0],
+        description: 'Second plugin'
+      }
+    );
+
+    const result: IPluginDiscoveryResult = discoverPlugins(pluginsRoot);
+
+    expect(result.plugins.map((plugin): string => plugin.id)).toEqual([
+      'first-id'
+    ]);
+    expect(result.errors).toContainEqual({
+      path: duplicateManifestPath,
+      message: expect.stringContaining('Duplicate plugin name "SHARED-NAME"')
+    });
+  });
+
+  it('reports duplicate ids, duplicate names and invalid manifests', (): void => {
+    writeManifest(join(pluginsRoot, 'one'), {
+      id: 'duplicate',
       name: 'duplicate',
       version: [1, 0, 0],
       description: 'First duplicate'
@@ -66,6 +126,7 @@ describe('discoverPlugins', (): void => {
     const duplicateManifestPath: string = writeManifest(
       join(pluginsRoot, 'two'),
       {
+        id: 'duplicate',
         name: 'duplicate',
         version: [1, 0, 0],
         description: 'Second duplicate'
@@ -82,7 +143,7 @@ describe('discoverPlugins', (): void => {
     expect(result.errors).toHaveLength(2);
     expect(result.errors).toContainEqual({
       path: duplicateManifestPath,
-      message: expect.stringContaining('Duplicate plugin name')
+      message: expect.stringContaining('Duplicate plugin id')
     });
     expect(result.errors).toContainEqual({
       path: brokenManifestPath,
