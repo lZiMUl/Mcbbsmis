@@ -18,7 +18,7 @@ import type { IPlugin, IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
 
 export default class MyPlugin extends Plugin implements IPlugin {
   public onLoad(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] loaded`);
+    context.system.logger.info(`[${context.info.name}] loaded`);
   }
 }
 ```
@@ -40,7 +40,7 @@ export default class MyPlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
 
   public onLoad(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] loaded`);
+    context.system.logger.info(`[${context.info.name}] loaded`);
   }
 
   public onEnable(context: IPluginContext): void {
@@ -102,11 +102,11 @@ export default class MyPlugin extends Plugin implements IPlugin {
   public onDisable(context: IPluginContext): void {
     this.command?.unregister(context);
     this.command = null;
-    context.logger.info(`[${context.name}] disabled`);
+    context.system.logger.info(`[${context.info.name}] disabled`);
   }
 
   public onUnload(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] unloaded`);
+    context.system.logger.info(`[${context.info.name}] unloaded`);
   }
 }
 ```

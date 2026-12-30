@@ -25,7 +25,7 @@ import type { IPlugin, IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
 
 export default class ExamplePlugin extends Plugin implements IPlugin {
   public onLoad(context: IPluginContext): void {
-    context.logger.info('loaded');
+    context.system.logger.info('loaded');
   }
 
   public onEnable(context: IPluginContext): void {
@@ -47,7 +47,7 @@ Tools can also be declared as a `tools` array on the plugin instance. Tools are 
 
 ## Plugin capabilities
 
-The plugin context exposes five capability groups: `tools`, `intercept`, `danmaku`, `chat`, and `configs`. The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
+The plugin context exposes `info` (`name`, `version`), `path` (`root`), `system` (`logger`, `configs`), `tools`, `intercept` and `message` (`danmaku`, `chat`). The command registry is not exposed on `context`; plugins create commands only with `new Command(name)` and register them with `register(context)`. Registrations made through `intercept` are scoped to the plugin: they are removed automatically when the plugin is disabled, reloaded, or unloaded, and the returned function removes a single registration earlier. Likewise, tools registered through `context.tools` are removed automatically on disable, reload, or unload.
 
 ### Declaring commands
 
@@ -66,7 +66,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
   private command: Command | null = null;
 
   public onLoad(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] loaded`);
+    context.system.logger.info(`[${context.info.name}] loaded`);
   }
 
   public onEnable(context: IPluginContext): void {
@@ -128,11 +128,11 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
   public onDisable(context: IPluginContext): void {
     this.command?.unregister(context);
     this.command = null;
-    context.logger.info(`[${context.name}] disabled`);
+    context.system.logger.info(`[${context.info.name}] disabled`);
   }
 
   public onUnload(context: IPluginContext): void {
-    context.logger.info(`[${context.name}] unloaded`);
+    context.system.logger.info(`[${context.info.name}] unloaded`);
   }
 }
 ```
@@ -148,7 +148,7 @@ Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and ali
 
 ### Persistent plugin configuration
 
-Plugins persist their own key-value configuration with the SDK `Config` class. The config store is not exposed on `context` (`context.config` does not exist on `IPluginContext`); `context.configs` remains the global configuration and blacklist API. Create a `Config`, register it with the context, and read or write JSON-serializable values:
+Plugins persist their own key-value configuration with the SDK `Config` class. The config store is not exposed on `context` (`context.config` does not exist on `IPluginContext`); `context.system.configs` remains the global configuration and blacklist API. Create a `Config`, register it with the context, and read or write JSON-serializable values:
 
 ```ts
 import { Config, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
@@ -161,7 +161,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
     this.config.register(context);
     const theme: string = this.config.get('theme', 'light');
     this.config.set('theme', 'dark');
-    context.logger.info(
+    context.system.logger.info(
       `theme=${theme} has=${this.config.has('theme')} all=${JSON.stringify(this.config.all())}`
     );
   }
@@ -169,7 +169,7 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 ```
 
 - `new Config(init?, config?)` optionally takes a config file name (without `.json`, or with it) and an options object `{ format?: 'json' }`; `json` is the default and currently the only supported format.
-- Without `init`, `register(context)` uses the plugin name from `context.name`; with `init`, that name is used instead. Files live under `~/.config/mcbbsmis/plugins/` (for example `<pluginName>.json` or `custom.json`).
+- Without `init`, `register(context)` uses the plugin name from `context.info.name`; with `init`, that name is used instead. Files live under `~/.config/mcbbsmis/plugins/` (for example `<pluginName>.json` or `custom.json`).
 - `get(key, defaultValue?)` returns the stored value, the default when the key is missing, or `undefined` when no default is provided; `set(key, value)` validates JSON serializability and writes the file immediately; `has(key)`, `delete(key)` and `all()` (a copy of all key-value pairs) complete the API. Methods called before `register(context)` throw.
 
 ### Intercepting sends and listens
@@ -204,59 +204,59 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 
 ### Sending and listening to danmaku
 
-`context.danmaku` sends danmaku to the live room and listens to incoming danmaku:
+`context.message.danmaku` sends danmaku to the live room and listens to incoming danmaku:
 
 ```ts
 export default class ExamplePlugin extends Plugin implements IPlugin {
   public onEnable(context: IPluginContext): void {
-    context.danmaku.on(danmaku => {
-      context.logger.info(`${danmaku.uname}: ${danmaku.danmu}`);
+    context.message.danmaku.on(danmaku => {
+      context.system.logger.info(`${danmaku.uname}: ${danmaku.danmu}`);
     });
-    void context.danmaku.send('hello from plugin');
+    void context.message.danmaku.send('hello from plugin');
   }
 }
 ```
 
-- `context.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send or when the send is dropped. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.danmaku` closure resolves to `false` with a warning. Each owner is limited to 5 sent danmaku per 10 seconds; excess sends resolve to `false` with a warning. Calling `context.danmaku.send` re-entrantly from inside a danmaku interceptor is also dropped with a warning instead of recursing.
-- `context.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
+- `context.message.danmaku.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'danmaku'`. It resolves to `false` when an interceptor cancels the send or when the send is dropped. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.message.danmaku` closure resolves to `false` with a warning. Each owner is limited to 5 sent danmaku per 10 seconds; excess sends resolve to `false` with a warning. Calling `context.message.danmaku.send` re-entrantly from inside a danmaku interceptor is also dropped with a warning instead of recursing.
+- `context.message.danmaku.on(listener)` receives incoming danmaku after the configured danmaku/user blacklists and listen interception, with `{ danmu, uname, medalStatus, medalLevel, medalName }`.
 
 ### Sending game chat messages
 
-`context.chat` sends messages to the Minecraft game chat bar:
+`context.message.chat` sends messages to the Minecraft game chat bar:
 
 ```ts
 export default class ExamplePlugin extends Plugin implements IPlugin {
   public onEnable(context: IPluginContext): void {
-    void context.chat.send('hello from plugin');
+    void context.message.chat.send('hello from plugin');
   }
 }
 ```
 
-- `context.chat.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'message'`, prepending the plugin label and the hardcoded Mcbbsmis prefix. For example, `context.chat.send('hello')` from plugin `Demo` renders as `§l§o§b(§l§o§3Mcbbsmis§l§o§b) §9Plugin §cDemo§d: §bhello` (`§9Plugin §c<name>`, followed by `§d: ` and `§b<message>`). It resolves to `false` when an interceptor cancels the send, when the plugin owner is inactive, or when no Minecraft connection is available. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.chat` closure resolves to `false` with a warning.
+- `context.message.chat.send(message)` returns `Promise<boolean>` and passes through send interceptors with `target: 'message'`, prepending the plugin label and the hardcoded Mcbbsmis prefix. For example, `context.message.chat.send('hello')` from plugin `Demo` renders as `§l§o§b(§l§o§3Mcbbsmis§l§o§b) §9Plugin §cDemo§d: §bhello` (`§9Plugin §c<name>`, followed by `§d: ` and `§b<message>`). It resolves to `false` when an interceptor cancels the send, when the plugin owner is inactive, or when no Minecraft connection is available. Sends are scoped to the plugin owner: once a plugin is disabled, reloaded, or unloaded its stale `context.message.chat` closure resolves to `false` with a warning.
 
 ### Reading and updating configuration
 
-`context.configs` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
+`context.system.configs` exposes the active configuration and the blacklist settings managed by the `$config` command. Plugins can use it directly in lifecycle hooks and capture it in tool `execute` closures:
 
 ```ts
 export default class ExamplePlugin extends Plugin implements IPlugin {
   public onLoad(context: IPluginContext): void {
-    context.configs.danmaku.add('blocked word');
-    context.configs.user.add('spammer');
+    context.system.configs.danmaku.add('blocked word');
+    context.system.configs.user.add('spammer');
     context.tools.register({
       name: 'demo.room',
       description: 'Read the configured room id',
       execute() {
-        return context.configs.get('bilibili', 'roomid');
+        return context.system.configs.get('bilibili', 'roomid');
       }
     });
   }
 }
 ```
 
-- `context.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
-- `context.configs.danmaku.list()` / `add(content)` / `remove(content)` manage the danmaku blacklist; `isBlocked(content)` checks whether a danmaku would be filtered.
-- `context.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
+- `context.system.configs.get(root, key)` reads a value from the active profile configuration (for example `get('bilibili', 'roomid')`).
+- `context.system.configs.danmaku.list()` / `add(content)` / `remove(content)` manage the danmaku blacklist; `isBlocked(content)` checks whether a danmaku would be filtered.
+- `context.system.configs.user.list()` / `add(name)` / `remove(name)` manage blocked users; `isBlocked(name)` checks whether a user would be filtered.
 - Changes are persisted to `~/.config/mcbbsmis/blacklist.json` and take effect immediately.
 
 Chat commands:

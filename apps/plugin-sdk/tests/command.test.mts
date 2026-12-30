@@ -177,14 +177,21 @@ const createContext = (
 } => {
   const registry: FakeCommandRegistry = new FakeCommandRegistry();
   const context: IPluginContext = {
-    name,
-    version: [1, 0, 0],
-    rootPath: '',
-    logger: {
-      debug: (): void => {},
-      info: (): void => {},
-      warn: (): void => {},
-      error: (): void => {}
+    info: {
+      name,
+      version: [1, 0, 0]
+    },
+    path: {
+      root: ''
+    },
+    system: {
+      logger: {
+        debug: (): void => {},
+        info: (): void => {},
+        warn: (): void => {},
+        error: (): void => {}
+      },
+      configs: {}
     },
     tools: {
       register: (): never => {
@@ -201,10 +208,14 @@ const createContext = (
       unregister: (): boolean => false,
       has: (): boolean => false
     },
-    danmaku: {
-      send: (): Promise<never> => Promise.reject(new Error('not used'))
-    },
-    configs: {}
+    message: {
+      danmaku: {
+        send: (): Promise<never> => Promise.reject(new Error('not used'))
+      },
+      chat: {
+        send: (): Promise<boolean> => Promise.resolve(false)
+      }
+    }
   };
   Object.defineProperty(context, COMMAND_REGISTRY_KEY, {
     value: registry,

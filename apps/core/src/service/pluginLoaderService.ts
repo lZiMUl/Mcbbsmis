@@ -377,15 +377,23 @@ class PluginLoaderService {
 
     const pluginModule: IPluginModule = await loadPluginModule(descriptor);
     const context: IPluginContext = {
-      name: descriptor.name,
-      version: descriptor.version,
-      rootPath: descriptor.rootPath,
-      logger: createPluginLogger(descriptor.name),
+      info: {
+        name: descriptor.name,
+        version: descriptor.version
+      },
+      path: {
+        root: descriptor.rootPath
+      },
+      system: {
+        logger: createPluginLogger(descriptor.name),
+        configs: createPluginConfigsApi(this.blacklistService)
+      },
       tools: this.toolService.createScopedRegistry(descriptor.name),
       intercept: this.runtimeService.createInterceptorRegistry(descriptor.name),
-      danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
-      chat: this.runtimeService.createChatApi(descriptor.name),
-      configs: createPluginConfigsApi(this.blacklistService)
+      message: {
+        danmaku: this.runtimeService.createDanmakuApi(descriptor.name),
+        chat: this.runtimeService.createChatApi(descriptor.name)
+      }
     };
     Object.defineProperty(context, PLUGIN_COMMAND_REGISTRY_KEY, {
       value: this.commandService.createScopedRegistry(descriptor.name, {

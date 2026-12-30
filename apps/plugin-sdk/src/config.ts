@@ -60,7 +60,7 @@ export class Config {
 
   public register(context: IPluginContext): void {
     const factory: IPluginConfigStoreFactory = Config.getFactory(context);
-    const name: string = this.init ?? context.name;
+    const name: string = this.init ?? context.info.name;
     this.store = factory.createStore(name, this.format);
   }
 

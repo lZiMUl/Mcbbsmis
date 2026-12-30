@@ -120,7 +120,7 @@ module.exports = {
       this.label = 'demo';
     }
     onLoad(context) {
-      events.push('load:' + context.name + ':' + this.label);
+      events.push('load:' + context.info.name + ':' + this.label);
       context.tools.register({
         name: 'demo.echo',
         description: 'Echo input',
@@ -404,7 +404,7 @@ export class Plugin {
     this.label = 'esm';
   }
   onLoad(context) {
-    events.push('load:' + context.name + ':' + this.label);
+    events.push('load:' + context.info.name + ':' + this.label);
     context.tools.register({
       name: 'esm.echo',
       execute(input) {
@@ -493,7 +493,7 @@ module.exports = {
   Plugin: class Plugin {
     onLoad(context) {
       events.push(
-        'chat:' + typeof context.chat + ':' + typeof context.chat.send
+        'chat:' + typeof context.message.chat + ':' + typeof context.message.chat.send
       );
     }
   }
@@ -921,5 +921,50 @@ module.exports = {
         readFileSync(join(configsDirectory, 'config-demo.json'), 'utf8')
       )
     ).toEqual({ greeting: 'hello' });
+  });
+
+  it('exposes grouped plugin metadata and capabilities on the context', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'meta-demo'),
+      { name: 'meta-demo', version: [2, 3, 1], description: 'Meta plugin' },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad(context) {
+      events.push('info-name:' + context.info.name);
+      events.push('info-version:' + context.info.version.join('.'));
+      events.push('path-root:' + context.path.root.endsWith('meta-demo'));
+      events.push('system-logger:' + typeof context.system.logger.info);
+      events.push('system-configs:' + typeof context.system.configs.get);
+      events.push('message-danmaku:' + typeof context.message.danmaku.send);
+      events.push('message-chat:' + typeof context.message.chat.send);
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      failed: 0
+    });
+    expect(events).toEqual([
+      'info-name:meta-demo',
+      'info-version:2.3.1',
+      'path-root:true',
+      'system-logger:function',
+      'system-configs:function',
+      'message-danmaku:function',
+      'message-chat:function'
+    ]);
   });
 });

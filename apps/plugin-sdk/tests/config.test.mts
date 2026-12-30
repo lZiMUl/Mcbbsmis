@@ -54,14 +54,21 @@ function createContext(pluginName: string): IFakeContextResult {
     }
   };
   const context: IPluginContext = {
-    name: pluginName,
-    version: [1, 0, 0],
-    rootPath: '',
-    logger: {
-      debug: (): void => {},
-      info: (): void => {},
-      warn: (): void => {},
-      error: (): void => {}
+    info: {
+      name: pluginName,
+      version: [1, 0, 0]
+    },
+    path: {
+      root: ''
+    },
+    system: {
+      logger: {
+        debug: (): void => {},
+        info: (): void => {},
+        warn: (): void => {},
+        error: (): void => {}
+      },
+      configs: {}
     },
     tools: {
       register: (): never => {
@@ -78,13 +85,14 @@ function createContext(pluginName: string): IFakeContextResult {
       unregister: (): boolean => false,
       has: (): boolean => false
     },
-    danmaku: {
-      send: (): Promise<never> => Promise.reject(new Error('not used'))
-    },
-    chat: {
-      send: (): Promise<boolean> => Promise.resolve(false)
-    },
-    configs: {}
+    message: {
+      danmaku: {
+        send: (): Promise<never> => Promise.reject(new Error('not used'))
+      },
+      chat: {
+        send: (): Promise<boolean> => Promise.resolve(false)
+      }
+    }
   };
   Object.defineProperty(context, CONFIG_STORE_KEY, {
     value: factory,
