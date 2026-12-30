@@ -35,6 +35,7 @@ import { PLUGIN_HOOK_TIMEOUT_MS } from '../src/service/plugin/pluginHookTimeout'
 import PluginLoaderService from '../src/service/pluginLoaderService';
 import PluginRuntimeService from '../src/service/pluginRuntimeService';
 import ToolService from '../src/service/toolService';
+import { Command } from '../../plugin-sdk/src/command';
 
 interface IDeferred {
   promise: Promise<void>;
@@ -91,18 +92,23 @@ describe('PluginLoaderService', (): void => {
     events = [];
     (globalThis as unknown as Record<string, unknown>).__mcbbsmisPluginEvents =
       events;
+    (globalThis as unknown as Record<string, unknown>).__mcbbsmisPluginCommand =
+      Command;
   });
 
   afterEach((): void => {
     rmSync(tempRoot, { recursive: true, force: true });
     delete (globalThis as unknown as Record<string, unknown>)
       .__mcbbsmisPluginEvents;
+    delete (globalThis as unknown as Record<string, unknown>)
+      .__mcbbsmisPluginCommand;
   });
 
   it('loads plugins, runs lifecycle hooks, and persists disabled state', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'demo'),
       {
+        id: 'demo',
         name: 'demo',
         version: [1, 2, 3],
         description: 'Demo plugin'
@@ -115,7 +121,7 @@ module.exports = {
       this.label = 'demo';
     }
     onLoad(context) {
-      events.push('load:' + context.name + ':' + this.label);
+      events.push('load:' + context.info.name + ':' + this.label);
       context.tools.register({
         name: 'demo.echo',
         description: 'Echo input',
@@ -154,6 +160,7 @@ module.exports = {
     });
     expect(loader.list()).toMatchObject([
       {
+        id: 'demo',
         name: 'demo',
         version: [1, 2, 3],
         description: 'Demo plugin',
@@ -219,6 +226,7 @@ module.exports = {
     writePlugin(
       join(pluginsDirectory, 'shutdown-demo'),
       {
+        id: 'shutdown-demo',
         name: 'shutdown-demo',
         version: [1, 0, 0],
         description: 'Shutdown demo'
@@ -260,7 +268,12 @@ module.exports = {
     const demoDirectory: string = join(pluginsDirectory, 'demo');
     writePlugin(
       demoDirectory,
-      { name: 'demo', version: [1, 0, 0], description: 'Demo plugin' },
+      {
+        id: 'demo',
+        name: 'demo',
+        version: [1, 0, 0],
+        description: 'Demo plugin'
+      },
       `module.exports = {
   Plugin: class Plugin {
     constructor() {
@@ -285,7 +298,12 @@ module.exports = {
 
     writePlugin(
       demoDirectory,
-      { name: 'demo', version: [1, 0, 0], description: 'Demo plugin' },
+      {
+        id: 'demo',
+        name: 'demo',
+        version: [1, 0, 0],
+        description: 'Demo plugin'
+      },
       `module.exports = {
   Plugin: class Plugin {
     constructor() {
@@ -296,7 +314,12 @@ module.exports = {
     );
     writePlugin(
       join(pluginsDirectory, 'broken'),
-      { name: 'broken', version: [1, 0, 0], description: 'Broken plugin' },
+      {
+        id: 'broken',
+        name: 'broken',
+        version: [1, 0, 0],
+        description: 'Broken plugin'
+      },
       `module.exports = {
   Plugin: class Plugin {
     onLoad() {
@@ -340,6 +363,7 @@ module.exports = {
     writeFileSync(
       join(pluginDirectory, 'manifest.json'),
       JSON.stringify({
+        id: 'missing-entry',
         name: 'missing-entry',
         version: [1, 0, 0],
         description: 'Missing entry plugin',
@@ -384,6 +408,7 @@ module.exports = {
     writeFileSync(
       join(pluginDirectory, 'manifest.json'),
       JSON.stringify({
+        id: 'esm-demo',
         name: 'esm-demo',
         version: [1, 0, 0],
         description: 'ESM plugin',
@@ -399,7 +424,7 @@ export class Plugin {
     this.label = 'esm';
   }
   onLoad(context) {
-    events.push('load:' + context.name + ':' + this.label);
+    events.push('load:' + context.info.name + ':' + this.label);
     context.tools.register({
       name: 'esm.echo',
       execute(input) {
@@ -434,6 +459,7 @@ export class Plugin {
     writeFileSync(
       join(pluginDirectory, 'manifest.json'),
       JSON.stringify({
+        id: 'ts-enum',
         name: 'ts-enum',
         version: [1, 0, 0],
         description: 'TypeScript enum plugin'
@@ -481,14 +507,19 @@ export default class Plugin {
   it('exposes the chat capability on the plugin context', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'chat-demo'),
-      { name: 'chat-demo', version: [1, 0, 0], description: 'Chat plugin' },
+      {
+        id: 'chat-demo',
+        name: 'chat-demo',
+        version: [1, 0, 0],
+        description: 'Chat plugin'
+      },
       `
 const events = globalThis.__mcbbsmisPluginEvents;
 module.exports = {
   Plugin: class Plugin {
     onLoad(context) {
       events.push(
-        'chat:' + typeof context.chat + ':' + typeof context.chat.send
+        'chat:' + typeof context.message.chat + ':' + typeof context.message.chat.send
       );
     }
   }
@@ -514,15 +545,23 @@ module.exports = {
   it('registers plugin commands, cleans them on disable, and cleans up after load failure', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'cmd-demo'),
-      { name: 'cmd-demo', version: [1, 0, 0], description: 'Command plugin' },
+      {
+        id: 'cmd-demo',
+        name: 'cmd-demo',
+        version: [1, 0, 0],
+        description: 'Command plugin'
+      },
       `
 const events = globalThis.__mcbbsmisPluginEvents;
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
       events.push('enable:command');
-      context.command.register('hello');
-      context.command.register('custom').description('Custom').version([2, 3, 4]);
+      events.push('command-in-context:' + ('command' in context));
+      events.push('command-enumerable:' + Object.keys(context).includes('command'));
+      new Command('hello').register(context);
+      new Command('custom').description('Custom').version([2, 3, 4]).register(context);
     }
   }
 };
@@ -559,7 +598,11 @@ module.exports = {
         plugin: 'cmd-demo'
       }
     ]);
-    expect(events).toEqual(['enable:command']);
+    expect(events).toEqual([
+      'enable:command',
+      'command-in-context:false',
+      'command-enumerable:false'
+    ]);
 
     await loader.disable('cmd-demo');
     expect(commandService.has('hello')).toBe(false);
@@ -568,12 +611,18 @@ module.exports = {
 
     writePlugin(
       join(pluginsDirectory, 'cmd-broken'),
-      { name: 'cmd-broken', version: [1, 0, 0], description: 'Broken' },
+      {
+        id: 'cmd-broken',
+        name: 'cmd-broken',
+        version: [1, 0, 0],
+        description: 'Broken'
+      },
       `
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
-      context.command.register('ghost').description('Ghost');
+      new Command('ghost').description('Ghost').register(context);
       throw new Error('enable failed');
     }
   }
@@ -594,12 +643,18 @@ module.exports = {
   it('rejects reserved command names without aborting the reload', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'reserved-cmd'),
-      { name: 'reserved-cmd', version: [1, 0, 0], description: 'Reserved' },
+      {
+        id: 'reserved-cmd',
+        name: 'reserved-cmd',
+        version: [1, 0, 0],
+        description: 'Reserved'
+      },
       `
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
-      context.command.register('help');
+      new Command('help').register(context);
     }
   }
 };
@@ -607,12 +662,18 @@ module.exports = {
     );
     writePlugin(
       join(pluginsDirectory, 'valid-cmd'),
-      { name: 'valid-cmd', version: [1, 0, 0], description: 'Valid' },
+      {
+        id: 'valid-cmd',
+        name: 'valid-cmd',
+        version: [1, 0, 0],
+        description: 'Valid'
+      },
       `
+const Command = globalThis.__mcbbsmisPluginCommand;
 module.exports = {
   Plugin: class Plugin {
     onEnable(context) {
-      context.command.register('validcmd').description('Valid');
+      new Command('validcmd').description('Valid').register(context);
     }
   }
 };
@@ -662,7 +723,12 @@ module.exports = {
   it('serializes concurrent disable and reload calls without interleaving', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'serial'),
-      { name: 'serial', version: [1, 0, 0], description: 'Serial plugin' },
+      {
+        id: 'serial',
+        name: 'serial',
+        version: [1, 0, 0],
+        description: 'Serial plugin'
+      },
       `
 const events = globalThis.__mcbbsmisPluginEvents;
 module.exports = {
@@ -723,7 +789,12 @@ module.exports = {
   it('times out a never-resolving onLoad hook and records an error', async (): Promise<void> => {
     writePlugin(
       join(pluginsDirectory, 'hanging-load'),
-      { name: 'hanging-load', version: [1, 0, 0], description: 'Hanging load' },
+      {
+        id: 'hanging-load',
+        name: 'hanging-load',
+        version: [1, 0, 0],
+        description: 'Hanging load'
+      },
       `
 module.exports = {
   Plugin: class Plugin {
@@ -764,6 +835,7 @@ module.exports = {
     writePlugin(
       join(pluginsDirectory, 'hanging-disable'),
       {
+        id: 'hanging-disable',
         name: 'hanging-disable',
         version: [1, 0, 0],
         description: 'Hanging disable'
@@ -809,6 +881,7 @@ module.exports = {
     writeFileSync(
       join(pluginDirectory, 'manifest.json'),
       JSON.stringify({
+        id: 'esm-sub',
         name: 'esm-sub',
         version: [1, 0, 0],
         description: 'ESM submodule plugin',
@@ -853,5 +926,185 @@ export class Plugin {
     );
     await loader.reload();
     await expect(loader.executeTool('esm.label', null)).resolves.toBe('v2');
+  });
+
+  it('exposes no public config API and binds a hidden config store', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'config-demo'),
+      {
+        id: 'config-demo',
+        name: 'config-demo',
+        version: [1, 0, 0],
+        description: 'Config plugin'
+      },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad(context) {
+      const configKey = Symbol.for('mcbbsmis.pluginConfigStore');
+      const descriptor = Object.getOwnPropertyDescriptor(context, configKey);
+      events.push('config-in-context:' + ('config' in context));
+      events.push('config-enumerable:' + Object.keys(context).includes('config'));
+      events.push('config-symbol-enumerable:' + Boolean(descriptor?.enumerable));
+      const store = descriptor.value.createStore();
+      store.set('greeting', 'hello');
+      events.push('config-greeting:' + store.get('greeting'));
+    }
+  }
+};
+`
+    );
+    const configsDirectory: string = join(tempRoot, 'config', 'plugins');
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService(),
+      new PluginRuntimeService(),
+      new BlacklistService(join(tempRoot, 'blacklist.json')),
+      new PluginCommandService(),
+      configsDirectory
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      failed: 0
+    });
+    expect(events).toEqual([
+      'config-in-context:false',
+      'config-enumerable:false',
+      'config-symbol-enumerable:false',
+      'config-greeting:hello'
+    ]);
+    expect(
+      JSON.parse(
+        readFileSync(join(configsDirectory, 'config-demo.json'), 'utf8')
+      )
+    ).toEqual({ greeting: 'hello' });
+  });
+
+  it('exposes grouped plugin metadata and capabilities on the context', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'meta-demo'),
+      {
+        id: 'meta-plugin-id',
+        name: 'Meta Demo',
+        version: [2, 3, 1],
+        description: 'Meta plugin'
+      },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad(context) {
+      events.push('info-id:' + context.info.id);
+      events.push('info-name:' + context.info.name);
+      events.push('info-version:' + context.info.version.join('.'));
+      events.push('info-description:' + context.info.description);
+      events.push('path-root:' + context.path.root.endsWith('meta-demo'));
+      events.push('system-logger:' + typeof context.system.logger.info);
+      events.push('system-config:' + typeof context.system.config.get);
+      events.push('message-danmaku:' + typeof context.message.danmaku.send);
+      events.push('message-chat:' + typeof context.message.chat.send);
+      context.tools.register({
+        name: 'meta.echo',
+        execute() {
+          return 'meta';
+        }
+      });
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      failed: 0
+    });
+    expect(events).toEqual([
+      'info-id:meta-plugin-id',
+      'info-name:Meta Demo',
+      'info-version:2.3.1',
+      'info-description:Meta plugin',
+      'path-root:true',
+      'system-logger:function',
+      'system-config:function',
+      'message-danmaku:function',
+      'message-chat:function'
+    ]);
+    expect(loader.getToolService().list()).toEqual([
+      {
+        name: 'meta.echo',
+        description: '',
+        plugin: 'Meta Demo'
+      }
+    ]);
+    expect(loader.list()[0]?.id).toBe('meta-plugin-id');
+  });
+
+  it('uses the plugin name as host identity while the id only identifies duplicates', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'alpha'),
+      {
+        id: 'alpha-id',
+        name: 'Alpha Display',
+        version: [1, 0, 0],
+        description: 'Alpha plugin'
+      },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad(context) {
+      events.push('load:' + context.info.id + ':' + context.info.name);
+    }
+  }
+};
+`
+    );
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService()
+    );
+
+    await loader.reload();
+
+    expect(events).toEqual(['load:alpha-id:Alpha Display']);
+    expect(loader.has('alpha display')).toBe(true);
+    expect(loader.has('ALPHA DISPLAY')).toBe(true);
+    expect(loader.has('alpha-id')).toBe(false);
+    expect(loader.has('missing')).toBe(false);
+    expect(loader.list()[0]?.id).toBe('alpha-id');
+    expect(loader.list()[0]?.name).toBe('Alpha Display');
+
+    const disabledRecord: IPluginRecord = await loader.disable('alpha display');
+    expect(disabledRecord.name).toBe('Alpha Display');
+    expect(disabledRecord.status).toBe(EPluginStatus.DISABLED);
+    expect(JSON.parse(readFileSync(stateFilePath, 'utf8'))).toEqual({
+      disabled: ['Alpha Display']
+    });
+
+    const enabledRecord: IPluginRecord = await loader.enable('ALPHA DISPLAY');
+    expect(enabledRecord.status).toBe(EPluginStatus.ENABLED);
+    expect(JSON.parse(readFileSync(stateFilePath, 'utf8'))).toEqual({
+      disabled: []
+    });
+
+    await expect(loader.disable('missing')).rejects.toThrow(
+      'Plugin not found: missing'
+    );
   });
 });

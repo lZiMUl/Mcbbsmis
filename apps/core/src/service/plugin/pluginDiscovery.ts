@@ -10,6 +10,7 @@ import { readPluginManifest } from './pluginManifest';
 function scanDirectory(
   directoryPath: string,
   result: IPluginDiscoveryResult,
+  seenIds: Map<string, string>,
   seenNames: Map<string, string>
 ): void {
   let entries: Dirent[];
@@ -33,14 +34,23 @@ function scanDirectory(
     const manifestPath: string = join(directoryPath, manifestEntry.name);
     try {
       const descriptor: IPluginDescriptor = readPluginManifest(manifestPath);
+      const idKey: string = descriptor.id.toLowerCase();
       const nameKey: string = descriptor.name.toLowerCase();
-      const existingManifestPath: string | undefined = seenNames.get(nameKey);
-      if (existingManifestPath !== void 0) {
+      const existingIdManifestPath: string | undefined = seenIds.get(idKey);
+      const existingNameManifestPath: string | undefined =
+        seenNames.get(nameKey);
+      if (existingIdManifestPath !== void 0) {
         result.errors.push({
           path: manifestPath,
-          message: `Duplicate plugin name "${descriptor.name}"; already defined at ${existingManifestPath}`
+          message: `Duplicate plugin id "${descriptor.id}"; already defined at ${existingIdManifestPath}`
+        });
+      } else if (existingNameManifestPath !== void 0) {
+        result.errors.push({
+          path: manifestPath,
+          message: `Duplicate plugin name "${descriptor.name}"; already defined at ${existingNameManifestPath}`
         });
       } else {
+        seenIds.set(idKey, manifestPath);
         seenNames.set(nameKey, manifestPath);
         result.plugins.push(descriptor);
       }
@@ -60,7 +70,7 @@ function scanDirectory(
     ) {
       continue;
     }
-    scanDirectory(join(directoryPath, entry.name), result, seenNames);
+    scanDirectory(join(directoryPath, entry.name), result, seenIds, seenNames);
   }
 }
 
@@ -76,6 +86,11 @@ export function discoverPlugins(
     return result;
   }
 
-  scanDirectory(directoryPath, result, new Map<string, string>());
+  scanDirectory(
+    directoryPath,
+    result,
+    new Map<string, string>(),
+    new Map<string, string>()
+  );
   return result;
 }

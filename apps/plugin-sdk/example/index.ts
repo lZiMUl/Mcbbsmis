@@ -15,7 +15,7 @@ export default class MyPlugin extends Plugin implements IPlugin {
     private disposeListen: (() => void) | undefined = void 0;
 
     public onLoad(context: IPluginContext): void {
-        context.logger.info(`[${context.name}] loaded`);
+        context.system.logger.info(`[${context.info.name}] loaded`);
     }
 
     public onEnable(context: IPluginContext): void {
@@ -30,8 +30,8 @@ export default class MyPlugin extends Plugin implements IPlugin {
                     return;
                 }
                 const message: string = `欢迎 ${uname} 进入直播间`;
-                context.logger.info(message);
-                void context.danmaku.send(message);
+                context.system.logger.info(message);
+                void context.message.danmaku.send(message);
             }
         );
     }
@@ -41,10 +41,10 @@ export default class MyPlugin extends Plugin implements IPlugin {
             this.disposeListen();
             this.disposeListen = void 0;
         }
-        context.logger.info(`[${context.name}] disabled`);
+        context.system.logger.info(`[${context.info.name}] disabled`);
     }
 
     public onUnload(context: IPluginContext): void {
-        context.logger.info(`[${context.name}] unloaded`);
+        context.system.logger.info(`[${context.info.name}] unloaded`);
     }
 }

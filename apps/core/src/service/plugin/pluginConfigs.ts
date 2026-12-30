@@ -1,6 +1,6 @@
 import Config from '../../config';
 import type { IGlobalConfig } from '../../interfaces/IGlobalConfig';
-import type { IPluginConfigs } from '../../interfaces/IPluginConfigs';
+import type { IPluginConfig } from '../../interfaces/IPluginConfig';
 import type BlacklistService from '../blacklistService';
 
 function getConfigValue<
@@ -12,7 +12,7 @@ function getConfigValue<
 
 export function createPluginConfigsApi(
   blacklistService: BlacklistService
-): IPluginConfigs {
+): IPluginConfig {
   return {
     get: getConfigValue,
     danmaku: {

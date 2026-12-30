@@ -2,7 +2,7 @@ import type { IGlobalConfig } from './IGlobalConfig';
 import type { IPluginDanmakuConfig } from './IPluginDanmakuConfig';
 import type { IPluginUserConfig } from './IPluginUserConfig';
 
-export interface IPluginConfigs {
+export interface IPluginConfig {
   get<T extends keyof IGlobalConfig, V extends keyof IGlobalConfig[T]>(
     root: T,
     key: V

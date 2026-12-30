@@ -27,6 +27,7 @@ describe('readPluginManifest', (): void => {
     writeFileSync(
       manifestPath,
       JSON.stringify({
+        id: 'sample-plugin',
         name: 'sample',
         version: [1, 0, 0],
         description: ''
@@ -37,6 +38,7 @@ describe('readPluginManifest', (): void => {
     const descriptor: IPluginDescriptor = readPluginManifest(manifestPath);
 
     expect(descriptor).toEqual({
+      id: 'sample-plugin',
       name: 'sample',
       version: [1, 0, 0],
       description: '',
@@ -51,6 +53,7 @@ describe('readPluginManifest', (): void => {
     writeFileSync(
       manifestPath,
       JSON.stringify({
+        id: 'sample-plugin',
         name: 'sample',
         version: [1, 2, 3],
         description: 'Sample plugin',
@@ -72,6 +75,7 @@ describe('readPluginManifest', (): void => {
     writeFileSync(
       manifestPath,
       JSON.stringify({
+        id: 'sample-plugin',
         name: 'sample',
         version: [1, 0, 0],
         description: 'Sample plugin',
@@ -86,15 +90,73 @@ describe('readPluginManifest', (): void => {
     });
   });
 
+  it('trims the id before using it as the plugin identity', (): void => {
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        id: '  sample-plugin  ',
+        name: 'sample',
+        version: [1, 0, 0],
+        description: ''
+      }),
+      'utf8'
+    );
+
+    expect(readPluginManifest(manifestPath)).toMatchObject({
+      id: 'sample-plugin'
+    });
+  });
+
   it('rejects manifests without required fields or with an escaping entry path', (): void => {
     writeFileSync(manifestPath, JSON.stringify({}), 'utf8');
     expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
-      'field "name"'
+      'field "id"'
     );
 
     writeFileSync(
       manifestPath,
       JSON.stringify({ name: 'sample', description: 'Sample plugin' }),
+      'utf8'
+    );
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'field "id"'
+    );
+
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        id: '   ',
+        name: 'sample',
+        version: [1, 0, 0],
+        description: 'Sample plugin'
+      }),
+      'utf8'
+    );
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'field "id" must be a non-empty string'
+    );
+
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        id: 'bad id/with space',
+        name: 'sample',
+        version: [1, 0, 0],
+        description: 'Sample plugin'
+      }),
+      'utf8'
+    );
+    expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
+      'field "id" may only contain letters, digits, ".", "_" and "-"'
+    );
+
+    writeFileSync(
+      manifestPath,
+      JSON.stringify({
+        id: 'sample-plugin',
+        name: 'sample',
+        description: 'Sample plugin'
+      }),
       'utf8'
     );
     expect((): IPluginDescriptor => readPluginManifest(manifestPath)).toThrow(
@@ -104,6 +166,7 @@ describe('readPluginManifest', (): void => {
     writeFileSync(
       manifestPath,
       JSON.stringify({
+        id: 'sample-plugin',
         name: 'sample',
         description: 'Sample plugin',
         version: ['1', 0, 0]
@@ -117,6 +180,7 @@ describe('readPluginManifest', (): void => {
     writeFileSync(
       manifestPath,
       JSON.stringify({
+        id: 'sample-plugin',
         name: 'sample',
         version: [1, 0, 0],
         description: 'Sample plugin',

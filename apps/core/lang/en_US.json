@@ -147,6 +147,7 @@
   "#167": "[%s%s]: %s",
   "#168": "[%s]: %s %s * %s",
   "#169": "[plugin] Dropped game chat message from inactive owner %s.",
+  "#170": "Failed to read plugin configuration file %s; using an empty configuration.",
   "#30000": "Control Panel",
   "#30001": "Global Settings",
   "#30002": "Host",
