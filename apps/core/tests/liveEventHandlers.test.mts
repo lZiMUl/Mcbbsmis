@@ -284,10 +284,15 @@ describe('registerLiveEventHandlers', (): void => {
     handler(ELiveEvent.SEND_GIFT)(gift);
 
     expect(biliBiliService.giftDebounce).toHaveBeenCalledTimes(1);
-    const [debounced, data] = biliBiliService.giftDebounce.mock.calls[0];
+    const [debounced, data, suppressed] =
+      biliBiliService.giftDebounce.mock.calls[0];
     expect(data).toEqual(gift);
+    expect(suppressed).toBe(false);
 
-    (debounced as (value: unknown) => void)(data);
+    (debounced as (value: unknown, flag: boolean) => void)(
+      data,
+      suppressed as boolean
+    );
 
     expect(mocks.info).toHaveBeenCalledWith('[alice]: 投喂 辣条 * 3');
     expect(minecraft.sendMessage).toHaveBeenCalledWith(
@@ -318,8 +323,13 @@ describe('registerLiveEventHandlers', (): void => {
     );
     handler(ELiveEvent.SEND_GIFT)(gift, true);
 
-    const [debounced, data] = biliBiliService.giftDebounce.mock.calls[0];
-    (debounced as (value: unknown) => void)(data);
+    const [debounced, data, suppressed] =
+      biliBiliService.giftDebounce.mock.calls[0];
+    expect(suppressed).toBe(true);
+    (debounced as (value: unknown, flag: boolean) => void)(
+      data,
+      suppressed as boolean
+    );
 
     expect(mocks.info).toHaveBeenCalledWith('[alice]: follow');
     expect(mocks.info).toHaveBeenCalledWith('[alice]: share');
@@ -327,6 +337,16 @@ describe('registerLiveEventHandlers', (): void => {
     expect(mocks.info).toHaveBeenCalledWith('[alice]: hello');
     expect(mocks.info).toHaveBeenCalledWith('[alice]: 投喂 辣条 * 3');
     expect(minecraft.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('logs but skips action bar updates for suppressed join, view and online events', (): void => {
+    handler(ELiveEvent.USER_JOIN)({ uname: 'alice' }, true);
+    handler(ELiveEvent.VIEW_COUNT)({ num: 99 }, true);
+    handler(ELiveEvent.ONLINE_COUNT)({ count: 5 }, true);
+
+    expect(mocks.info).toHaveBeenCalledWith('join [alice]');
+    expect(tickerService.setData).not.toHaveBeenCalled();
+    expect(mocks.hideUserJoin).not.toHaveBeenCalled();
   });
 
   it('tolerates a missing minecraft connection', (): void => {

@@ -44,10 +44,11 @@ class BiliBiliService extends EventEmitter {
   }
 
   public giftDebounce<T extends ISendGift>(
-    cb: ({ uname, action, giftName, num }: T) => void,
-    data: T
+    cb: (data: T, suppressed: boolean) => void,
+    data: T,
+    suppressed: boolean = false
   ): void {
-    this.giftDebouncer.debounce<T>(cb, data);
+    this.giftDebouncer.debounce<T>(cb, data, suppressed);
   }
 
   public emit(eventName: ELiveEvent, ...args: unknown[]): boolean {

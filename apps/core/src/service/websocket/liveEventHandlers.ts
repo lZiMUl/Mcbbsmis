@@ -58,20 +58,25 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
 
   biliBiliService.addService<TUserJoin>(
     ELiveEvent.USER_JOIN,
-    safeHandler(ELiveEvent.USER_JOIN, (payload: unknown): void => {
-      if (!isRecord(payload) || !isString(payload.uname)) {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.USER_JOIN
-          ])
-        );
-        return;
+    safeHandler(
+      ELiveEvent.USER_JOIN,
+      (payload: unknown, suppressed: boolean): void => {
+        if (!isRecord(payload) || !isString(payload.uname)) {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.USER_JOIN
+            ])
+          );
+          return;
+        }
+        const { uname } = payload;
+        LOGGER.info(messages.join.replace('%s', `[${uname}]`));
+        if (!suppressed) {
+          tickerService.setData(ELiveEvent.USER_JOIN, uname);
+          hideUserJoin(null);
+        }
       }
-      const { uname } = payload;
-      LOGGER.info(messages.join.replace('%s', `[${uname}]`));
-      tickerService.setData(ELiveEvent.USER_JOIN, uname);
-      hideUserJoin(null);
-    }),
+    ),
     status.join
   );
   biliBiliService.addService<TUserFollow>(
@@ -148,32 +153,42 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
   );
   biliBiliService.addService<IViewCount>(
     ELiveEvent.VIEW_COUNT,
-    safeHandler(ELiveEvent.VIEW_COUNT, (payload: unknown): void => {
-      if (!isRecord(payload) || typeof payload.num !== 'number') {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.VIEW_COUNT
-          ])
-        );
-        return;
+    safeHandler(
+      ELiveEvent.VIEW_COUNT,
+      (payload: unknown, suppressed: boolean): void => {
+        if (!isRecord(payload) || typeof payload.num !== 'number') {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.VIEW_COUNT
+            ])
+          );
+          return;
+        }
+        if (!suppressed) {
+          tickerService.setData(ELiveEvent.VIEW_COUNT, payload.num);
+        }
       }
-      tickerService.setData(ELiveEvent.VIEW_COUNT, payload.num);
-    }),
+    ),
     status.view
   );
   biliBiliService.addService<IOnlineCount>(
     ELiveEvent.ONLINE_COUNT,
-    safeHandler(ELiveEvent.ONLINE_COUNT, (payload: unknown): void => {
-      if (!isRecord(payload) || typeof payload.count !== 'number') {
-        LOGGER.warn(
-          formatMessage(Config.LANGUAGE.translate('160'), [
-            ELiveEvent.ONLINE_COUNT
-          ])
-        );
-        return;
+    safeHandler(
+      ELiveEvent.ONLINE_COUNT,
+      (payload: unknown, suppressed: boolean): void => {
+        if (!isRecord(payload) || typeof payload.count !== 'number') {
+          LOGGER.warn(
+            formatMessage(Config.LANGUAGE.translate('160'), [
+              ELiveEvent.ONLINE_COUNT
+            ])
+          );
+          return;
+        }
+        if (!suppressed) {
+          tickerService.setData(ELiveEvent.ONLINE_COUNT, payload.count);
+        }
       }
-      tickerService.setData(ELiveEvent.ONLINE_COUNT, payload.count);
-    }),
+    ),
     status.online
   );
 
@@ -295,7 +310,10 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
         }
         const { uname, action, giftName, num } = payload;
         biliBiliService.giftDebounce(
-          ({ uname, action, giftName, num }: ISendGift): void => {
+          (
+            { uname, action, giftName, num }: ISendGift,
+            suppressed: boolean
+          ): void => {
             LOGGER.info(
               formatMessage(Config.LANGUAGE.translate('168'), [
                 uname,
@@ -321,7 +339,8 @@ export function registerLiveEventHandlers(context: ILiveEventContext): void {
               );
             }
           },
-          { uname, action, giftName, num }
+          { uname, action, giftName, num },
+          suppressed
         );
       }
     ),

@@ -112,7 +112,7 @@ describe('PluginRuntimeService', (): void => {
     expect(result).toEqual({ cancelled: false, content: 'fixed' });
   });
 
-  it('rewrites and cancels listened events', (): void => {
+  it('rewrites and suppresses listened events', (): void => {
     runtime.createInterceptorRegistry('alpha').listen(event => {
       if (event.source === 'bilibili' && event.event === 'SEND_DANMAKU') {
         return {

@@ -106,10 +106,14 @@ describe('BiliBiliService', (): void => {
 
     service.giftDebounce(callback, gift);
 
-    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift);
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, false);
+
+    service.giftDebounce(callback, gift, true);
+
+    expect(mocks.debounce).toHaveBeenCalledWith(callback, gift, true);
   });
 
-  it('lets plugins rewrite and cancel emitted events', (): void => {
+  it('lets plugins rewrite and suppress emitted events', (): void => {
     const runtime = new PluginRuntimeService();
     runtime.createInterceptorRegistry('alpha').listen(event => {
       if (event.event === ELiveEvent.USER_JOIN) {

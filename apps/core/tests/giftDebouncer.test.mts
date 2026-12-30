@@ -108,4 +108,34 @@ describe('GiftDebouncer', (): void => {
     );
     expect(received).toHaveLength(2);
   });
+
+  it('merges suppression with AND across the window and passes it to the callback', (): void => {
+    vi.useFakeTimers();
+    const debouncer: GiftDebouncer = new GiftDebouncer();
+    const calls: Array<{ uname: string; num: number; suppressed: boolean }> =
+      [];
+    const callback = (
+      data: { uname: string; action: string; giftName: string; num: number },
+      suppressed: boolean
+    ): void => {
+      calls.push({ uname: data.uname, num: data.num, suppressed });
+    };
+    const gift = { uname: 'alice', action: '投喂', giftName: '辣条', num: 1 };
+
+    debouncer.debounce(callback, gift, true);
+    debouncer.debounce(callback, gift, false);
+    vi.advanceTimersByTime(1200);
+    expect(calls).toEqual([{ uname: 'alice', num: 2, suppressed: false }]);
+
+    calls.length = 0;
+    debouncer.debounce(callback, gift, true);
+    debouncer.debounce(callback, gift, true);
+    vi.advanceTimersByTime(1200);
+    expect(calls).toEqual([{ uname: 'alice', num: 2, suppressed: true }]);
+
+    calls.length = 0;
+    debouncer.debounce(callback, gift);
+    vi.advanceTimersByTime(1200);
+    expect(calls).toEqual([{ uname: 'alice', num: 1, suppressed: false }]);
+  });
 });
