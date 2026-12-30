@@ -869,4 +869,57 @@ export class Plugin {
     await loader.reload();
     await expect(loader.executeTool('esm.label', null)).resolves.toBe('v2');
   });
+
+  it('exposes no public config API and binds a hidden config store', async (): Promise<void> => {
+    writePlugin(
+      join(pluginsDirectory, 'config-demo'),
+      { name: 'config-demo', version: [1, 0, 0], description: 'Config plugin' },
+      `
+const events = globalThis.__mcbbsmisPluginEvents;
+module.exports = {
+  Plugin: class Plugin {
+    onLoad(context) {
+      const configKey = Symbol.for('mcbbsmis.pluginConfigStore');
+      const descriptor = Object.getOwnPropertyDescriptor(context, configKey);
+      events.push('config-in-context:' + ('config' in context));
+      events.push('config-enumerable:' + Object.keys(context).includes('config'));
+      events.push('config-symbol-enumerable:' + Boolean(descriptor?.enumerable));
+      const store = descriptor.value.createStore();
+      store.set('greeting', 'hello');
+      events.push('config-greeting:' + store.get('greeting'));
+    }
+  }
+};
+`
+    );
+    const configsDirectory: string = join(tempRoot, 'config', 'plugins');
+    const loader: PluginLoaderService = new PluginLoaderService(
+      pluginsDirectory,
+      stateFilePath,
+      new ToolService(),
+      new PluginRuntimeService(),
+      new BlacklistService(join(tempRoot, 'blacklist.json')),
+      new PluginCommandService(),
+      configsDirectory
+    );
+
+    const reloadResult: IPluginReloadResult = await loader.reload();
+
+    expect(reloadResult).toMatchObject({
+      total: 1,
+      loaded: 1,
+      failed: 0
+    });
+    expect(events).toEqual([
+      'config-in-context:false',
+      'config-enumerable:false',
+      'config-symbol-enumerable:false',
+      'config-greeting:hello'
+    ]);
+    expect(
+      JSON.parse(
+        readFileSync(join(configsDirectory, 'config-demo.json'), 'utf8')
+      )
+    ).toEqual({ greeting: 'hello' });
+  });
 });

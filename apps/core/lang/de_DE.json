@@ -147,6 +147,7 @@
   "#167": "[%s%s]: %s",
   "#168": "[%s]: %s %s * %s",
   "#169": "[plugin] Spielchat-Nachricht von inaktivem Besitzer %s verworfen.",
+  "#170": "Plugin-Konfigurationsdatei %s konnte nicht gelesen werden; verwende eine leere Konfiguration.",
   "#30000": "Bedienfeld",
   "#30001": "Globale Einstellungen",
   "#30002": "Host",

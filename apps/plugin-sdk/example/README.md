@@ -146,6 +146,32 @@ export default class ExamplePlugin extends Plugin implements IPlugin {
 
 Reserved command names — `help`, `send`, `config`, `keyword`, `plugin` and aliases `h`, `s`, `c`, `k`, `p` — are rejected when registering. The error identifies the plugin and reserved name; the loader records that plugin with `ERROR` status and logs the reason, while the server keeps running and other plugins still load. In `$help`, custom plugin commands are listed after the built-in lines, rendered non-bold as `$name - (plugin@version) [description]`. Built-in lines use `$command <usage> - description` (for example `$help - ...`, `$send <message> - ...`, `$config ... - Config command`, `$keyword ... - Keyword command`, `$plugin ... - Plugin command`), and the aliases line uses `$h=$help, $s=$send, $c=$config, $k=$keyword, $p=$plugin` with localized labels.
 
+### Persistent plugin configuration
+
+Plugins persist their own key-value configuration with the SDK `Config` class. The config store is not exposed on `context` (`context.config` does not exist on `IPluginContext`); `context.configs` remains the global configuration and blacklist API. Create a `Config`, register it with the context, and read or write JSON-serializable values:
+
+```ts
+import { Config, Plugin } from '@lzimul/mcbbsmis-plugin-sdk';
+import type { IPlugin, IPluginContext } from '@lzimul/mcbbsmis-plugin-sdk';
+
+export default class ExamplePlugin extends Plugin implements IPlugin {
+  private readonly config: Config = new Config();
+
+  public onEnable(context: IPluginContext): void {
+    this.config.register(context);
+    const theme: string = this.config.get('theme', 'light');
+    this.config.set('theme', 'dark');
+    context.logger.info(
+      `theme=${theme} has=${this.config.has('theme')} all=${JSON.stringify(this.config.all())}`
+    );
+  }
+}
+```
+
+- `new Config(init?, config?)` optionally takes a config file name (without `.json`, or with it) and an options object `{ format?: 'json' }`; `json` is the default and currently the only supported format.
+- Without `init`, `register(context)` uses the plugin name from `context.name`; with `init`, that name is used instead. Files live under `~/.config/mcbbsmis/plugins/` (for example `<pluginName>.json` or `custom.json`).
+- `get(key, defaultValue?)` returns the stored value, the default when the key is missing, or `undefined` when no default is provided; `set(key, value)` validates JSON serializability and writes the file immediately; `has(key)`, `delete(key)` and `all()` (a copy of all key-value pairs) complete the API. Methods called before `register(context)` throw.
+
 ### Intercepting sends and listens
 
 `context.intercept` registers handlers that can observe, rewrite, or cancel outbound sends and suppress the core default output of inbound listens:

@@ -14,6 +14,7 @@ import { formatMessage } from '../utils/formatMessage';
 import { LOGGER } from '../utils/logger';
 import BlacklistService from './blacklistService';
 import { createPluginConfigsApi } from './plugin/pluginConfigs';
+import { createPluginConfigStoreFactory } from './plugin/pluginConfigStore';
 import { discoverPlugins } from './plugin/pluginDiscovery';
 import { getErrorMessage } from './plugin/pluginError';
 import { invokeHookWithTimeout } from './plugin/pluginHookTimeout';
@@ -25,6 +26,9 @@ import ToolService from './toolService';
 
 const PLUGIN_COMMAND_REGISTRY_KEY: symbol = Symbol.for(
   'mcbbsmis.pluginCommandRegistry'
+);
+const PLUGIN_CONFIG_STORE_KEY: symbol = Symbol.for(
+  'mcbbsmis.pluginConfigStore'
 );
 
 function createPluginLogger(pluginName: string): IPluginLogger {
@@ -72,6 +76,7 @@ class PluginLoaderService {
   private readonly runtimeService: PluginRuntimeService;
   private readonly blacklistService: BlacklistService;
   private readonly commandService: PluginCommandService;
+  private readonly pluginConfigsDirPath: string;
   private readonly records: Map<string, IPluginRecord> = new Map();
   private readonly loadedPlugins: Map<string, ILoadedPlugin> = new Map();
   private state: IPluginState = { disabled: [] };
@@ -82,7 +87,8 @@ class PluginLoaderService {
     toolService: ToolService = new ToolService(),
     runtimeService: PluginRuntimeService = PluginRuntimeService.getInstance(),
     blacklistService: BlacklistService = BlacklistService.getInstance(),
-    commandService: PluginCommandService = PluginCommandService.getInstance()
+    commandService: PluginCommandService = PluginCommandService.getInstance(),
+    pluginConfigsDirPath: string = Config.PLUGIN_CONFIGS_DIR_PATH
   ) {
     this.pluginsDirPath = pluginsDirPath;
     this.stateFilePath = stateFilePath;
@@ -90,6 +96,7 @@ class PluginLoaderService {
     this.runtimeService = runtimeService;
     this.blacklistService = blacklistService;
     this.commandService = commandService;
+    this.pluginConfigsDirPath = pluginConfigsDirPath;
   }
 
   public static getInstance(): PluginLoaderService {
@@ -385,6 +392,13 @@ class PluginLoaderService {
         description: descriptor.description,
         version: descriptor.version
       }),
+      enumerable: false
+    });
+    Object.defineProperty(context, PLUGIN_CONFIG_STORE_KEY, {
+      value: createPluginConfigStoreFactory(
+        descriptor.name,
+        this.pluginConfigsDirPath
+      ),
       enumerable: false
     });
 

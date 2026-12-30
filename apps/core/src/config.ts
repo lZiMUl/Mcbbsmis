@@ -62,6 +62,10 @@ class Config {
     Config.CONFIG_ROOT_PATH,
     'plugins.json'
   );
+  public static readonly PLUGIN_CONFIGS_DIR_PATH: string = join(
+    Config.CONFIG_ROOT_PATH,
+    'plugins'
+  );
   public static readonly BLACKLIST_FILE_PATH: string = join(
     Config.CONFIG_ROOT_PATH,
     'blacklist.json'
