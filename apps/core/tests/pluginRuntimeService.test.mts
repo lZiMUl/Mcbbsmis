@@ -194,7 +194,7 @@ describe('PluginRuntimeService', (): void => {
   it('derives an override only from a cancel with non-empty string data', (): void => {
     runtime
       .createInterceptorRegistry('alpha')
-      .listen(((): unknown => ({ cancel: true })) as never);
+      .listen((): { cancel: true } => ({ cancel: true }));
     const noData: IInterceptedListen = runtime.interceptListen({
       source: 'minecraft',
       event: 'chat',
